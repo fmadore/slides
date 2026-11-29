@@ -293,3 +293,24 @@ html.reveal-print .reveal { --excerpt-mark: block; --scroll-hint-display: none; 
 .reveal .fragment.fade-up { transform: translateY(14px); transition: transform 420ms var(--ease), opacity 420ms var(--ease); }
 .reveal .fragment.fade-up.visible { transform: none; }
 .reveal .slides section .fragment.highlight-green.visible { color: var(--green-deep); }
+
+/* ---- Frame variants promoted from per-deck CSS (#35) ------------------------ */
+/* .zoomed renders the page at a larger virtual size scaled down, as a browser
+   zoomed out would, so a half-width frame shows a site's desktop layout rather
+   than its phone one. --z is the zoom (0.625 = the page laid out at 160%). */
+.reveal .site-frame-view.zoomed { --z: 0.625; overflow: hidden; }
+.reveal .site-frame-view.zoomed > iframe {
+  right: auto; bottom: auto; width: calc(100% / var(--z)); height: calc(100% / var(--z));
+  transform: scale(var(--z)); transform-origin: 0 0;
+}
+/* A frame that fills its column's height in .cols.same-height, instead of a fixed
+   height in rem written per slide. */
+.reveal .site-frame.fill { height: 100%; min-height: 0; margin: 0; }
+/* A saved view that bleeds: the screenshot fills the frame from the top left,
+   as the live page does, instead of sitting centred in the notice's padding.
+   Take the screenshot at the frame's own (zoomed) viewport. */
+.reveal .frame-fallback.bleed { padding: 0; }
+.reveal .frame-fallback.bleed > img {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
+  object-fit: cover; object-position: top left;
+}

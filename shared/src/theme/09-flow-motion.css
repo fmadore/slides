@@ -92,3 +92,35 @@ html.reveal-print .reveal { --draw-run: 0s; }
   .reveal { --draw-run: 0s; }
   .reveal section.section.warm { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---- Stepper and toggle (#35; behaviour in deck.js) ------------------------- */
+/* A [data-stepper] figure builds stage by stage: each [data-step] part fades
+   and rises in when the stage reaches it. The engine's cue fragments carry no
+   content. Parts inside an SVG fade without the rise (a transform there would
+   move them in the SVG's own coordinates). */
+.reveal .stepper-cue { display: none; }
+.reveal [data-stepper] [data-step] {
+  transition: opacity var(--draw-run) var(--ease), transform var(--draw-run) var(--ease), visibility 0s;
+}
+.reveal [data-stepper] [data-step].step-off {
+  opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity var(--draw-run) var(--ease), transform var(--draw-run) var(--ease), visibility 0s var(--draw-run);
+}
+.reveal [data-stepper] svg [data-step].step-off { transform: none; }
+.reveal [data-stepper].stepper-instant [data-step] { transition: none !important; }
+
+/* A [data-toggle] pair: two outlined buttons, the pressed one filled navy.
+   Panels are swapped by the hidden attribute, which the theme honours here
+   even on elements a component sets display on. */
+.reveal [data-toggle] [data-panel][hidden] { display: none !important; }
+.reveal .toggle-switch { display: inline-flex; gap: 0.4em; flex: none; margin-bottom: var(--space-sm); }
+.reveal [data-toggle] button[data-mode] {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  font-family: var(--font-label); font-weight: 700; font-size: var(--fs-label); letter-spacing: var(--track-case);
+  padding: 0.3em 0.85em; border-radius: var(--radius-md);
+  border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink-soft);
+  transition: background-color var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+}
+.reveal [data-toggle] button[data-mode]:hover { border-color: var(--navy); color: var(--navy); }
+.reveal [data-toggle] button[data-mode]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.reveal [data-toggle] button[data-mode][aria-pressed="true"] { background: var(--navy); color: var(--paper); border-color: var(--navy); }

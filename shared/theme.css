@@ -668,6 +668,60 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 /* A heavy full-width rule / divider */
 .reveal hr, .reveal .rule { border: none; height: 3px; background: var(--rule); margin: var(--space-lg) 0; }
 
+/* ---- Recurring patterns promoted from per-deck CSS (#35) -------------------- */
+
+/* Note widths. A note under a full-width block (a table, a single-column
+   ledger, a frame) takes the full measure so its rule lines up with the block;
+   .half takes one ledger column when something (a source line) stands between
+   it and the two-column .stat-grid, where `.stat-grid + .callout` cannot reach. */
+.reveal .callout.wide { max-width: none; }
+.reveal .callout.half { max-width: calc((100% - var(--space-3xl)) / 2); }
+
+/* Single-column figure ledger: the same ruled rows, one under another, and only
+   the first opened by the heavy rule. A note after it takes its full width. */
+.reveal .stat-grid.single { grid-template-columns: 1fr; }
+.reveal .stat-grid.single .stat:nth-child(2) { border-top: none; }
+.reveal .stat-grid.single + .callout { max-width: none; }
+
+/* Key-value ledger — a <dl> as a ruled record: a heavy rule over the first row,
+   hairlines under every row, the key in the label voice. Wrap each dt/dd pair
+   in a <div> (valid HTML and the row the rules hang on).
+     .ledger          key column (--ledger-key, 12rem) beside the value
+     .ledger.split    key left, value right in the bold label voice: a record's fields
+     .ledger.stacked  key above its value: a concept and what each source says
+   A .none span inside a dd marks an absent value (italic, faint). */
+.reveal dl.ledger { margin: 0 0 var(--space-sm); max-width: none; }
+.reveal dl.ledger > div {
+  display: grid; grid-template-columns: var(--ledger-key, 12rem) 1fr; gap: var(--space-md);
+  padding: 0.45em 0; border-bottom: var(--hair);
+}
+.reveal dl.ledger > div:first-child { border-top: 3px solid var(--rule); }
+.reveal dl.ledger dt {
+  margin: 0; font-family: var(--font-label); font-size: var(--fs-label); font-weight: 700;
+  letter-spacing: var(--track-case); color: var(--ink-soft); padding-top: 0.1em;
+}
+.reveal dl.ledger dd { margin: 0; font-size: var(--fs-small); line-height: 1.3; }
+.reveal dl.ledger.split > div { display: flex; justify-content: space-between; align-items: baseline; }
+.reveal dl.ledger.split dt { font-weight: 500; padding-top: 0; }
+.reveal dl.ledger.split dd { font-family: var(--font-label); font-size: var(--fs-label); font-weight: 700; text-align: right; }
+.reveal dl.ledger.stacked > div { display: block; padding: var(--space-sm) 0 var(--space-md); border-bottom: none; border-top: var(--hair); }
+.reveal dl.ledger.stacked > div:first-child { border-top: 3px solid var(--rule); }
+.reveal dl.ledger.stacked dt { padding-top: 0; }
+.reveal dl.ledger.stacked dd { margin-top: var(--space-2xs); font-size: var(--fs-body); }
+.reveal dl.ledger dd .none { color: var(--ink-faint); font-style: italic; }
+
+/* QR row — a code with its line of text beside it, for a slide body (the cover
+   and closing keep .slides-qr). .small for a 76px code under a frame. White
+   behind the code for the same quiet-zone reason as .slides-qr. */
+.reveal .qr-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-sm); }
+.reveal .qr-row > img {
+  display: block; flex: none; width: 104px; height: 104px; background: #fff; padding: 6px;
+  border-radius: var(--radius-md); border: 1px solid var(--line-strong);
+}
+.reveal .qr-row > p { margin: 0; font-size: var(--fs-small); line-height: 1.25; max-width: 40ch; }
+.reveal .qr-row.small { margin-top: var(--space-xs); }
+.reveal .qr-row.small > img { width: 76px; height: 76px; padding: 4px; }
+
 /* ----------------------------------------------------------------------------
    5. LAYOUT CLASSES
    ---------------------------------------------------------------------------- */
@@ -916,6 +970,17 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal section.closing p a:hover { color: var(--ond-text); text-decoration-color: var(--ond-text); }
 .reveal section.closing .byline .name { color: var(--ond-text); }
 .reveal section.closing .byline .affil { color: var(--ond-quiet); }
+
+/* Sentence-length closing (#35): a conclusion of several clauses overflows
+   --fs-h1 at 22ch, so .closing.thesis sets the line at headline size with a
+   wider measure; it still clears the corner QR. */
+.reveal section.closing.thesis h2 { font-size: var(--fs-h2); max-width: 24ch; line-height: 1.04; }
+.reveal section.closing.thesis .lead { margin-top: var(--space-sm); }
+
+/* Columns that share one height, so a .site-frame.fill (or any block set to
+   height: 100%) runs the full height of the text beside it. Not `.stretch`:
+   that is reveal's own class, and reveal resizes it to fill the slide. */
+.reveal .cols.same-height { align-items: stretch; }
 
 /* ----------------------------------------------------------------------------
    6. BRAND CHROME (injected by deck.js)
@@ -1421,6 +1486,27 @@ html.reveal-print .reveal { --excerpt-mark: block; --scroll-hint-display: none; 
 .reveal .fragment.fade-up.visible { transform: none; }
 .reveal .slides section .fragment.highlight-green.visible { color: var(--green-deep); }
 
+/* ---- Frame variants promoted from per-deck CSS (#35) ------------------------ */
+/* .zoomed renders the page at a larger virtual size scaled down, as a browser
+   zoomed out would, so a half-width frame shows a site's desktop layout rather
+   than its phone one. --z is the zoom (0.625 = the page laid out at 160%). */
+.reveal .site-frame-view.zoomed { --z: 0.625; overflow: hidden; }
+.reveal .site-frame-view.zoomed > iframe {
+  right: auto; bottom: auto; width: calc(100% / var(--z)); height: calc(100% / var(--z));
+  transform: scale(var(--z)); transform-origin: 0 0;
+}
+/* A frame that fills its column's height in .cols.same-height, instead of a fixed
+   height in rem written per slide. */
+.reveal .site-frame.fill { height: 100%; min-height: 0; margin: 0; }
+/* A saved view that bleeds: the screenshot fills the frame from the top left,
+   as the live page does, instead of sitting centred in the notice's padding.
+   Take the screenshot at the frame's own (zoomed) viewport. */
+.reveal .frame-fallback.bleed { padding: 0; }
+.reveal .frame-fallback.bleed > img {
+  width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
+  object-fit: cover; object-position: top left;
+}
+
 /* ----------------------------------------------------------------------------
    10. PRINT TO PDF · REDUCED MOTION · SMALL SCREENS
    ---------------------------------------------------------------------------- */
@@ -1735,6 +1821,19 @@ html.reveal-print .reveal .slides .pdf-page { position: relative; }
   font-size: var(--fs-body); font-weight: 400; color: var(--ink-soft);
 }
 
+/* Gallery (#35) — a row of figures at one image height, top-aligned so the
+   images line up whatever their captions run to, each caption in the label
+   voice and held to its image's width. Images keep their own proportions, so
+   a portrait and a landscape scan stand side by side at the same height.
+   --gallery-h sets the height (default 12rem). */
+.reveal .gallery { display: flex; flex-wrap: wrap; gap: var(--space-md); align-items: flex-start; margin: var(--space-sm) 0; }
+.reveal .gallery > figure { margin: 0; flex: 0 1 auto; width: min-content; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2xs); }
+.reveal .gallery > figure img { display: block; height: var(--gallery-h, 12rem); width: auto; max-width: none; object-fit: contain; }
+.reveal .gallery > figure figcaption {
+  margin: 0; max-width: none; font-family: var(--font-label); font-style: normal;
+  font-size: var(--fs-footer); line-height: 1.3; color: var(--ink-soft);
+}
+
 /* =============================================================================
    14. WIDEN THE PALETTE · DIAGRAMS OVER LISTS               (Move 6)
    The brown/amber pole carries the critical "counter-thread" (the stakes, the
@@ -1829,6 +1928,38 @@ html.reveal-print .reveal { --draw-run: 0s; }
   .reveal { --draw-run: 0s; }
   .reveal section.section.warm { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* ---- Stepper and toggle (#35; behaviour in deck.js) ------------------------- */
+/* A [data-stepper] figure builds stage by stage: each [data-step] part fades
+   and rises in when the stage reaches it. The engine's cue fragments carry no
+   content. Parts inside an SVG fade without the rise (a transform there would
+   move them in the SVG's own coordinates). */
+.reveal .stepper-cue { display: none; }
+.reveal [data-stepper] [data-step] {
+  transition: opacity var(--draw-run) var(--ease), transform var(--draw-run) var(--ease), visibility 0s;
+}
+.reveal [data-stepper] [data-step].step-off {
+  opacity: 0; visibility: hidden; transform: translateY(10px);
+  transition: opacity var(--draw-run) var(--ease), transform var(--draw-run) var(--ease), visibility 0s var(--draw-run);
+}
+.reveal [data-stepper] svg [data-step].step-off { transform: none; }
+.reveal [data-stepper].stepper-instant [data-step] { transition: none !important; }
+
+/* A [data-toggle] pair: two outlined buttons, the pressed one filled navy.
+   Panels are swapped by the hidden attribute, which the theme honours here
+   even on elements a component sets display on. */
+.reveal [data-toggle] [data-panel][hidden] { display: none !important; }
+.reveal .toggle-switch { display: inline-flex; gap: 0.4em; flex: none; margin-bottom: var(--space-sm); }
+.reveal [data-toggle] button[data-mode] {
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  font-family: var(--font-label); font-weight: 700; font-size: var(--fs-label); letter-spacing: var(--track-case);
+  padding: 0.3em 0.85em; border-radius: var(--radius-md);
+  border: 1.5px solid var(--line-strong); background: var(--paper); color: var(--ink-soft);
+  transition: background-color var(--dur) var(--ease-soft), color var(--dur) var(--ease-soft), border-color var(--dur) var(--ease-soft);
+}
+.reveal [data-toggle] button[data-mode]:hover { border-color: var(--navy); color: var(--navy); }
+.reveal [data-toggle] button[data-mode]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.reveal [data-toggle] button[data-mode][aria-pressed="true"] { background: var(--navy); color: var(--paper); border-color: var(--navy); }
 
 /* Process illustrations: an optional, click-through extension of .flow.
    Labels remain in authored HTML. The drawing rests at its complete state. */
