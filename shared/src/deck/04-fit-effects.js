@@ -79,11 +79,26 @@
         // Transforms apply after print fragmentation: text outside the
         // unscaled page can disappear even when its painted bounds fit.
         // Chromium's layout zoom scales before pagination instead.
-        var printLeft = padL + (centered ? safeW * (1 - k) / 2 : 0);
-        var printTop = boxTop + (centered ? safeH * (1 - k) / 2 : 0);
-        fit.style.cssText = "position:absolute;top:" + (printTop / k) + "px;left:" + (printLeft / k) +
-          "px;width:" + safeW + "px;margin:0;display:flex;flex-direction:column;zoom:" + k.toFixed(4) + ";" +
-          (centered ? "height:" + safeH + "px;justify-content:center;" : "");
+        var applyZoom = function (z) {
+          var printLeft = padL + (centered ? safeW * (1 - z) / 2 : 0);
+          var printTop = boxTop + (centered ? safeH * (1 - z) / 2 : 0);
+          fit.style.cssText = "position:absolute;top:" + (printTop / z) + "px;left:" + (printLeft / z) +
+            "px;width:" + safeW + "px;margin:0;display:flex;flex-direction:column;zoom:" + z.toFixed(4) + ";" +
+            (centered ? "height:" + safeH + "px;justify-content:center;" : "");
+        };
+        applyZoom(k);
+        // Zoom does not scale layout uniformly: Chromium 159 resolves `ch` (and
+        // other font-relative lengths) from the rounded zoomed font size, so a
+        // line that fit its cap unzoomed can wrap once the zoom lands and the
+        // block grows past the extent k was chosen for (#43). Measure what was
+        // actually painted and lower k until it fits, a few passes at most.
+        for (var pass = 0; pass < 3 && k > 0.55; pass++) {
+          var used = paintedExtent(sec, fit, topMargin * k);
+          var over = Math.max(used.h / safeH, used.w / safeW);
+          if (!(used.h > safeH + 3 || used.w > safeW + 3)) break;
+          k = Math.max(0.55, k / over * 0.995);
+          applyZoom(k);
+        }
       } else fit.style.cssText = "position:absolute;top:" + boxTop + "px;left:" + padL + "px;right:" + padR +
         "px;margin:0;display:flex;flex-direction:column;" +
         (centered
@@ -101,6 +116,23 @@
     }
     FIT_SEEN.set(sec, geometry);
     if (checkModeUpdate) checkModeUpdate();
+  }
+  /* The painted size of a print-zoomed .fit block, in the slide's own CSS
+     pixels: from the top child's margin edge to the furthest child edge.
+     getBoundingClientRect already includes the zoom; dividing by the slide's
+     own painted scale removes any transform reveal puts on the page. */
+  function paintedExtent(sec, fit, topMarginPainted) {
+    var s = sec.offsetHeight ? sec.getBoundingClientRect().height / sec.offsetHeight : 1;
+    if (!s) s = 1;
+    var top = Infinity, bot = -Infinity, left = Infinity, right = -Infinity;
+    [].forEach.call(fit.children, function (c) {
+      var r = c.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      top = Math.min(top, r.top); bot = Math.max(bot, r.bottom);
+      left = Math.min(left, r.left); right = Math.max(right, r.right);
+    });
+    if (top === Infinity) return { h: 0, w: 0 };
+    return { h: (bot - top) / s + topMarginPainted, w: (right - left) / s };
   }
   function slideRef(sec) {
     var hSlides = Reveal.getHorizontalSlides ? Reveal.getHorizontalSlides() : [];

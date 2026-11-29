@@ -38,7 +38,7 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditDeck, axeFindings } from './lib/a11y.mjs';
+import { auditDeck, axeFindings, checkContrastProbe } from './lib/a11y.mjs';
 import { browserDiagnostics } from './lib/browser-diagnostics.mjs';
 import { checkReaders } from './lib/reader-check.mjs';
 import { checkBarchartGeometry, checkBrandChrome, checkInteractions } from './lib/interactions.mjs';
@@ -214,6 +214,9 @@ if (decks.includes('_showcase')) {
   try { await checkBarchartGeometry(browser, BASE, diagnostics); }
   catch (error) { fail('barchart geometry', error.stack || String(error)); }
 }
+// The measured contrast behind every a11y pass above: prove it still bites.
+try { await checkContrastProbe(browser); ok('contrast probe', 'undecided contrast is measured: a failing fixture fails, a passing one passes'); }
+catch (error) { fail('contrast probe', error.stack || String(error)); }
 // The ZMO skin's chrome, on its starter: with the interaction run, or alone.
 if (decks.includes('_template-zmo') || (decks.includes('_showcase') && existsSync(join(ROOT, 'talks', '_template-zmo', 'index.html')))) {
   try { await checkBrandChrome(browser, BASE, diagnostics); }

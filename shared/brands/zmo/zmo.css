@@ -120,6 +120,11 @@
      orange word; the exact brand orange stays on rules, dots and the blue field
      (4.06:1), where it was measured. */
   --zmo-orange-ink:   #cf7239;
+  /* Orange words inside small copy (.small, sources, captions) are not large
+     text, so they need 4.5:1: 30% darker is the lightest step that clears it
+     on white and on the card fill (5.10 and 4.54). Found by the measured
+     contrast check (#28): a .hl in a .small paragraph read 3.43:1. */
+  --zmo-orange-text:  #a45b2e;
   --zmo-text:         #1f2937;   /* body text in the reference deck          */
   --zmo-muted:        #5b6573;   /* sources and captions · 5.91:1 on white   */
   --zmo-card:         #eef2f7;   /* the rounded card fill                    */
@@ -362,6 +367,7 @@ body[data-brand="zmo"] .reveal .hl {
   background: none; padding: 0; margin: 0; color: var(--zmo-orange-ink); font-weight: 700;
 }
 body[data-brand="zmo"] .reveal .accent { color: var(--zmo-orange-ink); font-weight: 700; }
+body[data-brand="zmo"] .reveal :is(.small, small, .source, figcaption) :is(mark, .hl, .accent) { color: var(--zmo-orange-text); }
 body[data-brand="zmo"] .reveal .kicker {
   font: 700 var(--fs-label)/1.2 var(--zmo-font); color: var(--zmo-orange-ink);
   text-transform: none; letter-spacing: 0; margin: 0 0 6px;
@@ -632,10 +638,10 @@ body[data-brand="zmo"] .reveal :is(.card, .panel, .cols.cards > .col) p.card-foo
 /* A QR code with its line of text: .qr-row beside it (.qr-row.small for a
    76 px code under a frame), .qr-col stacked and centred in a column. */
 body[data-brand="zmo"] .reveal .qr-row { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
-body[data-brand="zmo"] .reveal .qr-row > img { display: block; flex: none; width: 104px; height: 104px; }
+body[data-brand="zmo"] .reveal .qr-row > img { display: block; flex: none; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 0; background: none; }
 body[data-brand="zmo"] .reveal .qr-row > p { margin: 0; font-size: 1.222rem; line-height: 1.25; }
 body[data-brand="zmo"] .reveal .qr-row.small { margin-top: 10px; }
-body[data-brand="zmo"] .reveal .qr-row.small > img { width: 76px; height: 76px; }
+body[data-brand="zmo"] .reveal .qr-row.small > img { width: 76px; height: 76px; padding: 0; }
 body[data-brand="zmo"] .reveal .qr-col { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 body[data-brand="zmo"] .reveal .qr-col > img { display: block; width: 141px; height: 141px; }
 body[data-brand="zmo"] .reveal .qr-col > p { margin: 0; font-size: 1.222rem; color: var(--zmo-muted); }
@@ -773,15 +779,12 @@ body[data-brand="zmo"] .reveal :is(.site-frame-url, .site-frame-open) { font-siz
 /* .site-frame-view.zoomed renders the page at a larger virtual size scaled
    down, as a browser zoomed out would, so a panel or a site fits its frame
    whole instead of showing its top sliver: IWAC panels at 65%, full websites
-   (.zoomed.site) at 50%. Set --z on the view for another step.
+   (.zoomed.site) at 50%. Set --z on the view for another step. The zoom
+   itself is the theme's (.site-frame-view.zoomed); the skin sets its steps.
    .has-shot paints a screenshot under the frame while the site loads: give
    the view a background-image of its own in the deck. */
 body[data-brand="zmo"] .reveal .site-frame-view.zoomed { --z: 0.65; }
 body[data-brand="zmo"] .reveal .site-frame-view.zoomed.site { --z: 0.5; }
-body[data-brand="zmo"] .reveal .site-frame-view.zoomed > iframe {
-  right: auto; bottom: auto; width: calc(100% / var(--z)); height: calc(100% / var(--z));
-  transform: scale(var(--z)); transform-origin: 0 0;
-}
 body[data-brand="zmo"] .reveal .site-frame-view.has-shot {
   background-color: var(--zmo-card); background-position: top center; background-size: cover; background-repeat: no-repeat;
 }

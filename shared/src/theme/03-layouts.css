@@ -246,3 +246,14 @@
 .reveal section.closing p a:hover { color: var(--ond-text); text-decoration-color: var(--ond-text); }
 .reveal section.closing .byline .name { color: var(--ond-text); }
 .reveal section.closing .byline .affil { color: var(--ond-quiet); }
+
+/* Sentence-length closing (#35): a conclusion of several clauses overflows
+   --fs-h1 at 22ch, so .closing.thesis sets the line at headline size with a
+   wider measure; it still clears the corner QR. */
+.reveal section.closing.thesis h2 { font-size: var(--fs-h2); max-width: 24ch; line-height: 1.04; }
+.reveal section.closing.thesis .lead { margin-top: var(--space-sm); }
+
+/* Columns that share one height, so a .site-frame.fill (or any block set to
+   height: 100%) runs the full height of the text beside it. Not `.stretch`:
+   that is reveal's own class, and reveal resizes it to fill the slide. */
+.reveal .cols.same-height { align-items: stretch; }

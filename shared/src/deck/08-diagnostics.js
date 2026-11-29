@@ -41,6 +41,8 @@
     var reveal = document.querySelector(".reveal");
     decorateChrome();
     initPipelines();
+    initSteppers();   // before Reveal.initialize: their cue fragments must exist when it indexes the slides
+    initToggles();
     lazifyFrames();   // live iframes load only when their slide becomes visible
 
     leafSlides().forEach(function (slide, i) {

@@ -445,7 +445,9 @@ and finally Playwright browser checks of every deck at 1280×720, 844×390 and
 390×844 (console errors, auto-fit failures, footer overlap, and an
 [axe-core](https://github.com/dequelabs/axe-core) WCAG 2.2 A/AA pass over every
 slide, its footer and the open contents dialog, plus the landing and 404
-pages — see `tools/lib/a11y.mjs`), plus one pass over
+pages — see `tools/lib/a11y.mjs`; contrast axe cannot decide, text over a
+background image or gradient, is measured from screenshots of the glyphs and
+the ground behind them), plus one pass over
 the catalogue proving the motion switch still works: `.no-draw` has to zero
 `--draw-run` and reach every animated mark and every counting numeral. Pull requests
 that touch the shared engine, fonts, site pages or talk HTML also get a

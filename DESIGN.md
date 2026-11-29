@@ -271,9 +271,11 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 
 **Running head** (engine). The current section in chrome caps, no rule beneath; hidden on heroes and on slides with a `.kicker` or `.dateline`.
 
-**Callout.** 3px Rule on top, no fill, serif at `--fs-small`, max 60ch, a `.callout-label` in the label voice. `.warm`/`.navy`/`.green` tint rule and label.
+**Callout.** 3px Rule on top, no fill, serif at `--fs-small`, max 60ch, a `.callout-label` in the label voice. `.warm`/`.navy`/`.green` tint rule and label. Width follows the block it closes: `.wide` takes the full measure under a full-width block (table, frame, single-column ledger), `.half` one `.stat-grid` column when a source line stands between them (`.stat-grid + .callout` does this when they are adjacent).
 
-**Stat and ledger.** `.stat`: an 800 numeral at `--fs-h2` over a label (600). `.stat-grid`: two columns of label left, green-deep figure right (`--fs-h3`) on hairlines, each column opened by a 3px rule; `data-count` rolls the figures.
+**Stat and ledger.** `.stat`: an 800 numeral at `--fs-h2` over a label (600). `.stat-grid`: two columns of label left, green-deep figure right (`--fs-h3`) on hairlines, each column opened by a 3px rule; `data-count` rolls the figures. `.stat-grid.single` is one column, opened once; a callout after it takes its width.
+
+**Key-value ledger** (`dl.ledger`). A record as ruled rows: each `dt`/`dd` pair wrapped in a `<div>`, a 3px Rule over the first, hairlines under each; the key in the label voice (700, Ink Soft), the value serif at `--fs-small`. The plain form sets a key column (`--ledger-key`, 12rem); `.split` puts the value right in the bold label voice (a record's fields); `.stacked` puts it under its key at `--fs-body` (a concept and what each source says). A `.none` span marks an absent value (italic, Ink Faint).
 
 **Index list.** 3px rules top and bottom, hairlines between rows; each row a plain green-deep numeral (700, `--fs-lead`), a title (700, `--fs-h3`) and an optional serif description.
 
@@ -283,7 +285,7 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 
 **Statement.** Display claim (5.60rem, max 18ch) with one green-deep `.accent`; `.quote` returns to serif italic (500, line-height 1.08) after a gold quote mark.
 
-**Closing.** `--navy-field` with a 4px `--ond-mark` plate rule; title at `--fs-h1` to 22ch, lead in `--ond-quiet` to 46ch. Here only, `.byline.authors` reads across (row, wrap, `--space-xl` gap, each `.author` max 34ch, logos pushed to the block foot). Links, kicker, contact icons take `--ond-mark`; names `--ond-text`, affiliations `--ond-quiet`; monochrome logos invert to white at 85% (`.keep-color` opts out).
+**Closing.** `--navy-field` with a 4px `--ond-mark` plate rule; title at `--fs-h1` to 22ch, lead in `--ond-quiet` to 46ch. `.closing.thesis` is for a conclusion of several clauses: the title at `--fs-h2` to 24ch, which still clears the corner QR. Here only, `.byline.authors` reads across (row, wrap, `--space-xl` gap, each `.author` max 34ch, logos pushed to the block foot). Links, kicker, contact icons take `--ond-mark`; names `--ond-text`, affiliations `--ond-quiet`; monochrome logos invert to white at 85% (`.keep-color` opts out).
 
 **Institution logo.** `.org-logo` on cover and closing is 2.5rem tall and always follows the byline: an affiliation, never the credit or publisher slot. The footer's cluster mark is 1.4rem.
 
@@ -313,6 +315,11 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 - Whenever any fallback shows, the iframe behind it is `visibility: hidden`, out of the tab order. Only the engine's own notice is reworded; an author's fallback copy is never rewritten.
 - Every `.site-frame-open` opens a new tab; `audit.py` enforces it.
 - A site that refuses framing from an origin (as `islam.zmo.de` does from localhost) legitimately stays on its saved view there.
+- `.site-frame-view.zoomed` lays the page out at `1 / --z` and scales it by `--z` (0.625 by default; the ZMO skin sets 0.65 and `.site` 0.5), so a half-width frame shows the desktop layout. `.site-frame.fill` runs a frame the height of the text beside it in `.cols.same-height` (the frame a direct grid child; not `.stretch`, which is reveal's own class and is resized to fill the slide). `.frame-fallback.bleed` lets a saved view taken at the zoomed viewport fill the frame from the top left.
+
+**Gallery and QR row.** `.gallery` sets figures at one image height (`--gallery-h`, 12rem), top-aligned, each caption in the label voice at `--fs-footer` and held to its image's width. `.qr-row` puts a 104px code (76px in `.small`) on a white quiet-zone plate beside its one line of text, for a slide body; the cover and closing keep `.slides-qr`.
+
+**Stepper and toggle** (engine, `08-steps-toggles.js`; no deck script). In a `[data-stepper]` figure each `[data-step="n"]` appears when the stage reaches step n; the engine adds one empty `.stepper-cue` fragment per step, so the deck's own keys and a remote drive it in the slide's fragment order, and it writes the step to `data-at` for CSS keyed off a later state. Parts fade and rise on `--draw-run` (fade only inside an SVG); a jump of more than one step applies without transitions; print, the scroll view and `read.html` show the figure complete. In a `[data-toggle]`, `button[data-mode]` swaps the `[data-panel]` of the same name: the first (or `data-toggle="name"`) on load, `aria-pressed` on the pressed button (filled navy), Space and Enter kept from advancing the deck. Print shows the initial panel; `read.html`, which drops buttons, lists every panel, so panels are authored without `hidden`.
 
 **Editorial ornaments: use sparingly.** `.dateline`, `p.dropcap`, `.folio-ghost` and `.colophon` stay in the theme for decks that use them, but none belongs on an ordinary slide; the showcase shows them only on an uncounted annexe slide. A `.dateline` counts as the slide's overline. (`.marginnote` is a working component.)
 
@@ -368,7 +375,7 @@ The visual counterpart of the anti-slop list in the slides skill's `writing.md`.
 
 ## Where a deck writes its own CSS
 
-`tools/audit.py` checks every `<style>` block and `style=""` under `talks/` and fails CI on eight rules: viewport units or `clamp()` in the canvas; `transition: all`; a shadow on in-flow content; the retired card (fill, hairline and radius); type under `--fs-caption` in the canvas or `--fs-footer` in the chrome; a corporate hex where a token exists; hero centring the theme owns; an animation not timed by `var(--draw-run)`. The landing page and 404 get the two rules that hold on any page (`transition: all`, hand-spelled corporate colours outside a `:root` palette). Each check carries a known-bad fixture. Measure contrast by painting a colour and reading the pixel back, against the threshold that applies (`--green` at 24px/700 is large text: 3.87:1 passes 3:1). Measure, register and whether a slide reads as authored are judged by eye.
+`tools/audit.py` checks every `<style>` block and `style=""` under `talks/` and fails CI on eight rules: viewport units or `clamp()` in the canvas; `transition: all`; a shadow on in-flow content; the retired card (fill, hairline and radius); type under `--fs-caption` in the canvas or `--fs-footer` in the chrome; a corporate hex where a token exists; hero centring the theme owns; an animation not timed by `var(--draw-run)`. The landing page and 404 get the two rules that hold on any page (`transition: all`, hand-spelled corporate colours outside a `:root` palette). Each check carries a known-bad fixture. Before writing a rule, look for it in the theme: the ledgers, single-column figure ledger, note widths, zoomed and filling frames, bleeding saved views, gallery, QR row, sentence-length closing, stepper and toggle were each re-implemented deck after deck before they were promoted (#35). Measure contrast by painting a colour and reading the pixel back, against the threshold that applies (`--green` at 24px/700 is large text: 3.87:1 passes 3:1). Measure, register and whether a slide reads as authored are judged by eye.
 
 ## Brand skin: ZMO
 
@@ -383,6 +390,7 @@ A talk for the Leibniz-Zentrum Moderner Orient (ZMO) can wear the ZMO skin, whic
 | `--zmo-blue` | `#143c73` | band, fields, headings, bold lead-ins |
 | `--zmo-orange` | `#eb8241` | marks and labels on blue only (4.06:1 there) |
 | `--zmo-orange-ink` | `#cf7239` | orange text on white and cards (3.43 / 3.05:1); the one departure from the PPT, whose orange is 2.69:1 on white |
+| `--zmo-orange-text` | `#a45b2e` | orange words inside small copy (`.small`, sources, captions), which is not large text (5.10 / 4.54:1) |
 | `--zmo-text` | `#1f2937` | running text |
 | `--zmo-muted` | `#5b6573` | sources and captions (5.91:1) |
 | `--zmo-card` | `#eef2f7` | card, step, cell and tier fill |

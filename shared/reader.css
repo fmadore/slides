@@ -107,3 +107,18 @@ hr { border: 0; border-top: 1px solid var(--line); margin-block: 1.5rem; }
   pre { white-space: pre-wrap; }
   pre code { white-space: pre-wrap; }
 }
+/* Theme patterns promoted from deck CSS (#35): the reading edition keeps
+   their structure, not their slide geometry. */
+dl.ledger > div { display: grid; grid-template-columns: minmax(8rem, 30%) 1fr; gap: .25rem 1rem; padding-block: .4rem; border-bottom: 1px solid var(--line); }
+dl.ledger > div:first-child { border-top: 3px solid var(--ink); }
+dl.ledger.stacked > div { display: block; }
+dl.ledger dt { font: 700 .9rem/1.5 var(--sans); color: var(--ink-soft); }
+dl.ledger dd { margin: 0; }
+dl.ledger .none { color: var(--ink-soft); font-style: italic; }
+.gallery { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; }
+.gallery > figure { margin: 0; flex: 0 1 12rem; }
+.gallery img { max-height: 14rem; margin-block: 0 .4rem; }
+.qr-row { display: flex; align-items: center; gap: 1rem; }
+.qr-row > img { width: 6rem; margin-block: .5rem; }
+.qr-row > p { margin: 0; }
+[data-panel] + [data-panel] { border-top: 1px solid var(--line); padding-top: .5rem; }

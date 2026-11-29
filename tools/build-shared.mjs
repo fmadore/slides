@@ -33,6 +33,7 @@ const bundles = [
       'shared/src/deck/06-lightbox.js',
       'shared/src/deck/07-iframes-highlight.js',
       'shared/src/deck/08-pipeline.js',
+      'shared/src/deck/08-steps-toggles.js',
       'shared/src/deck/08-diagnostics.js',
     ],
   },

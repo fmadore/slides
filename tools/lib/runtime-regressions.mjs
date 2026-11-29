@@ -211,3 +211,57 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
     await ctx.close();
   }
 }
+
+/** Print auto-fit must judge the zoom it applied, not the layout it measured
+ *  before zooming (#43). Chromium can reflow text under zoom (`ch` caps resolve
+ *  from the rounded zoomed font size), so the fixture forces the same failure
+ *  deterministically: a block that only grows once its .fit wrapper is zoomed.
+ *  The engine must re-measure, lower the scale and keep the slide in its page. */
+export async function checkPrintFitRemeasure(browser, base, diagnostics = null) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  try {
+    if (diagnostics) await diagnostics.attach(ctx, 'print-fit-remeasure');
+    const fixture = `${base}/talks/_template/print-fit-fixture.html`;
+    await ctx.route(url => url.href.startsWith(fixture), async route => {
+      const template = await (await route.fetch({ url: `${base}/talks/_template/` })).text();
+      const slides = `<div class="slides">
+        <section id="grow" data-toc="Grow">
+          <h2 class="slide-title">A slide that grows under zoom</h2>
+          <div class="block" style="height:100px;background:#ddd"></div>
+          <div class="grow" style="background:#bbb"></div>
+        </section>
+      </div>`;
+      const body = template
+        .replace(/<div class="slides">[\s\S]*?<\/div>\s*<\/div>\s*<!-- reveal\.js core/, `${slides}</div>\n<!-- reveal.js core`)
+        .replace('</style>', '.grow{height:0}.fit[style*="zoom"] .grow{height:120px}</style>');
+      await route.fulfill({ status: 200, contentType: 'text/html', body });
+    });
+    await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.fallback() : route.abort());
+    const page = await ctx.newPage();
+    await page.goto(`${fixture}?print-pdf`);
+    await page.evaluate(() => window.DeckRuntime.ready);
+    await page.evaluate(() => window.DeckRuntime.settle());
+    const result = await page.evaluate(async () => {
+      const slide = document.getElementById('grow');
+      const css = getComputedStyle(slide);
+      const title = slide.querySelector('.slide-title');
+      const block = slide.querySelector('.block');
+      // Size the block so the unzoomed slide overflows its safe area by about 4%:
+      // the first scale lands near 0.96, then the zoom-only block adds 120px.
+      const safeH = slide.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom);
+      const used = block.offsetTop + block.offsetHeight - title.offsetTop + parseFloat(getComputedStyle(title).marginTop);
+      block.style.height = `${100 + safeH * 1.04 - used}px`;
+      await window.DeckRuntime.settle();
+      const fit = slide.querySelector(':scope > .fit');
+      const scale = slide.getBoundingClientRect().height / slide.offsetHeight || 1;
+      const limit = slide.getBoundingClientRect().bottom - parseFloat(css.paddingBottom) * scale;
+      const bottom = Math.max(...[...(fit || slide).children].map(child => child.getBoundingClientRect().bottom));
+      return { fitted: !!fit, zoom: fit && fit.style.zoom, dataFit: slide.getAttribute('data-fit'), overrun: (bottom - limit) / scale };
+    });
+    assert.ok(result.fitted && result.zoom, `print fixture was not zoom-fitted: ${JSON.stringify(result)}`);
+    assert.ok(result.overrun <= 3, `print fit overran the safe area by ${result.overrun.toFixed(1)}px at ×${result.dataFit} (re-measure after zoom)`);
+    assert.ok(Number(result.dataFit) < 0.9, `data-fit should report the corrected scale, got ×${result.dataFit}`);
+  } finally {
+    await ctx.close();
+  }
+}

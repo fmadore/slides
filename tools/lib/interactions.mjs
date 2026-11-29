@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { settleAnimations } from './a11y.mjs';
 import { settlePrint, printGeometry } from './slides.mjs';
-import { checkRuntimeRegressions } from './runtime-regressions.mjs';
+import { checkPrintFitRemeasure, checkRuntimeRegressions } from './runtime-regressions.mjs';
 
 async function hermeticContext(browser, base, diagnostics, label, options = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce', ...options });
@@ -298,6 +298,7 @@ export async function checkInteractions(browser, base, diagnostics = null) {
     const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll(hs => hs.map(h => +h.tagName[1]));
     assert.ok(levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1), `heading levels skip: ${levels}`);
     await checkRuntimeRegressions(browser, base, diagnostics);
+    await checkPrintFitRemeasure(browser, base, diagnostics);
     console.log('ok    interactions: reduced motion, lazy gallery, print aliases/negative geometry, iframe lifecycle, keyboard scroll panel, escaped TOC, TOC keys, copy-link feedback, catalogue search/filters/URL state/outline');
   } catch (error) {
     diagnostics?.capture('interactions', error.stack || String(error));

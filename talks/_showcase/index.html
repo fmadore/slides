@@ -556,6 +556,116 @@ print(f"{len(hits)} documents")</code></pre>
       <aside class="notes">Advance each stage with the clicker, or use Play sequence for a continuous demonstration. Matching produces candidates. Human review decides whether the source supports the proposed identity. This is an illustrative workflow, not a claim that every collection item has completed these steps.</aside>
     </section>
 
+    <!-- ░░ RECORD LEDGERS ░░ a <dl class="ledger"> is a ruled record: wrap each
+         dt/dd pair in a <div>. .split puts the value right (a record's fields),
+         .stacked puts it under its key (a concept and what each source says),
+         plain sets a key column (--ledger-key, 12rem). .stat-grid.single is the
+         figure ledger in one column; .callout.wide takes the full measure under
+         a full-width block, .callout.half one ledger column. ░░ -->
+    <section data-toc="A record ledger">
+      <h2 class="slide-title">A record, set as a ledger</h2>
+      <div class="cols">
+        <div class="col">
+          <dl class="ledger split">
+            <div><dt>Record</dt><dd>2412</dd></div>
+            <div><dt>Type</dt><dd>LC subject heading</dd></div>
+            <div><dt>Linked items</dt><dd>148</dd></div>
+          </dl>
+          <dl class="ledger stacked">
+            <div><dt>Library of Congress</dt><dd>A heading and its variants.</dd></div>
+            <div><dt>Wikidata</dt><dd><span class="none">No definition</span></dd></div>
+          </dl>
+        </div>
+        <div class="col">
+          <div class="stat-grid single">
+            <div class="stat"><span class="stat-num">3,800</span><span class="stat-label">Research items</span></div>
+            <div class="stat"><span class="stat-num">1,032</span><span class="stat-label">Journal articles</span></div>
+            <div class="stat"><span class="stat-num">45</span><span class="stat-label">Issues</span></div>
+          </div>
+          <div class="callout wide">
+            <span class="callout-label">Under one column</span>
+            A note after a single-column ledger takes its full width.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ░░ ZOOMED FRAME ░░ .site-frame-view.zoomed lays the page out larger and
+         scales it down (--z, 0.625 by default), so a half-width frame shows the
+         desktop layout. .cols.same-height + .site-frame.fill run the frame the
+         full height of the text beside it. .frame-fallback.bleed lets a saved
+         view (taken at the zoomed viewport) fill the frame from the top left. ░░ -->
+    <section data-toc="A zoomed frame">
+      <h2 class="slide-title">A frame beside its facts</h2>
+      <div class="cols same-height">
+        <div class="col">
+          <dl class="ledger stacked">
+            <div><dt>What it shows</dt><dd>The collection’s home page at desktop width.</dd></div>
+            <div><dt>Why zoomed</dt><dd>At half width the live page would switch to its phone layout.</dd></div>
+          </dl>
+          <div class="qr-row small">
+            <img data-src="assets/qr-slides.png" alt="QR code linking to these slides online" width="444" height="444">
+            <p>A small QR row: the code and its line of text.</p>
+          </div>
+        </div>
+        <figure class="site-frame fill">
+          <div class="site-frame-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="site-frame-url">islam.zmo.de/s/westafrica</span>
+            <a class="site-frame-open" href="https://islam.zmo.de/s/westafrica/" target="_blank" rel="noopener">Open ↗</a>
+          </div>
+          <div class="site-frame-view zoomed">
+            <iframe data-src="https://islam.zmo.de/s/westafrica/" title="Islam West Africa Collection (home page)" loading="lazy"></iframe>
+            <div class="frame-fallback bleed" hidden>
+              <img src="assets/example-site.png" alt="Saved view of the Islam West Africa Collection home page" width="1920" height="1180">
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ░░ GALLERY ░░ .gallery: figures at one image height (--gallery-h,
+         12rem), bottom-aligned, captions in the label voice. ░░ -->
+    <section data-toc="A gallery">
+      <h2 class="slide-title">Several images, one height</h2>
+      <div class="gallery">
+        <figure><img data-src="assets/example-figure.png" alt="Example figure, first copy" width="1600" height="1200"><figcaption>A first figure, captioned</figcaption></figure>
+        <figure><img data-src="assets/example-media.png" alt="Example photograph" width="1920" height="1080"><figcaption>A wider photograph at the same height</figcaption></figure>
+        <figure><img data-src="assets/example-site.png" alt="Example website screenshot" width="1920" height="1180"><figcaption>A screenshot</figcaption></figure>
+      </div>
+      <div class="qr-row">
+        <img data-src="assets/qr-slides.png" alt="QR code linking to these slides online" width="444" height="444">
+        <p>A QR row in a slide body: the code beside the one line that says where it goes.</p>
+      </div>
+    </section>
+
+    <!-- ░░ STEPPED FIGURE + TOGGLE ░░ no deck script needed.
+         [data-stepper]: each [data-step="n"] appears when the presenter reaches
+         step n (→ / ←); the engine adds the fragments. Print, scroll view and
+         read.html show it complete. [data-step="0"] is always shown.
+         [data-toggle]: buttons with data-mode swap the [data-panel] of the same
+         name; the first is shown on load (or data-toggle="name"). Leave the
+         panels without a hidden attribute: read.html lists them all. ░░ -->
+    <section data-toc="Stepped and toggled">
+      <h2 class="slide-title">A figure that builds, a panel that switches</h2>
+      <div class="flow" data-stepper>
+        <div class="flow-step" data-step="0"><span class="step-n">1 · Record</span><span class="step-h">A heading</span><p>The catalogue entry, as it stands.</p></div>
+        <div class="flow-arrow" aria-hidden="true" data-step="1">→</div>
+        <div class="flow-step" data-step="1"><span class="step-n">2 · Read</span><span class="step-h">The sources</span><p>What the collection holds about it.</p></div>
+        <div class="flow-arrow" aria-hidden="true" data-step="2">→</div>
+        <div class="flow-step" data-step="2"><span class="step-n">3 · Draft</span><span class="step-h">A definition</span><p>Cited, then reviewed.</p></div>
+      </div>
+      <div data-toggle>
+        <div class="toggle-switch" role="group" aria-label="Search mode">
+          <button type="button" data-mode="keyword">Keyword</button>
+          <button type="button" data-mode="meaning">By meaning</button>
+        </div>
+        <div data-panel="keyword"><p class="lead">Two documents: only those that use the exact word.</p></div>
+        <div data-panel="meaning"><p class="lead">Seven documents: those about the idea, in any language.</p></div>
+      </div>
+      <aside class="notes">Press → twice to build the figure; click the buttons to switch the panel.</aside>
+    </section>
+
     <!-- ░░ CLOSING / CONTACT ░░ -->
     <section class="closing" data-footer="dark" data-visual-test="closing">
       <p class="kicker">Thank you</p>
@@ -602,6 +712,13 @@ print(f"{len(hits)} documents")</code></pre>
         </div>
       </div>
       <aside class="notes">Backup slides live after the closing so the talk can end where it ends, and the material for questions is one arrow key away.</aside>
+    </section>
+
+    <!-- ░░ SENTENCE-LENGTH CLOSING ░░ .closing.thesis: a conclusion of several
+         clauses, set at headline size with a wider measure. ░░ -->
+    <section class="closing thesis" data-footer="dark" data-visibility="uncounted" data-toc="A thesis closing">
+      <p class="kicker">In short</p>
+      <h2>A heading with no definition is a category taken on trust, and a cited definition makes it one we can revise.</h2>
     </section>
 
     <!-- ░░ ORNAMENTS — USE SPARINGLY ░░ kept for decks that already use them,
