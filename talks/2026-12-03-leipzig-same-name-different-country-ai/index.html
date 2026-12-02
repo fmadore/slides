@@ -269,18 +269,6 @@
   .reveal .sn-b-grid .panel h3 { margin: 0 0 var(--space-xs); }
   .reveal .sn-b-grid .panel p { margin: 0; }
   .reveal .panel.sn-b-open { border-top-color: var(--brown); }
-
-  /* Questions: a long list in the body size. */
-  .reveal section.sn-b-questions ol { max-width: 52rem; margin-top: var(--space-md); }
-  .reveal section.sn-b-questions ol > li { font-size: var(--fs-lead); line-height: 1.24; margin-bottom: var(--space-lg); }
-
-  /* Annexe A2: the twelve acronyms as a grid of terms. */
-  .reveal .sn-b-acros { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 3px solid var(--rule); margin-bottom: var(--space-lg); }
-  .reveal .sn-b-acros > div { display: flex; flex-direction: column; padding: var(--space-sm) var(--space-xs) var(--space-sm) 0; border-bottom: var(--hair); }
-  .reveal .sn-b-acros code { font-family: var(--font-mono); font-size: var(--fs-h3); background: none; padding: 0; color: var(--ink-bold); }
-  .reveal .sn-b-acros span { font-family: var(--font-label); font-weight: 600; font-size: var(--fs-label); letter-spacing: var(--track-case); color: var(--ink-soft); }
-  .reveal section.sn-b-prompt .stat-grid + p { margin-top: var(--space-lg); }
-  .reveal .sn-b-audit { max-width: 62ch; }
   .reveal section.sn-b-end h2 { font-size: var(--fs-h2); max-width: 24ch; }
   .reveal section.sn-b-end .byline .affil { max-width: none; }
   .reveal .sn-b-grid .panel p { font-size: var(--fs-body); }
@@ -329,7 +317,7 @@
       </div>
       <aside class="notes">
         <p>Thank you. I'm Frédérick Madore, a historian, and Researcher and Data Curator at the Africa Multiple Cluster of Excellence at the University of Bayreuth. I also curate the Islam West Africa Collection, hosted at the Leibniz-Zentrum Moderner Orient in Berlin, and I do that mostly on my own.</p>
-        <p>This talk takes one concrete problem, the same name in different countries, and what it forced me to decide about the data model.</p>
+        <p>Working alone on a corpus of this size raises the question behind this talk: how to balance automation with close curatorial judgement. I'll look at that question through one concrete problem, the same name in different countries, and what it forced me to decide about the data model.</p>
       </aside>
     </section>
 
@@ -917,19 +905,6 @@
       </aside>
     </section>
 
-    <section class="sn-b-questions" data-toc="Questions">
-      <h2 class="slide-title">Questions for the Alevi Archive</h2>
-      <ol>
-        <li>Where does the identity of a person or a <i>cemaat</i> live, and who decides that two factoids are about the same entity?</li>
-        <li>Can a probabilistic identification stay marked as such once it is in the graph?</li>
-        <li>Is a check by the same model a verification at all? What would count as an independent one?</li>
-        <li>When the source cannot settle an identity: an unlinked mention, a provisional record, or a “possibly the same as” relation?</li>
-      </ol>
-      <aside class="notes">
-        <p>These four questions come out of the cases I have shown, and I suspect each has a counterpart in your sources, which also cross borders and empires. The first is the one I would most like to take up tomorrow morning, once we have seen your data model: where identity lives when every statement is plural. The last one I have answered for IWAC, provisionally, with the unlinked mention. I am not sure it is the right answer for a graph. Thank you, and I look forward to the discussion.</p>
-      </aside>
-    </section>
-
     <section class="closing sn-b-end" data-footer="dark">
       <p class="kicker">Thank you</p>
       <h2>The curator approves records, merges and splits. The links still await a hand check.</h2>
@@ -942,103 +917,6 @@
       </div>
       <aside class="notes">
         <p>Thank you for listening.</p>
-      </aside>
-    </section>
-
-    <section class="section" data-toc="Appendix" data-visibility="uncounted">
-      <h2>Appendix</h2>
-      <p class="sec-sub">Held back for questions</p>
-    </section>
-
-    <section data-visibility="uncounted" data-toc="A1 Matching rules">
-      <h2 class="slide-title">How step 2 matches names</h2>
-      <p class="lead">Code, no model. Looser keys are tried only once every exact key has missed.</p>
-      <ul>
-        <li>Exact keys: lower case, no accents, spaces or dashes</li>
-        <li>A key shared by two records is ambiguous, never resolved</li>
-        <li>Word order: “Coulibaly Kassoum” = “Kassoum Coulibaly”; never for initials</li>
-        <li>Plural fold for non-person subjects; accents kept, “Jeunes” ≠ “Jeûne”</li>
-        <li>Acronyms of 2–6 capitals get a case-sensitive key only</li>
-        <li>“(Country)” titles are also keyed bare within that country’s run</li>
-      </ul>
-      <aside class="notes">
-        <p>These are the rules of the deterministic matching step. Ambiguous and fuzzy terms are never linked by name alone; only the context check may link them, and only to a record it was offered.</p>
-      </aside>
-    </section>
-
-    <section data-visibility="uncounted" data-toc="A2 Acronyms that are also words">
-      <h2 class="slide-title">Twelve acronyms that are also words</h2>
-      <div class="sn-b-acros" role="list" aria-label="The twelve acronyms">
-        <div role="listitem"><code>UN</code><span>43,823 in lower case</span></div>
-        <div role="listitem"><code>FOI</code><span>2,245</span></div>
-        <div role="listitem"><code>AIDE</code><span>971</span></div>
-        <div role="listitem"><code>AU</code></div>
-        <div role="listitem"><code>CAR</code></div>
-        <div role="listitem"><code>CET</code></div>
-        <div role="listitem"><code>AIT</code></div>
-        <div role="listitem"><code>UNIR</code></div>
-        <div role="listitem"><code>UL</code></div>
-        <div role="listitem"><code>SEMI</code></div>
-        <div role="listitem"><code>AD</code></div>
-        <div role="listitem"><code>UP</code></div>
-      </div>
-      <p class="sn-b-audit">The other ten acronym records had 722 item links; 579 name the record in full or in capitals. The model read the other 143, and a full-text check overturned ten of its drops (seven “Nations-Unies”, two Tidjania, one bishops’ conference). 108 links were removed, 99 of them “aide”.</p>
-      <aside class="notes">
-        <p>Only three of the lower-case counts are in my records. The audit of 23 October covered the other ten acronym records that are also words, after the FOI.</p>
-      </aside>
-    </section>
-
-    <section data-visibility="uncounted" data-toc="A3 Reviewer merge proposals">
-      <h2 class="slide-title">When reviewers propose merges</h2>
-      <div class="cols">
-        <div class="col">
-          <div class="col-head alt">Withdrawn, 59 pairs</div>
-          <ul>
-            <li>The Yirgou clashes into the village of Yirgou</li>
-            <li>The arrest of Inoussa Kanazoé into the man</li>
-            <li>The FAIB into the AIMB</li>
-            <li>Nas-Air into Air Afrique</li>
-          </ul>
-        </div>
-        <div class="col">
-          <div class="col-head">Merged, 21 October 2026</div>
-          <ul>
-            <li>BID: 14587 → <a href="https://islam.zmo.de/s/westafrica/item/636" target="_blank" rel="noopener">636</a></li>
-            <li>CCI-BF: 126600 → <a href="https://islam.zmo.de/s/westafrica/item/126067" target="_blank" rel="noopener">126067</a></li>
-            <li>FAMa: 126779 → <a href="https://islam.zmo.de/s/westafrica/item/126000" target="_blank" rel="noopener">126000</a></li>
-            <li>Kaaba: 15008 → <a href="https://islam.zmo.de/s/westafrica/item/76313" target="_blank" rel="noopener">76313</a></li>
-          </ul>
-        </div>
-      </div>
-      <p class="small">Event, place, person and organisation are types a language model blurs.</p>
-      <aside class="notes">
-        <p>Turned into pairs by the aggregation step, the reviewers’ remarks paired events with their places and persons, and unrelated bodies with each other. None of those pairs was applied; the four real merges were decided separately.</p>
-      </aside>
-    </section>
-
-    <section class="sn-b-questions" data-visibility="uncounted" data-toc="A4 Further questions">
-      <h2 class="slide-title">Further questions</h2>
-      <ol>
-        <li>Should provenance sit on every link, and what does that cost in a factoid model where links are the data?</li>
-        <li>How do you tell apart two people, or two <i>ocak</i>s, of one name in different regions? Is that decision a factoid, with a source and an author?</li>
-        <li>Does every factoid pass a person, and would it still if the data grew tenfold?</li>
-      </ol>
-      <aside class="notes">
-        <p>Three more questions from my preparation, kept here in case the discussion turns to provenance, to sources that cross borders and empires, or to scale.</p>
-      </aside>
-    </section>
-
-    <section class="sn-b-prompt" data-visibility="uncounted" data-toc="A5 Extraction prompt revision">
-      <h2 class="slide-title">What the first extraction prompt picked up</h2>
-      <div class="stat-grid">
-        <div class="stat"><span class="stat-label">Generic themes extracted as subjects</span><span class="stat-num">13,582</span></div>
-        <div class="stat"><span class="stat-label">of them “Islam”</span><span class="stat-num">4,983</span></div>
-        <div class="stat"><span class="stat-label">of them “Religion”</span><span class="stat-num">1,115</span></div>
-        <div class="stat"><span class="stat-label">Mentions of the article’s own source outlet</span><span class="stat-num">1,700</span></div>
-      </div>
-      <p>The revised prompt, tested on 18 articles: subject entries fell from 185 to 127, and “Islam” from 12 articles to none. The Burkinabè run used the first prompt; Togo, the revised one.</p>
-      <aside class="notes">
-        <p>These mentions were discarded after the first run, on 20 October. The outlets extracted most often were the Agence d’Information du Burkina, with 691 mentions, and Sidwaya, with 269.</p>
       </aside>
     </section>
     <!-- PART B END -->
