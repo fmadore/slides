@@ -3,7 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export const EXTRAS_CACHE_VERSION = '3';
-const GENERATED = new Set(['slides.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json']);
+const GENERATED = new Set(['slides.pdf', 'poster.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json']);
 
 export function hashTree(dir, hash, base = dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {

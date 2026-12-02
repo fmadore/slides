@@ -408,3 +408,12 @@ A talk for the Leibniz-Zentrum Moderner Orient (ZMO) can wear the ZMO skin, whic
 **Chrome.** No running head, rule or progress bar; the footer keeps only its navigation, hidden until a pointer or keyboard reaches it. Live frames follow the engine's contract unchanged: the notice hides once the site answers and stays, with its Open link, when the site cannot be reached. Type floor: frame-bar URL and Open, QR URL and card foot at `--fs-caption` (10pt); the foot URL and folio stay at 9pt.
 
 **Components.** Contracts are in `zmo.css` § 7. Most have a working slide in `talks/_template-zmo/` (14 slides); the rest are used in `talks/2026-11-12-zmo-unit-pv/`. The slides skill's `references/deck-system.md` tabulates them.
+
+## Poster mode (Bayreuth / Broadsheet)
+
+Large-format conference posters share Broadsheet's palette, OKLCH neutral ramp, inverted type hierarchy (Libre Franklin display/labels + EB Garamond prose + JetBrains Mono), and "ruled, not boxed" grammar without loading reveal.js. Sources live in `shared/src/poster/` and compile via `tools/build-shared.mjs` to `shared/poster.css` and `shared/poster.js` (Bayreuth house look only; `theme.css` and `deck.js` remain untouched).
+
+- **Physical sheet geometry:** `<body class="poster-page" data-size="a0|a1" data-orientation="portrait|landscape">`. Default is ISO A0 portrait (`841mm × 1189mm`); `a1` scales `--pmm` and `--ppt` by $1/\sqrt{2}$ (`0.7071`) so identical markup adapts to A1. Named `@page` rules and `tools/lib/export-poster.mjs` emit a verified single-page print PDF at exact physical millimetres.
+- **Structure:** deep Bayreuth navy masthead (`.poster-head`) capped by the Gold Spark plate rule, a 12-column CSS Grid body (`.poster-body`) with green-marked or heavy-ruled `.poster-section` blocks, and a navy/green takeaway + QR footer band (`.poster-foot`).
+- **Viewer & checks:** `shared/poster.js` wraps `.poster-sheet` in a scaled `.poster-frame` (preventing horizontal overflow on desktop and mobile), injects an accessible viewer toolbar hidden in `@media print`, and exposes `window.PosterRuntime.metrics()` (plus `?check`) so `tools/browser-check.mjs` fails CI if content overflows the physical sheet. Published posters sit under `posters/<slug>/`, indexed in `posters/posters.json`, and also receive a reflowing `read.html` edition for mobile QR readers.
+

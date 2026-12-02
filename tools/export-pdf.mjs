@@ -29,16 +29,19 @@ import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { treeDigest } from './lib/export-cache.mjs';
 import { exportDeck, exportLandingCard } from './lib/export-deck.mjs';
-import { intArg, launchChromium, listDecks, startStaticServer, valueArg } from './lib/runtime.mjs';
+import { exportPoster } from './lib/export-poster.mjs';
+import { intArg, launchChromium, listDecks, listPosters, startStaticServer, valueArg } from './lib/runtime.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 export async function main(args = process.argv.slice(2)) {
   const root = resolve(valueArg(args, '--root', REPO));
-  const only = valueArg(args, '--decks', null)?.split(',');
+  const onlyDecks = valueArg(args, '--decks', null)?.split(',');
+  const onlyPosters = valueArg(args, '--posters', null)?.split(',');
   const frameTimeoutMs = intArg(args, '--frame-timeout-ms', 12000);
   // Validate selection before allocating a server or starting a browser.
-  const decks = listDecks(root, { includeDrafts: false, only });
+  const decks = onlyPosters && !onlyDecks ? [] : listDecks(root, { includeDrafts: false, only: onlyDecks });
+  const posters = onlyDecks && !onlyPosters ? [] : listPosters(root, { includeDrafts: false, only: onlyPosters });
   const sharedDigest = treeDigest(join(root, 'shared'));
   const { chromium } = await import('playwright');
   let site, browser, failures = 0;
@@ -59,7 +62,16 @@ export async function main(args = process.argv.slice(2)) {
         console.error(`FAIL  ${slug}: ${error.message}`);
       }
     }
-    if (!only) {
+    for (const slug of posters) {
+      try {
+        await exportPoster({ browser, root, repo: REPO, base: site.base, slug, sharedDigest,
+          force: args.includes('--force') });
+      } catch (error) {
+        failures += 1;
+        console.error(`FAIL  poster/${slug}: ${error.message}`);
+      }
+    }
+    if (!onlyDecks && !onlyPosters) {
       try {
         await exportLandingCard({ browser, root, base: site.base });
         console.log('ok    landing page: social-card.png');

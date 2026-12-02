@@ -116,7 +116,7 @@ jobs:
           # The browser build (package-lock.json, setup-playwright) and the
           # capture's own helpers (settleAnimations, the static server) change
           # pixels as surely as the theme does.
-          if grep -qE '^(shared/|talks/|index\.html|404\.html|package-lock\.json|\.github/actions/setup-playwright/|tools/(build-|capture-visual|visual-|lib/(browser|a11y|runtime)))' <<< "$CHANGED"; then
+          if grep -qE '^(shared/|talks/|posters/|index\.html|404\.html|package-lock\.json|\.github/actions/setup-playwright/|tools/(build-|capture-visual|visual-|lib/(browser|a11y|runtime)))' <<< "$CHANGED"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -199,7 +199,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .extras-cache
-          key: deck-extras-${{ hashFiles('talks/**', 'shared/**', 'package-lock.json', 'tools/export-pdf.mjs', 'tools/lib/*.mjs') }}-${{ github.run_id }}
+          key: deck-extras-${{ hashFiles('talks/**', 'posters/**', 'shared/**', 'package-lock.json', 'tools/export-pdf.mjs', 'tools/lib/*.mjs') }}-${{ github.run_id }}
           restore-keys: deck-extras-
 
       - name: Export PDFs and social cards

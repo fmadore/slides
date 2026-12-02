@@ -5,7 +5,8 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { valueArg } from './lib/runtime.mjs';
 
-const OUTPUTS = ['slides.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
+const DECK_OUTPUTS = ['slides.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
+const POSTER_OUTPUTS = ['poster.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
 
 function entry(path) {
   try { return lstatSync(path); }
@@ -30,29 +31,25 @@ function directory(path, create = false) {
   return true;
 }
 
-export function syncExtras({ root, cache, save = false }) {
-  root = resolve(root);
-  cache = resolve(cache);
-  if (inside(root, cache) || inside(cache, root)) {
-    throw new Error('publication and cache directories must be separate');
-  }
-  directory(root);
-  directory(join(root, 'talks'));
-  const slugs = readdirSync(join(root, 'talks'), { withFileTypes: true })
+function syncCollection({ root, cache, collection, outputs, save }) {
+  const rootCol = join(root, collection);
+  if (!existsSync(rootCol)) return 0;
+  directory(rootCol);
+  const slugs = readdirSync(rootCol, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !entry.name.startsWith('_'))
     .map(entry => entry.name)
-    .filter(slug => existsSync(join(root, 'talks', slug, 'index.html')));
+    .filter(slug => existsSync(join(rootCol, slug, 'index.html')));
   if (!directory(cache, save)) return 0;
-  if (!directory(join(cache, 'talks'), save)) return 0;
+  if (!directory(join(cache, collection), save)) return 0;
 
   // Remove obsolete generated outputs, never whole restored directories or
   // arbitrary files. Even a malicious/stale cache cannot expand publication.
   if (save) {
-    for (const entry of readdirSync(join(cache, 'talks'), { withFileTypes: true })) {
+    for (const entry of readdirSync(join(cache, collection), { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;
-      const folder = join(cache, 'talks', entry.name);
+      const folder = join(cache, collection, entry.name);
       directory(folder);
-      for (const name of OUTPUTS) {
+      for (const name of outputs) {
         const path = join(folder, name);
         if (existsSync(path) && lstatSync(path).isFile()) rmSync(path);
       }
@@ -60,11 +57,11 @@ export function syncExtras({ root, cache, save = false }) {
   }
   let copied = 0;
   for (const slug of slugs) {
-    const source = join(save ? root : cache, 'talks', slug);
-    const target = join(save ? cache : root, 'talks', slug);
+    const source = join(save ? root : cache, collection, slug);
+    const target = join(save ? cache : root, collection, slug);
     if (!directory(source)) continue;
     directory(target, true);
-    for (const name of OUTPUTS) {
+    for (const name of outputs) {
       const from = join(source, name), to = join(target, name);
       const sourceInfo = entry(from), targetInfo = entry(to);
       if (!sourceInfo) continue;
@@ -74,6 +71,19 @@ export function syncExtras({ root, cache, save = false }) {
       copied++;
     }
   }
+  return copied;
+}
+
+export function syncExtras({ root, cache, save = false }) {
+  root = resolve(root);
+  cache = resolve(cache);
+  if (inside(root, cache) || inside(cache, root)) {
+    throw new Error('publication and cache directories must be separate');
+  }
+  directory(root);
+  directory(join(root, 'talks'));
+  let copied = syncCollection({ root, cache, collection: 'talks', outputs: DECK_OUTPUTS, save });
+  copied += syncCollection({ root, cache, collection: 'posters', outputs: POSTER_OUTPUTS, save });
   return copied;
 }
 

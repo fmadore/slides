@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- POSTER_META:START (generated from posters/posters.json) -->
+  <title>Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data — Madore et al.</title>
+  <meta name="description" content="A pilot in which small language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
+  <link rel="canonical" href="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Slides — Frédérick Madore">
+  <meta property="og:title" content="Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
+  <meta property="og:description" content="A pilot in which small language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
+  <meta property="og:url" content="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">
+  <meta property="og:image" content="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/social-card.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="Poster: Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
+  <meta property="og:locale" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Poster", "name": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data", "description": "A pilot in which small language models write cited definitions for AMIRA's authority records from the platform's own sources.", "url": "https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/", "inLanguage": "en", "datePublished": "2027-01-21", "author": [{"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, {"@type": "Person", "name": "Jiayu Yang"}, {"@type": "Person", "name": "Oliver Baumann"}, {"@type": "Person", "name": "Neeraj Thandayan Viswajith"}, {"@type": "Person", "name": "Durgesh Nandini"}, {"@type": "Person", "name": "Mirco Schönfeld"}], "keywords": "AMIRA, metadata, language models, African studies", "image": "https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/social-card.png", "encoding": {"@type": "MediaObject", "contentUrl": "https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/poster.pdf", "encodingFormat": "application/pdf"}, "publisher": {"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, "releasedEvent": {"@type": "Event", "name": "HKADH 2027 · Education University of Hong Kong", "startDate": "2027-01-21"}}</script>
+  <meta name="author" content="Frédérick Madore, Jiayu Yang, Oliver Baumann, Neeraj Thandayan Viswajith, Durgesh Nandini, Mirco Schönfeld">
+  <meta name="citation_title" content="Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
+  <meta name="citation_author" content="Frédérick Madore">
+  <meta name="citation_author" content="Jiayu Yang">
+  <meta name="citation_author" content="Oliver Baumann">
+  <meta name="citation_author" content="Neeraj Thandayan Viswajith">
+  <meta name="citation_author" content="Durgesh Nandini">
+  <meta name="citation_author" content="Mirco Schönfeld">
+  <meta name="citation_publication_date" content="2027/01/21">
+  <meta name="citation_conference_title" content="HKADH 2027 · Education University of Hong Kong">
+  <meta name="citation_language" content="en">
+  <meta name="citation_pdf_url" content="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/poster.pdf">
+  <meta name="citation_keywords" content="AMIRA">
+  <meta name="citation_keywords" content="metadata">
+  <meta name="citation_keywords" content="language models">
+  <meta name="citation_keywords" content="African studies">
+  <!-- POSTER_META:END -->
+  <link rel="icon" href="../../shared/favicon-32.png" sizes="32x32">
+  <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../shared/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../shared/poster.css">
+  <style>
+    /* Airy, visual A0 broadsheet layout for HKADH 2027 */
+    .hk-body {
+      row-gap: calc(21 * var(--pmm));
+      padding: var(--ps-lg) var(--ps-2xl) var(--ps-lg);
+    }
+
+    /* Pipeline visual centrepiece — big, scannable from 2 metres */
+    .hk-pipeline {
+      display: grid;
+      grid-template-columns: 20fr calc(8 * var(--pmm)) 36fr calc(8 * var(--pmm)) 26fr calc(8 * var(--pmm)) 18fr;
+      column-gap: calc(4 * var(--pmm));
+      align-items: start;
+      margin-top: var(--ps-xs);
+    }
+
+    .hk-pl-head {
+      border-top: var(--p-bar) solid var(--rule);
+      padding-top: var(--ps-2xs);
+      margin-bottom: var(--ps-xs);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: var(--pfs-label);
+      color: var(--ink-bold);
+    }
+
+    .hk-pl-head b {
+      color: var(--green-deep);
+      margin-right: 0.35em;
+    }
+
+    .hk-pl-arrow {
+      align-self: center;
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(32 * var(--ppt));
+      line-height: 1;
+      color: var(--green-deep);
+      padding-top: calc(12 * var(--pmm));
+    }
+
+    .hk-record {
+      background: var(--panel);
+      padding: var(--ps-sm);
+    }
+
+    .hk-record .id {
+      font-family: var(--font-mono);
+      font-size: calc(15.5 * var(--ppt));
+      color: var(--ink-faint);
+    }
+
+    .hk-record .title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(27 * var(--ppt));
+      line-height: 1.04;
+      color: var(--ink-bold);
+      margin: var(--ps-2xs) 0 var(--ps-xs);
+    }
+
+    .hk-record .meta {
+      font-family: var(--font-label);
+      font-size: calc(18 * var(--ppt));
+      color: var(--ink-soft);
+      margin: 0 0 var(--ps-xs);
+    }
+
+    .hk-record .gap {
+      padding: var(--ps-xs);
+      border: calc(0.9 * var(--pmm)) dashed var(--gold);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(18.5 * var(--ppt));
+      color: var(--ink-bold);
+    }
+
+    .hk-routes {
+      display: grid;
+      gap: calc(5 * var(--pmm));
+    }
+
+    .hk-route {
+      display: grid;
+      grid-template-columns: calc(14 * var(--pmm)) 1fr;
+      align-items: center;
+      border-top: var(--p-hair-w) solid var(--line);
+      padding: calc(4.5 * var(--pmm)) calc(6 * var(--pmm));
+    }
+
+    .hk-route .tag {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(27 * var(--ppt));
+      line-height: 1;
+      color: var(--navy);
+    }
+
+    .hk-route .r-h {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(19 * var(--ppt));
+      color: var(--ink-bold);
+      margin: 0;
+    }
+
+    .hk-route .r-p {
+      font-family: var(--font-serif);
+      font-size: calc(18.5 * var(--ppt));
+      line-height: 1.22;
+      color: var(--ink-soft);
+      margin: calc(1 * var(--pmm)) 0 0;
+    }
+
+    .hk-route.amira {
+      background: var(--green-field);
+      border-top: 0;
+      color: var(--paper);
+      padding: calc(7 * var(--pmm)) calc(8 * var(--pmm));
+    }
+
+    .hk-route.amira .tag,
+    .hk-route.amira .r-h,
+    .hk-route.amira .r-p {
+      color: var(--paper);
+    }
+
+    .hk-loop {
+      display: flex;
+      gap: calc(3.5 * var(--pmm));
+      align-items: center;
+      margin-top: calc(3.5 * var(--pmm));
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(16.5 * var(--ppt));
+      color: var(--paper);
+    }
+
+    .hk-loop span {
+      padding: calc(1 * var(--pmm)) calc(4 * var(--pmm));
+      border: calc(0.6 * var(--pmm)) solid var(--paper);
+      border-radius: var(--p-radius-sm);
+    }
+
+    .hk-server-link {
+      text-align: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: calc(20 * var(--ppt));
+      line-height: 1;
+      color: var(--green-deep);
+      margin: calc(2 * var(--pmm)) 0;
+    }
+
+    .hk-server {
+      background: var(--navy-field);
+      color: var(--paper);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(5.5 * var(--pmm)) calc(8 * var(--pmm));
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(18 * var(--ppt));
+    }
+
+    .hk-server small {
+      font-weight: 500;
+      font-size: calc(16.5 * var(--ppt));
+      color: color-mix(in oklch, var(--paper), transparent 14%);
+    }
+
+    .hk-result {
+      border-top: var(--p-hair-w) solid var(--line);
+      padding-top: var(--ps-xs);
+    }
+
+    .hk-result .meta {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(17.5 * var(--ppt));
+      color: var(--ink-soft);
+      margin-bottom: var(--ps-2xs);
+    }
+
+    .hk-claims {
+      display: grid;
+      gap: calc(4 * var(--pmm));
+      margin: var(--ps-xs) 0;
+    }
+
+    .hk-claim {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      padding: calc(3.5 * var(--pmm)) calc(6 * var(--pmm));
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: calc(17 * var(--ppt));
+      color: var(--ink-soft);
+    }
+
+    .hk-claim svg {
+      width: calc(7.5 * var(--pmm));
+      height: calc(7.5 * var(--pmm));
+      flex: 0 0 auto;
+    }
+
+    .hk-claim svg path {
+      fill: none;
+      stroke: var(--green-deep);
+      stroke-width: 3.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hk-verdict {
+      border-top: var(--p-rule-w) solid var(--green-deep);
+      padding-top: var(--ps-2xs);
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(17.5 * var(--ppt));
+      line-height: 1.24;
+      color: var(--green-deep);
+    }
+
+    .hk-review-list {
+      display: grid;
+      gap: var(--ps-sm);
+    }
+
+    .hk-review-item {
+      border-top: var(--p-hair-w) solid var(--line);
+      padding-top: var(--ps-2xs);
+    }
+
+    .hk-review-item b {
+      display: block;
+      font-family: var(--font-label);
+      font-size: calc(18.5 * var(--ppt));
+      color: var(--ink-bold);
+      margin-bottom: calc(1.5 * var(--pmm));
+    }
+
+    .hk-review-item span {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: calc(18.5 * var(--ppt));
+      line-height: 1.26;
+      color: var(--ink-soft);
+    }
+
+    /* Talking drums visual trio */
+    .hk-drums {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--ps-sm);
+      margin: var(--ps-xs) 0 var(--ps-sm);
+    }
+
+    .hk-drum {
+      border-top: var(--p-rule-w) solid var(--rule);
+      padding-top: var(--ps-2xs);
+    }
+
+    .hk-drum-name {
+      font-family: var(--font-label);
+      font-weight: 700;
+      font-size: calc(18.5 * var(--ppt));
+      color: var(--ink-bold);
+      margin: 0 0 calc(2 * var(--pmm));
+    }
+
+    .hk-drum-n {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: calc(40 * var(--ppt));
+      line-height: 0.96;
+      color: var(--green-deep);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hk-drum-u {
+      font-family: var(--font-label);
+      font-weight: 600;
+      font-size: calc(16 * var(--ppt));
+      color: var(--ink-soft);
+      margin-left: 0.25em;
+    }
+
+    .hk-drum p {
+      font-size: calc(18 * var(--ppt));
+      line-height: 1.26;
+      color: var(--ink-soft);
+      margin: calc(2.5 * var(--pmm)) 0 0;
+    }
+
+    /* Bottom 3-column summary strip */
+    .hk-strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--ps-xl);
+      border-top: var(--p-rule-w) solid var(--rule);
+      padding-top: var(--ps-md);
+    }
+
+    .hk-strip-3 h2 {
+      font-size: calc(28 * var(--ppt));
+      margin-bottom: var(--ps-xs);
+    }
+  </style>
+</head>
+<body class="poster-page" data-size="a0" data-orientation="portrait">
+
+<script>
+  window.POSTER_CONFIG = {
+    // POSTER_CONFIG_META:START (generated from posters/posters.json)
+    title: "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data",
+    shortTitle: "Defining its own terms",
+    venue: "HKADH 2027 · Hong Kong · 21 January 2027",
+    slidesUrl: "../../talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/",
+    // POSTER_CONFIG_META:END
+    archiveUrl: "../../",
+    pdfUrl: "poster.pdf",
+    readUrl: "read.html"
+  };
+</script>
+
+<main class="poster-sheet" aria-label="Academic poster: Defining Its Own Terms">
+
+  <header class="poster-head">
+    <div class="poster-head-grid">
+      <div>
+        <p class="poster-eyebrow">HKADH 2027 · Education University of Hong Kong · 21 January 2027</p>
+        <h1>Defining its own terms</h1>
+        <p class="poster-subtitle">Source-grounded concept definitions for African research data</p>
+      </div>
+      <div class="poster-logos">
+        <img src="../../shared/logo-bayreuth.svg" alt="University of Bayreuth">
+        <img class="logo-cluster" src="../../shared/logo-africamultiple.png" alt="Africa Multiple Cluster of Excellence">
+      </div>
+    </div>
+    <div class="poster-authors">
+      <p class="names">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</p>
+      <p class="affiliation">Africa Multiple Cluster of Excellence · University of Bayreuth</p>
+    </div>
+  </header>
+
+  <div class="poster-body hk-body">
+
+    <!-- HEADLINE RESULTS STRIP: readable from 3–4 metres away -->
+    <section class="poster-section span-12" aria-label="Key pilot numbers">
+      <div class="poster-kpi-strip" style="--kpis: 4">
+        <div class="poster-kpi">
+          <span class="kpi-num">16 vs 2</span>
+          <span class="kpi-label">Less-known concepts won</span>
+          <span class="kpi-sub">Reading AMIRA vs model alone on 5 concepts with little on Wikipedia</span>
+        </div>
+        <div class="poster-kpi navy">
+          <span class="kpi-num">23 vs 13</span>
+          <span class="kpi-label">All 45 blind pairs</span>
+          <span class="kpi-sub">Four flagship judges, excluding each author’s own model family</span>
+        </div>
+        <div class="poster-kpi">
+          <span class="kpi-num">935</span>
+          <span class="kpi-label">ILAM full-text articles</span>
+          <span class="kpi-sub"><em>African Music</em> (1954–2023), read via curator-mode MCP tools</span>
+        </div>
+        <div class="poster-kpi">
+          <span class="kpi-num">&lt; $0.03</span>
+          <span class="kpi-label">Per cited definition</span>
+          <span class="kpi-sub">Small hosted models; every claim checked by code against source text</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 1: THE PROBLEM & THE ARCHIVE -->
+    <section class="poster-section span-6">
+      <div class="poster-section-head">
+        <h2><span class="sec-n">1</span>A label and a list, but no definition</h2>
+      </div>
+      <p class="lead">Authority records in <strong>AMIRA</strong> link to Library of Congress headings and Wikidata, yet leave readers with no explanation of what a concept means in the research we catalogue.</p>
+      <ul>
+        <li><strong>External vocabularies identify, rarely define:</strong> LCSH gives <em>Highlife (Music)</em> no scope note; Wikidata aliases the <em>timbila</em> xylophone as “thumb pianos”.</li>
+        <li><strong>Wikipedia is uneven:</strong> <em>Highlife</em> has 24 languages; the Akan <em>dondo</em> drum has no article and no Wikidata item.</li>
+      </ul>
+    </section>
+
+    <section class="poster-section span-6">
+      <div class="poster-section-head">
+        <h2><span class="sec-n">2</span>AMIRA &amp; its MCP server</h2>
+      </div>
+      <p class="lead"><strong>AMIRA</strong> holds shared metadata for <strong>3,975</strong> research items, <strong>106</strong> projects and <strong>813</strong> publications across <strong>28</strong> languages while material stays with its holders.</p>
+      <ul>
+        <li><strong>CAREL</strong> (Yang et al., JCDL &amp; CIKM 2026) links keywords to Wikidata upstream (~90% accuracy on LCSH).</li>
+        <li><strong>AMIRA MCP server</strong> exposes 10 named, read-only tools over Omeka S — computing counts on the server and opening private ILAM full text behind a curator token.</li>
+      </ul>
+    </section>
+
+    <!-- ZONE 2: THE PIPELINE (VISUAL CENTREPIECE) -->
+    <section class="poster-section ruled span-12">
+      <div class="poster-section-head no-bar">
+        <h2><span class="sec-n">3</span>The pilot pipeline: from a blank heading to a cited record</h2>
+      </div>
+      <div class="hk-pipeline">
+        <div>
+          <div class="hk-pl-head"><b>1</b>The gap</div>
+          <div class="hk-record">
+            <div class="id">AMIRA · subject 2412</div>
+            <div class="title">Highlife (Music)</div>
+            <p class="meta"><strong>55</strong> records · LCSH sh90004527</p>
+            <div class="gap">Definition: none</div>
+          </div>
+        </div>
+
+        <div class="hk-pl-arrow" aria-hidden="true">→</div>
+
+        <div>
+          <div class="hk-pl-head"><b>2</b>Four ways to fill it</div>
+          <div class="hk-routes">
+            <div class="hk-route">
+              <div class="tag">A</div>
+              <div><p class="r-h">Library of Congress</p><p class="r-p">No scope note.</p></div>
+            </div>
+            <div class="hk-route">
+              <div class="tag">B</div>
+              <div><p class="r-h">Wikidata</p><p class="r-p">“musical genre originating in Ghana”</p></div>
+            </div>
+            <div class="hk-route">
+              <div class="tag">C</div>
+              <div><p class="r-h">Small model, alone</p><p class="r-p">Writes from memory; cites nothing.</p></div>
+            </div>
+            <div class="hk-route amira">
+              <div class="tag">D</div>
+              <div>
+                <p class="r-h">Same model, reading AMIRA</p>
+                <div class="hk-loop"><span>search</span> → <span>read</span> → <span>quote</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="hk-server-link" aria-hidden="true">↕</div>
+          <div class="hk-server">AMIRA MCP server <small>10 read-only tools · 935 ILAM full texts</small></div>
+        </div>
+
+        <div class="hk-pl-arrow" aria-hidden="true">→</div>
+
+        <div>
+          <div class="hk-pl-head"><b>3</b>A cited definition</div>
+          <div class="hk-result">
+            <div class="meta">Haiku 5.5 · 95 words · 7 claims</div>
+            <div class="hk-claims">
+              <div class="hk-claim"><span>Smith 1962 · 3 quotes</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12l5 5 9-11"/></svg></div>
+              <div class="hk-claim"><span>Emielu 2013 · 1 quote</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12l5 5 9-11"/></svg></div>
+              <div class="hk-claim"><span>Otchere 2016 · 2 quotes</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12l5 5 9-11"/></svg></div>
+              <div class="hk-claim"><span>Jackson 2012 · 1 quote</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 12l5 5 9-11"/></svg></div>
+            </div>
+            <div class="hk-verdict">7 / 7 quotes verified in source text.</div>
+          </div>
+        </div>
+
+        <div class="hk-pl-arrow" aria-hidden="true">→</div>
+
+        <div>
+          <div class="hk-pl-head"><b>4</b>Review</div>
+          <div class="hk-review-list">
+            <div class="hk-review-item"><b>Code check</b><span>Every quote matched against the cited full text.</span></div>
+            <div class="hk-review-item"><b>4 blind judges</b><span>Flagship models choose in both orders.</span></div>
+            <div class="hk-review-item"><b>Researchers</b><span>Planned specialist review.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 3: VISUAL EVIDENCE — DRUMS CASE STUDY | BLIND PANEL CHART -->
+    <section class="poster-section span-6">
+      <div class="poster-section-head">
+        <h2><span class="sec-n">4</span>Case study: one English name, three drums</h2>
+      </div>
+      <div class="hk-drums">
+        <div class="hk-drum">
+          <p class="hk-drum-name">Talking drum</p>
+          <div><span class="hk-drum-n">57</span><span class="hk-drum-u">articles</span></div>
+          <p>One Wikidata item.</p>
+        </div>
+        <div class="hk-drum">
+          <p class="hk-drum-name">Dùndún · Yoruba</p>
+          <div><span class="hk-drum-n">26</span><span class="hk-drum-u">articles</span></div>
+          <p>No Wikidata item.</p>
+        </div>
+        <div class="hk-drum">
+          <p class="hk-drum-name">Donno · Akan</p>
+          <div><span class="hk-drum-n">9</span><span class="hk-drum-u">articles</span></div>
+          <p>No Wikipedia or Wikidata.</p>
+        </div>
+      </div>
+
+      <div class="poster-bars" aria-label="Drums kept apart by three open judges">
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">Verdicts rating the three drums distinct (of 9)</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading full texts</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 66.7%"></div></div>
+            <span class="poster-bar-val green">6 / 9</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 33.3%"></div></div>
+            <span class="poster-bar-val">3 / 9</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Passages, tight</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill warm" style="--w: 0%"></div></div>
+            <span class="poster-bar-val warm">0 / 9</span>
+          </div>
+        </div>
+      </div>
+
+      <blockquote class="poster-quote">
+        <p>“Donno is an hourglass-shaped drum… in Ghanaian Akan adowa and Kete ensembles, traditionally one of the few drums women were allowed to play.”</p>
+        <cite>Haiku 5.5 reading AMIRA (7/7 quotes verified: Nketia 1954, Anku 2009, Paulding 2017)</cite>
+      </blockquote>
+    </section>
+
+    <section class="poster-section span-6">
+      <div class="poster-section-head">
+        <h2><span class="sec-n">5</span>Blind panel &amp; Wikidata comparison</h2>
+      </div>
+
+      <div class="poster-bars" aria-label="Blind panel preference across 45 pairs">
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">5 concepts with little on Wikipedia</span>
+            <span class="poster-bar-note">11 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 70%"></div></div>
+            <span class="poster-bar-val green">16</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 9%"></div></div>
+            <span class="poster-bar-val">2</span>
+          </div>
+        </div>
+
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">3 well-covered concepts (highlife, timbila, talking drum)</span>
+            <span class="poster-bar-note">4 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 22%"></div></div>
+            <span class="poster-bar-val green">5</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 30%"></div></div>
+            <span class="poster-bar-val">7</span>
+          </div>
+        </div>
+
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">All 45 pairs (excl. author’s own judge family)</span>
+            <span class="poster-bar-note">9 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 100%"></div></div>
+            <span class="poster-bar-val green">23</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 56.5%"></div></div>
+            <span class="poster-bar-val">13</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="poster-callout warm">
+        <span class="poster-callout-label">Beside Wikidata (57 / 57) · Uncalibrated judges</span>
+        Grounded definitions extended or nuanced Wikidata in every verdict and never contradicted it (<em>multiplicity</em>: African life-worlds vs Deleuze/Husserl). Judges score from training memory; specialist review has not yet run.
+      </div>
+    </section>
+
+    <!-- ZONE 4: THREE CRISP BOTTOM COLUMNS (COST | LIMITS | NEXT) -->
+    <section class="poster-section span-12">
+      <div class="hk-strip-3">
+        <div>
+          <h2>Context &amp; cost</h2>
+          <p>Full-text runs peak at <strong>50k tokens</strong> (only 2/16 fit 32k). Unbudgeted passages halve peak context to <strong>20k</strong> (12/16 fit 32k, <strong>$0.14</strong> for 16 runs) while keeping drums apart (9/12). Over-tight truncation (14k) merged <em>dondo</em> with Yoruba “dondon”.</p>
+        </div>
+        <div>
+          <h2>Three limits</h2>
+          <p><strong>Uncalibrated judges</strong> share route C’s training bias. <strong>Keyword search</strong> misses spelling and language variants. <strong>Older sources carry older terms:</strong> “tribal” drops from 6–7 per 10k words (1957–62) to &lt; 1 since 2007. All results are one run per cell.</p>
+        </div>
+        <div>
+          <h2>Next steps</h2>
+          <ol>
+            <li>Relevance ranking &amp; semantic passage retrieval</li>
+            <li>Local open-weight models via Ollama (32k windows)</li>
+            <li>Expand to ~50 concepts × 3 runs</li>
+            <li>Specialist review: <em>“Would you put this on the record?”</em></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="poster-foot navy">
+    <div class="poster-foot-grid">
+      <div>
+        <p class="poster-foot-kicker">Main finding</p>
+        <p class="poster-foot-thesis">Reading the archive helped most where the models knew least.</p>
+        <div class="poster-foot-links">
+          <a href="https://github.com/AM-Digital-Research-Environment/amira-mcp-server" target="_blank" rel="noopener">github.com/AM-Digital-Research-Environment/amira-mcp-server</a>
+          <a href="https://data.africamultiple.uni-bayreuth.de/" target="_blank" rel="noopener">data.africamultiple.uni-bayreuth.de</a>
+          <span>frederick.madore@uni-bayreuth.de</span>
+        </div>
+      </div>
+      <div class="poster-foot-qrs">
+        <div class="poster-qr">
+          <div class="poster-qr-plate">
+            <img src="assets/qr-poster.png" alt="QR code linking to this poster, full tables and reading edition online" width="444" height="444">
+          </div>
+          <span class="poster-qr-label"><b>Poster, PDF &amp; full tables</b><span>slides.<wbr>frederickmadore.com</span></span>
+        </div>
+        <div class="poster-qr">
+          <div class="poster-qr-plate">
+            <img src="../../shared/assets/qr-amira.png" alt="QR code linking to the AMIRA research-data platform" width="444" height="444">
+          </div>
+          <span class="poster-qr-label"><b>Explore AMIRA</b><span>data.africamultiple.<wbr>uni-bayreuth.de</span></span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+</main>
+
+<script src="../../shared/poster.js"></script>
+</body>
+</html>

@@ -52,9 +52,11 @@ slides/
 ├── index.html            ← landing page (GENERATED from talks/talks.json)
 ├── shared/               ← the reusable ENGINE, one copy shared by every talk
 │   ├── theme.css deck.js     GENERATED public bundles (stable deck URLs)
+│   ├── poster.css poster.js  GENERATED Bayreuth Broadsheet poster engine (no reveal.js)
 │   ├── src/
 │   │   ├── theme/            focused CSS partials: foundations, layouts, chrome…
-│   │   └── deck/             focused JS partials: TOC, fitting, embeds, diagnostics…
+│   │   ├── deck/             focused JS partials: TOC, fitting, embeds, diagnostics…
+│   │   └── poster/           focused CSS/JS partials for large-format A0/A1 posters
 │   ├── highlight.min.js      slim vendored highlight.js (see vendor-manifest.json)
 │   ├── logo-*.{png,svg}      Africa Multiple, Bayreuth, KCL marks
 │   ├── favicon.svg (+ PNGs)  the tab icon: the house mark, not an institution's
@@ -70,8 +72,16 @@ slides/
 │   └── YYYY-MM-DD-place-title/
 │       ├── index.html            (slides + DECK_CONFIG; points to ../../shared)
 │       └── assets/               (this talk's images / embedded files)
+├── posters/
+│   ├── posters.json          ← the POSTER MANIFEST (Bayreuth Broadsheet posters)
+│   ├── _template/            A0/A1 poster starter (tools/new-poster.py copies this)
+│   └── YYYY-MM-DD-place-title/
+│       ├── index.html            (semantic HTML + POSTER_CONFIG; points to ../../shared)
+│       ├── read.html             (generated reflowing reading edition for QR visitors)
+│       └── assets/               (this poster's QR code / figures)
 ├── tools/
 │   ├── new-talk.py           scaffold a talk (slug, metadata, manifest, QR)
+│   ├── new-poster.py         scaffold an A0/A1 Bayreuth poster (metadata, manifest, QR)
 │   ├── build-index.py        render the landing page + sitemap from the manifest
 │   ├── audit.py              one-command repository audit (static checks + tests)
 │   ├── browser-check.mjs     Playwright checks at 3 viewport sizes

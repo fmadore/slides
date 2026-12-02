@@ -13,6 +13,7 @@ from urllib.parse import unquote, urlsplit
 
 from .deck_metadata import render_citation
 from .notes import strip_html_notes
+from .poster_metadata import render_poster_citation
 from .publication import is_excluded
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -324,3 +325,142 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
 </html>
 '''
     return result, len(slides)
+
+
+def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
+    """Build a reflowing, accessible reading edition for a Bayreuth poster."""
+    french = poster.language.startswith("fr")
+    labels = {
+        "read": "Version de lecture" if french else "Reading edition",
+        "poster": "Poster",
+        "back": "Toutes les présentations" if french else "All talks & posters",
+        "skip": "Aller au contenu" if french else "Skip to content",
+        "top": "Haut de page" if french else "Top",
+        "contents": "Sections",
+        "section": "Section",
+        "table": "Tableau" if french else "Table",
+        "slides": "Diapositives" if french else "Slides",
+    }
+    tree = Tree(source)
+    sheet = next((el for el in walk(tree.root) if "poster-sheet" in el.classes), None)
+    if sheet is None:
+        raise ValueError("poster has no .poster-sheet element")
+
+    sections = [el for el in walk(sheet) if el.tag == "section" and "poster-section" in el.classes]
+    foot = next((el for el in walk(sheet) if el.tag == "footer" and "poster-foot" in el.classes), None)
+
+    poster_chrome = CHROME_CLASSES | {"poster-qr", "poster-qr-plate", "poster-foot-qrs", "poster-logos"}
+
+    def skip_node(node):
+        return (node.tag in DROP or "notes" in node.classes or "data-private" in node.attrs
+                or node.attrs.get("aria-hidden") == "true"
+                or bool(node.classes & poster_chrome)
+                or ("hidden" in node.attrs and not node.classes & FALLBACK_CLASSES))
+
+    def render_children(node, inside_link=False, verbatim=False):
+        parts = []
+        for child in node.children:
+            if isinstance(child, str):
+                parts.append(escape(child))
+            else:
+                parts.append(render_node(child, inside_link, verbatim))
+        return "".join(parts)
+
+    def render_node(node, inside_link=False, verbatim=False):
+        if skip_node(node):
+            return ""
+        if node.tag == "svg":
+            return ""
+        content = render_children(node, inside_link or node.tag == "a",
+                                  verbatim or node.tag in {"pre", "code", "kbd", "samp"})
+        if node.tag not in TAGS:
+            return content
+        tag = "h2" if node.tag == "h1" else node.tag
+        attrs = {key: value for key, value in node.attrs.items() if key in ATTRS}
+        if node.tag == "a":
+            href = node.attrs.get("href")
+            if safe_url(href):
+                attrs["href"] = href
+        if node.tag == "img":
+            src = safe_url(node.attrs.get("src"))
+            if not src:
+                return ""
+            attrs.update(src=src, loading="lazy", decoding="async")
+        serialized = "".join(f' {key}' if value is None else f' {key}="{escape(str(value), quote=True)}"' for key, value in attrs.items())
+        result = f"<{tag}{serialized}>" + ("" if tag in VOID else content + f"</{tag}>")
+        if node.tag == "table":
+            result = f'<div class="reader-table" role="region" aria-label="{labels["table"]}" tabindex="0">{result}</div>'
+        return result
+
+    articles, contents = [], []
+    for index, sec in enumerate(sections, 1):
+        heading = next((el for el in walk(sec) if el.tag in {"h2", "h3"}), None)
+        title = " ".join(public_text(heading).split()) if heading else f'{labels["section"]} {index}'
+        anchor = f"section-{index}"
+        heading_id = f"{anchor}-title"
+        # Render section body; ensure its first h2 carries heading_id.
+        body_html = render_children(sec)
+        if heading is not None:
+            body_html = body_html.replace("<h2", f'<h2 id="{escape(heading_id)}"', 1)
+        else:
+            body_html = f'<h2 id="{escape(heading_id)}">{escape(title)}</h2>' + body_html
+        articles.append(f'''<section class="reader-slide" id="{escape(anchor)}" aria-labelledby="{escape(heading_id)}">
+{body_html.strip()}
+</section>''')
+        contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
+
+    if foot is not None:
+        thesis = next((el for el in walk(foot) if "poster-foot-thesis" in el.classes), None)
+        links = next((el for el in walk(foot) if "poster-foot-links" in el.classes), None)
+        foot_parts = []
+        if thesis is not None:
+            foot_parts.append(f'<p class="lead"><strong>{escape(" ".join(public_text(thesis).split()))}</strong></p>')
+        if links is not None:
+            foot_parts.append(render_node(links))
+        if foot_parts:
+            takeaway_title = "À retenir" if french else "Takeaway"
+            articles.append(f'''<section class="reader-slide" id="takeaway" aria-labelledby="takeaway-title">
+<h2 id="takeaway-title">{takeaway_title}</h2>
+{chr(10).join(foot_parts)}
+</section>''')
+            contents.append(f'<li><a href="#takeaway">{takeaway_title}</a></li>')
+
+    canonical = poster.canonical_url(site) + "read.html"
+    pdf = poster.optional.get("pdf", "poster.pdf")
+    if "pdf" in poster.optional and not urlsplit(pdf).scheme:
+        pdf = "../../" + pdf.lstrip("/")
+    slides_slug = poster.optional.get("slidesSlug")
+    slides_link = f'<a href="../../talks/{escape(slides_slug, quote=True)}/">{labels["slides"]}</a>' if slides_slug else ""
+    size_label = f"{poster.size.upper()} {poster.orientation}"
+    result = f'''<!DOCTYPE html>
+<html lang="{escape(poster.language)}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{escape(poster.title)} — {labels['read']}</title>
+  <meta name="description" content="{escape(poster.description, quote=True)}">
+{chr(10).join(render_poster_citation(poster, site))}
+  <link rel="canonical" href="{escape(canonical, quote=True)}">
+  <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../shared/fonts/fonts.css">
+  <link rel="stylesheet" href="../../shared/reader.css">
+</head>
+<body id="top">
+  <a class="reader-skip" href="#content">{labels['skip']}</a>
+  <header class="reader-header">
+    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{labels['poster']}</a>{slides_link}<a href="{escape(pdf, quote=True)}">PDF</a></nav>
+    <p class="reader-label">{labels['read']}</p>
+    <h1>{escape(poster.display_title)}</h1>
+    <p class="reader-byline">{escape(' · '.join(poster.presenters))}</p>
+    <p>{escape(poster.venue)}</p>
+    <p class="reader-meta">{escape(size_label)} · {len(sections)} {labels['contents'].lower()}</p>
+  </header>
+  <main id="content">
+    <details class="reader-contents"><summary>{labels['contents']}</summary><nav aria-label="{labels['contents']}"><ol>{''.join(contents)}</ol></nav></details>
+    {chr(10).join(articles)}
+  </main>
+  <footer class="reader-footer"><a href="#top">{labels['top']}</a> · <a href="index.html">{labels['poster']}</a> · <a href="../../index.html">{labels['back']}</a></footer>
+</body>
+</html>
+'''
+    return result, len(sections)

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isCancelledRequest, listDecks, launchChromium, startStaticServer, valueArg } from './lib/runtime.mjs';
+import { isCancelledRequest, listDecks, listPosters, launchChromium, startStaticServer, valueArg } from './lib/runtime.mjs';
 import { browserDiagnostics } from './lib/browser-diagnostics.mjs';
 
 const args = process.argv.slice(2);
@@ -15,7 +15,9 @@ const engine = valueArg(args, '--browser', 'chromium');
 assert.ok(['chromium', 'firefox', 'webkit'].includes(engine), 'unsupported browser');
 const publication = args.includes('--publication');
 const exportsRequired = args.includes('--exports');
-const decks = listDecks(root, { includeDrafts: false, only: valueArg(args, '--decks', null)?.split(',') });
+const onlyDecks = valueArg(args, '--decks', null)?.split(',');
+const decks = listDecks(root, { includeDrafts: false, only: onlyDecks });
+const posters = onlyDecks ? [] : listPosters(root, { includeDrafts: false });
 assert.ok(decks.length, 'no published decks selected');
 const playwright = await import('playwright');
 const site = await startStaticServer(root, { noStore: true });
@@ -70,6 +72,28 @@ try {
       }
     }
     console.log(`ok    ${engine}: ${slug} — navigation, contents, read view${publication ? ', notes-free' : ''}${exportsRequired ? ', exports' : ''}`);
+  }
+  for (const slug of posters) {
+    const url = `${site.base}/posters/${slug}/`;
+    await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.PosterRuntime?.ready));
+    const metrics = await page.evaluate(async () => {
+      await window.PosterRuntime.ready;
+      return window.PosterRuntime.metrics();
+    });
+    assert.equal(metrics.overflow, false, `poster/${slug}: overflows its ${metrics.size} sheet`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `poster/${slug}: fits the phone viewport`);
+    await page.goto(`${url}read.html`, { waitUntil: 'load' });
+    assert.ok(await page.locator('h1').count(), `poster/${slug}: reader has a title`);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `poster/${slug}: reader fits the phone viewport`);
+    if (exportsRequired) {
+      for (const [name, type] of [['poster.pdf', 'application/pdf'], ['social-card.png', 'image/png']]) {
+        const response = await context.request.get(`${url}${name}`);
+        assert.equal(response.status(), 200, `poster/${slug}/${name} must exist`);
+        assert.match(response.headers()['content-type'] || '', new RegExp(type));
+      }
+    }
+    console.log(`ok    ${engine}: poster/${slug} — sheet fit, read view${exportsRequired ? ', exports' : ''}`);
   }
   await page.goto(`${site.base}/404.html`);
   assert.ok(await page.locator('h1').count(), '404 has a heading');

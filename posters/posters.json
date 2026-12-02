@@ -1,0 +1,33 @@
+{
+  "$comment": "Poster manifest — one structured record per published poster, newest first. Rendered onto index.html and sitemap.xml by tools/build-index.py, and validated by tools/audit.py.",
+  "site": "https://slides.frederickmadore.com",
+  "posters": [
+    {
+      "slug": "2027-01-21-hong-kong-knowledge-gaps-and-mediated-access",
+      "date": "2027-01-21",
+      "language": "en",
+      "event": "HKADH 2027 · Education University of Hong Kong",
+      "venue": "HKADH 2027 · Hong Kong · 21 January 2027",
+      "title": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data",
+      "shortTitle": "Defining its own terms",
+      "description": "A pilot in which small language models write cited definitions for AMIRA's authority records from the platform's own sources.",
+      "presenters": [
+        "Frédérick Madore",
+        "Jiayu Yang",
+        "Oliver Baumann",
+        "Neeraj Thandayan Viswajith",
+        "Durgesh Nandini",
+        "Mirco Schönfeld"
+      ],
+      "tags": [
+        "AMIRA",
+        "metadata",
+        "language models",
+        "African studies"
+      ],
+      "size": "a0",
+      "orientation": "portrait",
+      "slidesSlug": "2027-01-21-hong-kong-knowledge-gaps-and-mediated-access"
+    }
+  ]
+}

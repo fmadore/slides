@@ -1,0 +1,251 @@
+/* =============================================================================
+   BROADSHEET POSTER — Screen viewer chrome, diagnostics & exact print export
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1. SCREEN VIEWER CHROME (hidden completely in @media print)
+   ----------------------------------------------------------------------------- */
+.poster-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1.1rem;
+  background: var(--paper);
+  border-bottom: 2px solid var(--rule);
+  font-family: var(--font-label);
+  font-size: 0.84rem;
+  color: var(--ink);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.poster-toolbar-left,
+.poster-toolbar-right,
+.poster-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.poster-toolbar-back {
+  color: var(--green-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklch, currentColor, transparent 45%);
+  text-underline-offset: 0.18em;
+}
+
+.poster-toolbar-back:hover {
+  text-decoration-color: currentColor;
+}
+
+.poster-toolbar-title {
+  font-weight: 700;
+  color: var(--ink-bold);
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poster-toolbar-badge {
+  display: inline-block;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  padding: 0.14em 0.52em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.poster-tb-btn,
+.poster-tb-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), border-color 160ms var(--ease-ui);
+}
+
+.poster-tb-btn:hover,
+.poster-tb-link:hover {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+  color: var(--paper);
+}
+
+.poster-tb-btn[aria-pressed="true"] {
+  background: var(--navy-field);
+  border-color: var(--navy-field);
+  color: var(--paper);
+}
+
+.poster-tb-link.primary {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+  color: var(--paper);
+}
+
+.poster-tb-link.primary:hover {
+  background: var(--navy-field);
+  border-color: var(--navy-field);
+  color: var(--paper);
+}
+
+.poster-tb-btn:focus-visible,
+.poster-tb-link:focus-visible,
+.poster-toolbar-back:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.poster-zoom-readout {
+  min-width: 3.4em;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viewport stage: centres the scaled physical frame without phantom overflow */
+.poster-viewport {
+  width: 100%;
+  min-height: calc(100vh - 3.5rem);
+  padding: 1.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.poster-frame {
+  position: relative;
+  flex: 0 0 auto;
+  box-shadow: var(--shadow-sheet);
+  background: var(--paper);
+}
+
+.poster-frame > .poster-sheet {
+  transform-origin: top left;
+  transform: scale(var(--poster-zoom, 1));
+}
+
+/* ?check diagnostic badge */
+.poster-check-badge {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  padding: 0.55rem 0.85rem;
+  border-radius: 4px;
+  background: var(--navy-field);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  border-top: 3px solid var(--gold-bright);
+}
+
+.poster-check-badge.overflow {
+  background: var(--warm-field);
+  border-top-color: var(--paper);
+}
+
+@media (max-width: 640px) {
+  .poster-toolbar {
+    padding: 0.5rem 0.75rem;
+    gap: 0.45rem;
+  }
+  .poster-toolbar-title {
+    display: none;
+  }
+  .poster-viewport {
+    padding: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-tb-btn,
+  .poster-tb-link {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   2. EXACT PHYSICAL PRINT EXPORT (@page + @media print)
+   ----------------------------------------------------------------------------- */
+@page {
+  size: 841mm 1189mm;
+  margin: 0;
+}
+
+@page poster-a0-portrait  { size: 841mm 1189mm; margin: 0; }
+@page poster-a0-landscape { size: 1189mm 841mm; margin: 0; }
+@page poster-a1-portrait  { size: 594mm 841mm;  margin: 0; }
+@page poster-a1-landscape { size: 841mm 594mm;  margin: 0; }
+
+@media print {
+  html,
+  body,
+  body.poster-page {
+    width: var(--poster-w);
+    height: var(--poster-h);
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--paper) !important;
+    overflow: hidden !important;
+  }
+
+  .poster-toolbar,
+  .poster-check-badge {
+    display: none !important;
+  }
+
+  .poster-viewport {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .poster-frame {
+    width: var(--poster-w) !important;
+    height: var(--poster-h) !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .poster-frame > .poster-sheet,
+  .poster-sheet {
+    transform: none !important;
+    width: var(--poster-w) !important;
+    height: var(--poster-h) !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

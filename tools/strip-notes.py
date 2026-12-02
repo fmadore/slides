@@ -76,7 +76,7 @@ def within(path, parent):
 def build(src, dest):
     """Stage and verify before replacing an output owned by this builder."""
     src, dest = os.path.realpath(src), os.path.realpath(dest)
-    inputs = [os.path.join(src, name) for name in ALLOWLIST + ["talks", "tools", ".git", "docs"]]
+    inputs = [os.path.join(src, name) for name in ALLOWLIST + ["talks", "posters", "tools", ".git", "docs"]]
     if within(src, dest) or any(within(dest, path) or within(path, dest) for path in inputs):
         raise SystemExit(f"refusing destination {dest!r}: overlaps source inputs")
     if os.path.exists(dest):
@@ -121,11 +121,12 @@ def populate(src, dest):
     """Populate a fresh, owned staging directory."""
 
     entries = list(ALLOWLIST)
-    talks_dir = os.path.join(src, "talks")
-    if os.path.isdir(talks_dir):
-        for d in sorted(os.listdir(talks_dir)):
-            if not d.startswith("_") and os.path.isdir(os.path.join(talks_dir, d)):
-                entries.append(os.path.join("talks", d))
+    for collection in ("talks", "posters"):
+        col_dir = os.path.join(src, collection)
+        if os.path.isdir(col_dir):
+            for d in sorted(os.listdir(col_dir)):
+                if not d.startswith("_") and os.path.isdir(os.path.join(col_dir, d)):
+                    entries.append(os.path.join(collection, d))
 
     for rel in entries:
         s = os.path.join(src, rel)

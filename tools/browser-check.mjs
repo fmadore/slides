@@ -46,6 +46,7 @@ import {
   intArg,
   launchChromium,
   listDecks,
+  listPosters,
   mapLimit,
   startStaticServer,
   valueArg,
@@ -57,6 +58,7 @@ const args = process.argv.slice(2);
 const ROOT = resolve(valueArg(args, '--root', REPO));
 const SHOT_DIR = valueArg(args, '--screenshots', null);
 const ONLY = valueArg(args, '--decks', null)?.split(',');
+const ONLY_POSTERS = valueArg(args, '--posters', null)?.split(',');
 const diagnostics = browserDiagnostics(valueArg(args, '--artifacts', null));
 const CONCURRENCY = intArg(args, '--concurrency', 2);
 const EXECUTABLE_PATH = valueArg(args, '--executable-path', null);
@@ -67,8 +69,9 @@ const { chromium } = await import('playwright');
 const staticSite = await startStaticServer(ROOT, { noStore: true });
 const BASE = staticSite.base;
 
-// Every deck in talks/ (published and underscore-prefixed alike).
-const decks = listDecks(ROOT, { includeDrafts: true, only: ONLY });
+// Every deck in talks/ and poster in posters/ (published and underscore-prefixed alike).
+const decks = ONLY_POSTERS && !ONLY ? [] : listDecks(ROOT, { includeDrafts: true, only: ONLY });
+const posters = ONLY && !ONLY_POSTERS ? [] : listPosters(ROOT, { includeDrafts: true, only: ONLY_POSTERS });
 
 const failures = [];
 function fail(where, msg) { failures.push({ where, msg }); diagnostics.capture(where, msg); console.log(`FAIL  ${where}: ${msg}`); }
@@ -206,8 +209,72 @@ async function checkDeck(deck) {
   }
 }
 
+async function checkPoster(slug) {
+  const url = `${BASE}/posters/${slug}/`;
+  const where = `posters/${slug}`;
+
+  // ---- 1280×720: errors, physical sheet overflow, WCAG A/AA ----------------
+  {
+    const ctx = await newContext({ viewport: { width: 1280, height: 720 } });
+    const { page, errors } = await openPage(ctx, url);
+    await page.waitForFunction(() => Boolean(window.PosterRuntime?.ready), null, { timeout: 15000 }).catch(() => {});
+    const metrics = await page.evaluate(async () => {
+      if (!window.PosterRuntime) return { error: 'PosterRuntime missing' };
+      await window.PosterRuntime.ready;
+      return window.PosterRuntime.metrics();
+    }).catch(e => ({ error: String(e) }));
+    if (metrics.error) fail(where, `could not inspect poster: ${metrics.error}`);
+    else if (metrics.overflow) {
+      fail(where, `poster overflows ${metrics.size} sheet (sheet +${metrics.sheetOverflowX}×${metrics.sheetOverflowY}px, body +${metrics.bodyOverflowX}×${metrics.bodyOverflowY}px)`);
+    } else {
+      ok(where, `1280×720 — ${metrics.size} sheet fits cleanly (body fill ${metrics.fillPercent}%)`);
+    }
+    try {
+      const findings = await axeFindings(page);
+      for (const finding of findings) fail(where, `a11y 1280×720: ${finding}`);
+      if (!findings.length) ok(where, '1280×720 — no WCAG A/AA failures');
+    } catch (error) {
+      fail(where, `could not run the accessibility check: ${error.message}`);
+    }
+    failErrors(where, errors, '1280×720');
+    await ctx.close();
+  }
+
+  // ---- 390×844: viewer fits phone viewport without horizontal overflow -----
+  {
+    const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const { page, errors } = await openPage(ctx, url);
+    await page.waitForFunction(() => Boolean(window.PosterRuntime?.ready), null, { timeout: 15000 }).catch(() => {});
+    await page.evaluate(() => window.PosterRuntime?.ready).catch(() => {});
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 999);
+    if (overflow > 1) fail(where, `390×844 — page overflows horizontally by ${overflow}px`);
+    else ok(where, '390×844 — fits phone viewport');
+    failErrors(where, errors, '390×844');
+    await ctx.close();
+  }
+
+  // ---- reading edition (for published posters) -----------------------------
+  if (!slug.startsWith('_') && existsSync(join(ROOT, 'posters', slug, 'read.html'))) {
+    const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const { page, errors } = await openPage(ctx, `${url}read.html`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 999);
+    if (overflow > 1) fail(`${where}/read.html`, `390×844 — reader overflows horizontally by ${overflow}px`);
+    else ok(`${where}/read.html`, '390×844 — reader fits phone viewport');
+    try {
+      const findings = await axeFindings(page);
+      for (const finding of findings) fail(`${where}/read.html`, `a11y: ${finding}`);
+      if (!findings.length) ok(`${where}/read.html`, 'no WCAG A/AA failures');
+    } catch (error) {
+      fail(`${where}/read.html`, `could not run the accessibility check: ${error.message}`);
+    }
+    failErrors(`${where}/read.html`, errors);
+    await ctx.close();
+  }
+}
+
 await mapLimit(decks, CONCURRENCY, checkDeck);
-await checkReaders({ browser, root: ROOT, base: BASE, fail, ok, diagnostics, only: ONLY });
+await mapLimit(posters, CONCURRENCY, checkPoster);
+if (decks.length) await checkReaders({ browser, root: ROOT, base: BASE, fail, ok, diagnostics, only: ONLY });
 if (decks.includes('_showcase')) {
   try { await checkInteractions(browser, BASE, diagnostics); }
   catch (error) { fail('interactions', error.stack || String(error)); }

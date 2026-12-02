@@ -1,0 +1,1375 @@
+/* =============================================================================
+   AFRICA MULTIPLE · UNIVERSITÄT BAYREUTH — Broadsheet Poster System
+   "BROADSHEET" adapted for large-format academic posters (A0 / A1).
+
+   Shares the exact Bayreuth corporate palette, OKLCH neutral ramp, inverted
+   type hierarchy (Libre Franklin display/labels + EB Garamond prose +
+   JetBrains Mono) and "ruled, not boxed" ethos from DESIGN.md.
+   ============================================================================= */
+
+@import "fonts/fonts.css";
+
+/* -----------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   ----------------------------------------------------------------------------- */
+:root {
+  /* — Bayreuth corporate palette (exact, as supplied) — */
+  --green:  #009260;
+  --amber:  #f59c08;
+  --brown:  #d57912;
+  --gold:   #cca352;
+  --sky:    #44b8f2;
+  --navy:   #00268a;
+
+  /* Derived perceptual mixes in OKLCH */
+  --green-deep:   color-mix(in oklch, var(--green), #06140d 26%);
+  --green-field:  color-mix(in oklch, var(--green), #04140d 14%);
+  --green-bright: color-mix(in oklch, var(--green), white 8%);
+  --navy-field:   color-mix(in oklch, var(--navy),  #03081c 8%);
+  --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
+  --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%);
+  --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);
+  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%);
+  --duo-ground:   #04140d;
+
+  /* — Neutrals (OKLCH-normative) — */
+  --paper:       oklch(0.991 0.001 250);
+  --panel:       oklch(0.972 0.002 250);
+  --sunken:      oklch(0.945 0.004 250);
+  --line:        oklch(0.744 0.005 250);
+  --line-strong: oklch(0.623 0.010 256);
+  --rule:        oklch(0.165 0.014 258);
+  --ink:         oklch(0.205 0.016 258);
+  --ink-bold:    oklch(0.150 0.016 262);
+  --ink-soft:    oklch(0.405 0.018 258);
+  --ink-faint:   oklch(0.530 0.016 256);
+
+  /* — Semantic roles — */
+  --accent:      var(--green);
+  --accent-ink:  var(--green-deep);
+  --accent-2:    var(--navy);
+  --accent-warm: var(--brown);
+  --highlight:   var(--amber);
+
+  /* — On-dark register (bright fields safe by default; deep pole reopens ramp) — */
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
+  --ond-chrome:   var(--paper);
+  --ond-mark:     var(--paper);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 30%);
+  --ond-mark-ink: var(--ink-bold);
+  --focus-ring:   var(--green);
+
+  /* — Type families — */
+  --font-display: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-label:   "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif:   "EB Garamond", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, "Cascadia Code", "SF Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  --font-body:    var(--font-serif);
+
+  /* — Physical poster scale (A0 default; A1 overrides --pmm and --ppt by 1/sqrt(2)) — */
+  --poster-w: 841mm;
+  --poster-h: 1189mm;
+  --pmm: 1mm;
+  --ppt: 1pt;
+
+  /* — Poster modular type scale (calibrated for 1.5–3 m conference-hall reading on A0) — */
+  --pfs-title:   calc(86 * var(--ppt));
+  --pfs-sub:     calc(32 * var(--ppt));
+  --pfs-h2:      calc(35 * var(--ppt));
+  --pfs-h3:      calc(25 * var(--ppt));
+  --pfs-lead:    calc(28 * var(--ppt));
+  --pfs-body:    calc(24 * var(--ppt));
+  --pfs-small:   calc(21 * var(--ppt));
+  --pfs-label:   calc(20.5 * var(--ppt));
+  --pfs-caption: calc(17.5 * var(--ppt));
+  --pfs-chrome:  calc(16.5 * var(--ppt));
+  --pfs-mono:    calc(18 * var(--ppt));
+  --pfs-stat:    calc(54 * var(--ppt));
+  --pfs-mega:    calc(76 * var(--ppt));
+
+  --lh-tight: 0.96;
+  --lh-snug:  1.12;
+  --lh-body:  1.36;
+
+  --track-tight: -0.018em;
+  --track-case:  0.005em;
+  --track-label: 0.16em;
+
+  /* — Poster spacing scale (generous breathing room for A0) — */
+  --ps-2xs: calc(3.5 * var(--pmm));
+  --ps-xs:  calc(7 * var(--pmm));
+  --ps-sm:  calc(12 * var(--pmm));
+  --ps-md:  calc(17 * var(--pmm));
+  --ps-lg:  calc(24 * var(--pmm));
+  --ps-xl:  calc(32 * var(--pmm));
+  --ps-2xl: calc(40 * var(--pmm));
+
+  /* — Rules & radii — */
+  --p-bar:       calc(2.2 * var(--pmm));
+  --p-rule-w:    calc(1.3 * var(--pmm));
+  --p-hair-w:    calc(0.45 * var(--pmm));
+  --p-radius-sm: calc(1.2 * var(--pmm));
+  --p-radius-md: calc(2.2 * var(--pmm));
+
+  /* — Viewer backdrop & chrome tokens — */
+  --poster-backdrop: oklch(0.918 0.004 250);
+  --shadow-sheet:    0 10px 32px oklch(0.16 0.02 258 / 0.16), 0 2px 8px oklch(0.16 0.02 258 / 0.10);
+  --ease-ui:         cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Deep pole register (navy masthead / footer / dark band) */
+.poster-head,
+.poster-foot.navy,
+.poster-band.navy {
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 16%);
+  --ond-chrome:   color-mix(in oklch, var(--paper), transparent 24%);
+  --ond-mark:     var(--gold-bright);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 62%);
+  --ond-mark-ink: var(--navy-deep);
+  --focus-ring:   var(--paper);
+}
+
+/* Bright dark register (green footer / green band): Paper only, weight separates tiers */
+.poster-foot.green,
+.poster-band.green {
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
+  --ond-chrome:   var(--paper);
+  --ond-mark:     var(--paper);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 30%);
+  --ond-mark-ink: var(--ink-bold);
+  --focus-ring:   var(--paper);
+}
+
+/* Paper size & orientation variants */
+body[data-size="a0"][data-orientation="landscape"] {
+  --poster-w: 1189mm;
+  --poster-h: 841mm;
+}
+body[data-size="a1"][data-orientation="portrait"] {
+  --poster-w: 594mm;
+  --poster-h: 841mm;
+  --pmm: 0.7071mm;
+  --ppt: 0.7071pt;
+}
+body[data-size="a1"][data-orientation="landscape"] {
+  --poster-w: 841mm;
+  --poster-h: 594mm;
+  --pmm: 0.7071mm;
+  --ppt: 0.7071pt;
+}
+
+/* Base document reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body.poster-page {
+  background: var(--poster-backdrop);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* -----------------------------------------------------------------------------
+   2. SHEET GEOMETRY & TYPOGRAPHY PRIMITIVES
+   ----------------------------------------------------------------------------- */
+.poster-sheet {
+  width: var(--poster-w);
+  height: var(--poster-h);
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  page: poster-a0-portrait;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+body[data-size="a0"][data-orientation="landscape"] .poster-sheet { page: poster-a0-landscape; }
+body[data-size="a1"][data-orientation="portrait"]  .poster-sheet { page: poster-a1-portrait; }
+body[data-size="a1"][data-orientation="landscape"] .poster-sheet { page: poster-a1-landscape; }
+
+:where(.poster-sheet) h1,
+:where(.poster-sheet) h2,
+:where(.poster-sheet) h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink-bold);
+  margin: 0;
+  letter-spacing: var(--track-tight);
+  line-height: var(--lh-tight);
+}
+
+:where(.poster-sheet) h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: var(--pfs-lead);
+  line-height: var(--lh-snug);
+  color: var(--ink-bold);
+  margin: 0 0 var(--ps-xs);
+}
+
+:where(.poster-sheet) p {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  margin: 0 0 var(--ps-sm);
+}
+
+:where(.poster-sheet) p:last-child {
+  margin-bottom: 0;
+}
+
+:where(.poster-sheet) p.lead {
+  font-size: var(--pfs-lead);
+  line-height: 1.28;
+  color: var(--ink-bold);
+}
+
+.poster-sheet strong,
+.poster-sheet b {
+  font-weight: 700;
+  color: var(--ink-bold);
+}
+
+.poster-sheet em {
+  font-style: italic;
+}
+
+.poster-sheet code {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.82em;
+  background: var(--sunken);
+  padding: 0.06em 0.28em;
+  border-radius: var(--p-radius-sm);
+  color: var(--ink-bold);
+}
+
+.poster-sheet a {
+  color: var(--green-deep);
+  text-decoration: underline;
+  text-decoration-thickness: calc(0.55 * var(--pmm));
+  text-decoration-color: color-mix(in oklch, currentColor, transparent 48%);
+  text-underline-offset: 0.16em;
+}
+
+.poster-sheet a:hover {
+  text-decoration-color: currentColor;
+}
+
+.poster-sheet a:focus-visible {
+  outline: calc(1 * var(--pmm)) solid var(--focus-ring);
+  outline-offset: calc(1 * var(--pmm));
+  border-radius: var(--p-radius-sm);
+}
+
+.poster-sheet mark,
+.poster-sheet .hl {
+  background: linear-gradient(transparent 58%, color-mix(in oklch, var(--gold), white 18%) 58%);
+  color: inherit;
+  padding: 0 0.18em;
+  margin: 0 -0.12em;
+}
+
+/* Lists: crisp hanging ticks in Lead Green (unnumbered) or plain numerals (ordered) */
+.poster-sheet ul,
+.poster-sheet ol {
+  margin: 0 0 var(--ps-sm);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-body);
+  line-height: var(--lh-body);
+}
+
+.poster-sheet ul:last-child,
+.poster-sheet ol:last-child {
+  margin-bottom: 0;
+}
+
+.poster-sheet ul > li {
+  position: relative;
+  padding-left: calc(9 * var(--pmm));
+  margin-bottom: var(--ps-xs);
+}
+
+.poster-sheet ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: calc(4.8 * var(--pmm));
+  height: calc(1.1 * var(--pmm));
+  background: var(--green);
+  border-radius: 1px;
+}
+
+.poster-sheet ol {
+  counter-reset: poster-ol;
+}
+
+.poster-sheet ol > li {
+  counter-increment: poster-ol;
+  position: relative;
+  padding-left: calc(12 * var(--pmm));
+  margin-bottom: var(--ps-xs);
+}
+
+.poster-sheet ol > li::before {
+  content: counter(poster-ol);
+  position: absolute;
+  left: 0;
+  top: 0.04em;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-label);
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-sheet ul > li:last-child,
+.poster-sheet ol > li:last-child {
+  margin-bottom: 0;
+}
+
+/* =============================================================================
+   BROADSHEET POSTER — Structural bands, grid & editorial components
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1. MASTHEAD (deep Bayreuth navy plane, capped by the Gold Spark plate rule)
+   ----------------------------------------------------------------------------- */
+.poster-head {
+  background: var(--navy-field);
+  color: var(--ond-text);
+  padding: var(--ps-xl) var(--ps-2xl) var(--ps-lg);
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.poster-head::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: var(--p-bar);
+  background: var(--ond-mark);
+  margin-bottom: var(--ps-md);
+}
+
+.poster-head-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ps-lg) var(--ps-xl);
+  align-items: end;
+}
+
+.poster-head .poster-eyebrow {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-chrome);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ond-chrome);
+  margin: 0 0 var(--ps-xs);
+}
+
+.poster-head h1 {
+  font-size: var(--pfs-title);
+  color: var(--ond-text);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  max-width: 20ch;
+}
+
+.poster-head .poster-subtitle {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-sub);
+  line-height: 1.2;
+  color: var(--ond-quiet);
+  margin: var(--ps-xs) 0 0;
+  max-width: 60ch;
+}
+
+.poster-authors {
+  margin-top: var(--ps-md);
+  padding-top: var(--ps-sm);
+  border-top: var(--p-hair-w) solid var(--ond-rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ps-xs) var(--ps-lg);
+}
+
+.poster-authors .names {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--pfs-label);
+  letter-spacing: var(--track-case);
+  color: var(--ond-text);
+  margin: 0;
+}
+
+.poster-authors .affiliation {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--pfs-small);
+  color: var(--ond-quiet);
+  margin: 0;
+}
+
+.poster-logos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ps-sm);
+}
+
+.poster-logos img {
+  height: calc(18 * var(--pmm));
+  width: auto;
+  display: block;
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+}
+
+.poster-logos img.logo-cluster {
+  height: calc(15 * var(--pmm));
+}
+
+.poster-logos img.keep-color {
+  filter: none;
+  opacity: 1;
+}
+
+/* -----------------------------------------------------------------------------
+   2. MAIN BODY GRID
+   ----------------------------------------------------------------------------- */
+.poster-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--ps-xl) var(--ps-2xl) var(--ps-lg);
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--ps-xl);
+  row-gap: var(--ps-lg);
+  align-content: start;
+}
+
+.span-12 { grid-column: span 12; }
+.span-8  { grid-column: span 8; }
+.span-7  { grid-column: span 7; }
+.span-6  { grid-column: span 6; }
+.span-5  { grid-column: span 5; }
+.span-4  { grid-column: span 4; }
+
+.poster-cols {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: var(--ps-lg);
+  align-items: start;
+}
+
+.poster-cols.ratio-3-2 { grid-template-columns: 3fr 2fr; }
+.poster-cols.ratio-2-3 { grid-template-columns: 2fr 3fr; }
+.poster-cols.ratio-5-4 { grid-template-columns: 5fr 4fr; }
+
+/* -----------------------------------------------------------------------------
+   3. SECTIONS (ruled, not boxed — Broadsheet's signature green marker or rule)
+   ----------------------------------------------------------------------------- */
+.poster-section {
+  min-width: 0;
+}
+
+.poster-section.ruled {
+  border-top: var(--p-rule-w) solid var(--rule);
+  padding-top: var(--ps-sm);
+}
+
+.poster-section-head {
+  margin-bottom: var(--ps-sm);
+}
+
+.poster-section-head::before {
+  content: "";
+  display: block;
+  width: calc(22 * var(--pmm));
+  height: var(--p-bar);
+  background: var(--green);
+  border-radius: 1px;
+  margin-bottom: var(--ps-xs);
+}
+
+.poster-section-head.no-bar::before {
+  display: none;
+}
+
+.poster-section-head h2 {
+  font-size: var(--pfs-h2);
+  line-height: 1.04;
+  color: var(--ink-bold);
+}
+
+.poster-section-head .sec-n {
+  color: var(--green-deep);
+  margin-right: 0.3em;
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-col-head {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-label);
+  letter-spacing: var(--track-case);
+  color: var(--ink-bold);
+  border-top: var(--p-rule-w) solid var(--rule);
+  padding-top: var(--ps-2xs);
+  margin: 0 0 var(--ps-xs);
+}
+
+.poster-col-head.green { border-top-color: var(--green); color: var(--green-deep); }
+.poster-col-head.navy  { border-top-color: var(--navy);  color: var(--navy); }
+.poster-col-head.warm  { border-top-color: var(--brown); color: var(--brown-deep); }
+
+/* -----------------------------------------------------------------------------
+   4. EDITORIAL COMPONENTS (callout, stat ledger, table, quote, flow, source)
+   ----------------------------------------------------------------------------- */
+
+/* Callout: 3px top rule, no fill, no shadow */
+.poster-callout {
+  border-top: var(--p-rule-w) solid var(--rule);
+  padding-top: var(--ps-xs);
+  margin-top: var(--ps-sm);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-small);
+  line-height: 1.32;
+  color: var(--ink);
+}
+
+.poster-callout + .poster-callout {
+  border-top: var(--p-hair-w) solid var(--line);
+}
+
+.poster-callout-label {
+  display: block;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-label);
+  letter-spacing: var(--track-case);
+  color: var(--ink-bold);
+  margin-bottom: var(--ps-2xs);
+}
+
+.poster-callout.green { border-top-color: var(--green); }
+.poster-callout.green .poster-callout-label { color: var(--green-deep); }
+.poster-callout.navy  { border-top-color: var(--navy); }
+.poster-callout.navy  .poster-callout-label { color: var(--navy); }
+.poster-callout.warm  { border-top-color: var(--brown); }
+.poster-callout.warm  .poster-callout-label { color: var(--brown-deep); }
+
+/* Blockquote */
+.poster-quote {
+  margin: var(--ps-xs) 0 var(--ps-sm);
+  padding: var(--ps-2xs) 0 var(--ps-2xs) var(--ps-sm);
+  border-left: var(--p-bar) solid var(--green);
+}
+
+.poster-quote.navy {
+  border-left-color: var(--navy);
+}
+
+.poster-quote p {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-body);
+  line-height: 1.3;
+  color: var(--ink-bold);
+  margin: 0;
+}
+
+.poster-quote cite {
+  display: block;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--pfs-caption);
+  color: var(--ink-faint);
+  margin-top: var(--ps-2xs);
+}
+
+/* Stat & stat-grid */
+.poster-stat {
+  margin: 0 0 var(--ps-xs);
+}
+
+.poster-stat-num {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--pfs-stat);
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-stat-label {
+  display: block;
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--pfs-small);
+  letter-spacing: var(--track-case);
+  color: var(--ink-soft);
+  margin-top: var(--ps-2xs);
+}
+
+.poster-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--stat-cols, 2), minmax(0, 1fr));
+  gap: 0 var(--ps-lg);
+  margin: var(--ps-xs) 0 var(--ps-sm);
+}
+
+.poster-stat-grid .poster-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ps-xs);
+  margin: 0;
+  padding: var(--ps-2xs) 0;
+  border-bottom: var(--p-hair-w) solid var(--line);
+}
+
+.poster-stat-grid .poster-stat:nth-child(-n + 2) {
+  border-top: var(--p-rule-w) solid var(--rule);
+}
+
+.poster-stat-grid.single {
+  --stat-cols: 1;
+}
+
+.poster-stat-grid.single .poster-stat:nth-child(2) {
+  border-top: 0;
+}
+
+.poster-stat-grid .poster-stat-label {
+  order: -1;
+  margin-top: 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--pfs-small);
+}
+
+.poster-stat-grid .poster-stat-num {
+  font-size: var(--pfs-h3);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Key-value ledger */
+dl.poster-ledger {
+  margin: var(--ps-xs) 0 var(--ps-sm);
+  border-top: var(--p-rule-w) solid var(--rule);
+}
+
+dl.poster-ledger > div {
+  display: grid;
+  grid-template-columns: var(--ledger-key, 38%) 1fr;
+  gap: var(--ps-xs) var(--ps-sm);
+  padding: var(--ps-2xs) 0;
+  border-bottom: var(--p-hair-w) solid var(--line);
+  align-items: baseline;
+}
+
+dl.poster-ledger dt {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-small);
+  letter-spacing: var(--track-case);
+  color: var(--ink-soft);
+}
+
+dl.poster-ledger dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-small);
+  line-height: 1.28;
+  color: var(--ink);
+}
+
+dl.poster-ledger.split > div {
+  grid-template-columns: 1fr auto;
+}
+
+dl.poster-ledger.split dd {
+  font-family: var(--font-label);
+  font-weight: 700;
+  color: var(--ink-bold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.none {
+  color: var(--ink-faint);
+  font-style: italic;
+}
+
+/* Tables: ruled header, hairlines, sunken zebra rows, tabular numerals */
+.poster-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: var(--ps-xs) 0 var(--ps-sm);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-small);
+  line-height: 1.28;
+}
+
+.poster-table thead th {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: calc(17.5 * var(--ppt));
+  letter-spacing: var(--track-case);
+  color: var(--ink-bold);
+  text-align: left;
+  padding: var(--ps-2xs) var(--ps-xs);
+  border-bottom: var(--p-rule-w) solid var(--rule);
+  vertical-align: bottom;
+}
+
+.poster-table tbody td {
+  padding: var(--ps-2xs) var(--ps-xs);
+  border-bottom: var(--p-hair-w) solid var(--line);
+  vertical-align: top;
+  color: var(--ink);
+}
+
+.poster-table thead th:first-child,
+.poster-table tbody td:first-child {
+  padding-left: 0;
+}
+
+.poster-table thead th:last-child,
+.poster-table tbody td:last-child {
+  padding-right: 0;
+}
+
+.poster-table tbody tr:nth-child(even) {
+  background: color-mix(in oklch, var(--sunken), transparent 30%);
+}
+
+.poster-table tr.sum td {
+  font-weight: 700;
+  color: var(--ink-bold);
+  background: var(--green-wash);
+}
+
+.poster-table .num {
+  text-align: right;
+  font-family: var(--font-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.poster-table td.lead-cell {
+  font-family: var(--font-label);
+  font-weight: 700;
+  color: var(--ink-bold);
+  white-space: nowrap;
+}
+
+/* Process flow */
+.poster-flow {
+  display: grid;
+  grid-template-columns: repeat(var(--steps, 4), minmax(0, 1fr));
+  gap: var(--ps-sm);
+  margin: var(--ps-xs) 0 var(--ps-sm);
+}
+
+.poster-flow-step {
+  border-top: var(--p-bar) solid var(--rule);
+  padding-top: var(--ps-xs);
+}
+
+.poster-flow-step .step-n {
+  display: inline-block;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-label);
+  color: var(--navy);
+  margin-right: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-flow-step .step-h {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-small);
+  color: var(--ink-bold);
+}
+
+.poster-flow-step p {
+  font-size: var(--pfs-small);
+  line-height: 1.28;
+  color: var(--ink-soft);
+  margin: var(--ps-2xs) 0 0;
+}
+
+/* Sunken inset (flat, no border) */
+.poster-inset {
+  background: var(--sunken);
+  border-radius: var(--p-radius-md);
+  padding: var(--ps-sm) var(--ps-md);
+  margin: var(--ps-xs) 0 var(--ps-sm);
+}
+
+/* Headline metric strip (3–4 oversized numbers across the sheet) */
+.poster-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--kpis, 4), minmax(0, 1fr));
+  gap: var(--ps-lg);
+  border-top: var(--p-rule-w) solid var(--rule);
+  border-bottom: var(--p-hair-w) solid var(--line);
+  padding: var(--ps-sm) 0;
+}
+
+.poster-kpi .kpi-num {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--pfs-stat);
+  line-height: 0.96;
+  letter-spacing: -0.03em;
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-kpi.navy .kpi-num { color: var(--navy); }
+.poster-kpi.warm .kpi-num { color: var(--brown-deep); }
+
+.poster-kpi .kpi-label {
+  display: block;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-small);
+  line-height: 1.22;
+  color: var(--ink-bold);
+  margin-top: var(--ps-2xs);
+}
+
+.poster-kpi .kpi-sub {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-caption);
+  line-height: 1.25;
+  color: var(--ink-soft);
+  margin-top: calc(1.5 * var(--pmm));
+}
+
+/* Broadsheet horizontal comparison bars (hall-legible data viz, no chartjunk) */
+.poster-bars {
+  display: grid;
+  gap: var(--ps-sm);
+  margin: var(--ps-xs) 0 var(--ps-sm);
+}
+
+.poster-bar-group {
+  border-top: var(--p-hair-w) solid var(--line);
+  padding-top: var(--ps-xs);
+}
+
+.poster-bar-group:first-child {
+  border-top: var(--p-rule-w) solid var(--rule);
+}
+
+.poster-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--ps-xs);
+  margin-bottom: var(--ps-2xs);
+}
+
+.poster-bar-title {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-small);
+  color: var(--ink-bold);
+}
+
+.poster-bar-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--pfs-caption);
+  color: var(--ink-faint);
+}
+
+.poster-bar-row {
+  display: grid;
+  grid-template-columns: calc(54 * var(--pmm)) 1fr calc(22 * var(--pmm));
+  align-items: center;
+  gap: var(--ps-xs);
+  margin-top: calc(3 * var(--pmm));
+}
+
+.poster-bar-lbl {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--pfs-caption);
+  color: var(--ink-soft);
+}
+
+.poster-bar-track {
+  height: calc(7.5 * var(--pmm));
+  background: var(--sunken);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.poster-bar-fill {
+  height: 100%;
+  width: var(--w, 0%);
+  background: var(--green);
+  border-radius: 1px;
+}
+
+.poster-bar-fill.navy  { background: var(--navy); }
+.poster-bar-fill.muted { background: var(--line-strong); }
+.poster-bar-fill.warm  { background: var(--brown); }
+
+.poster-bar-val {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--pfs-label);
+  color: var(--ink-bold);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-bar-val.green { color: var(--green-deep); }
+.poster-bar-val.warm  { color: var(--brown-deep); }
+
+/* Quiet citation / source note */
+.poster-source {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--pfs-caption);
+  line-height: 1.28;
+  color: var(--ink-faint);
+  margin: var(--ps-xs) 0 0;
+}
+
+/* Plate image */
+.poster-plate {
+  margin: var(--ps-xs) 0 var(--ps-sm);
+}
+
+.poster-plate img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--p-hair-w) solid var(--line-strong);
+  border-radius: var(--p-radius-sm);
+}
+
+.poster-plate figcaption {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--pfs-caption);
+  color: var(--ink-faint);
+  margin-top: var(--ps-2xs);
+}
+
+/* -----------------------------------------------------------------------------
+   5. FOOTER BAND (deep navy or green structural closing + QR plates)
+   ----------------------------------------------------------------------------- */
+.poster-foot {
+  background: var(--navy-field);
+  color: var(--ond-text);
+  padding: var(--ps-lg) var(--ps-2xl);
+  position: relative;
+  flex: 0 0 auto;
+  margin-top: auto;
+}
+
+.poster-foot.green {
+  background: var(--green-field);
+}
+
+.poster-foot::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: var(--p-bar);
+  background: var(--ond-mark);
+  margin-bottom: var(--ps-md);
+}
+
+.poster-foot-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--ps-lg) var(--ps-xl);
+  align-items: center;
+}
+
+.poster-foot .poster-foot-kicker {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-chrome);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--ond-mark);
+  margin: 0 0 var(--ps-2xs);
+}
+
+.poster-foot .poster-foot-thesis {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(34 * var(--ppt));
+  line-height: 1.04;
+  letter-spacing: -0.016em;
+  color: var(--ond-text);
+  margin: 0 0 var(--ps-sm);
+  max-width: 30ch;
+}
+
+.poster-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-xs) var(--ps-lg);
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: var(--pfs-caption);
+  color: var(--ond-quiet);
+}
+
+.poster-foot-links a {
+  color: var(--ond-mark);
+  text-decoration-color: color-mix(in oklch, currentColor, transparent 45%);
+}
+
+.poster-foot-qrs {
+  display: flex;
+  gap: var(--ps-md);
+  align-items: center;
+}
+
+.poster-qr {
+  display: flex;
+  align-items: center;
+  gap: var(--ps-sm);
+}
+
+.poster-qr-plate {
+  background: #ffffff;
+  padding: calc(2.4 * var(--pmm));
+  border-radius: var(--p-radius-sm);
+  flex: 0 0 auto;
+}
+
+.poster-qr-plate img {
+  display: block;
+  width: calc(28 * var(--pmm));
+  height: calc(28 * var(--pmm));
+  image-rendering: pixelated;
+}
+
+.poster-qr-label {
+  display: flex;
+  flex-direction: column;
+  gap: calc(1.2 * var(--pmm));
+  max-width: calc(64 * var(--pmm));
+}
+
+.poster-qr-label b {
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-caption);
+  line-height: 1.15;
+  color: var(--ond-text);
+}
+
+.poster-qr-label span {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: calc(13.5 * var(--ppt));
+  line-height: 1.25;
+  color: var(--ond-quiet);
+  overflow-wrap: break-word;
+}
+
+/* =============================================================================
+   BROADSHEET POSTER — Screen viewer chrome, diagnostics & exact print export
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   1. SCREEN VIEWER CHROME (hidden completely in @media print)
+   ----------------------------------------------------------------------------- */
+.poster-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 1.1rem;
+  background: var(--paper);
+  border-bottom: 2px solid var(--rule);
+  font-family: var(--font-label);
+  font-size: 0.84rem;
+  color: var(--ink);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.poster-toolbar-left,
+.poster-toolbar-right,
+.poster-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.poster-toolbar-back {
+  color: var(--green-deep);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: color-mix(in oklch, currentColor, transparent 45%);
+  text-underline-offset: 0.18em;
+}
+
+.poster-toolbar-back:hover {
+  text-decoration-color: currentColor;
+}
+
+.poster-toolbar-title {
+  font-weight: 700;
+  color: var(--ink-bold);
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poster-toolbar-badge {
+  display: inline-block;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  padding: 0.14em 0.52em;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.poster-tb-btn,
+.poster-tb-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-label);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease-ui), color 160ms var(--ease-ui), border-color 160ms var(--ease-ui);
+}
+
+.poster-tb-btn:hover,
+.poster-tb-link:hover {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+  color: var(--paper);
+}
+
+.poster-tb-btn[aria-pressed="true"] {
+  background: var(--navy-field);
+  border-color: var(--navy-field);
+  color: var(--paper);
+}
+
+.poster-tb-link.primary {
+  background: var(--green-deep);
+  border-color: var(--green-deep);
+  color: var(--paper);
+}
+
+.poster-tb-link.primary:hover {
+  background: var(--navy-field);
+  border-color: var(--navy-field);
+  color: var(--paper);
+}
+
+.poster-tb-btn:focus-visible,
+.poster-tb-link:focus-visible,
+.poster-toolbar-back:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.poster-zoom-readout {
+  min-width: 3.4em;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Viewport stage: centres the scaled physical frame without phantom overflow */
+.poster-viewport {
+  width: 100%;
+  min-height: calc(100vh - 3.5rem);
+  padding: 1.25rem;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.poster-frame {
+  position: relative;
+  flex: 0 0 auto;
+  box-shadow: var(--shadow-sheet);
+  background: var(--paper);
+}
+
+.poster-frame > .poster-sheet {
+  transform-origin: top left;
+  transform: scale(var(--poster-zoom, 1));
+}
+
+/* ?check diagnostic badge */
+.poster-check-badge {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 50;
+  padding: 0.55rem 0.85rem;
+  border-radius: 4px;
+  background: var(--navy-field);
+  color: var(--paper);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  border-top: 3px solid var(--gold-bright);
+}
+
+.poster-check-badge.overflow {
+  background: var(--warm-field);
+  border-top-color: var(--paper);
+}
+
+@media (max-width: 640px) {
+  .poster-toolbar {
+    padding: 0.5rem 0.75rem;
+    gap: 0.45rem;
+  }
+  .poster-toolbar-title {
+    display: none;
+  }
+  .poster-viewport {
+    padding: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-tb-btn,
+  .poster-tb-link {
+    transition-duration: 0.01ms;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+   2. EXACT PHYSICAL PRINT EXPORT (@page + @media print)
+   ----------------------------------------------------------------------------- */
+@page {
+  size: 841mm 1189mm;
+  margin: 0;
+}
+
+@page poster-a0-portrait  { size: 841mm 1189mm; margin: 0; }
+@page poster-a0-landscape { size: 1189mm 841mm; margin: 0; }
+@page poster-a1-portrait  { size: 594mm 841mm;  margin: 0; }
+@page poster-a1-landscape { size: 841mm 594mm;  margin: 0; }
+
+@media print {
+  html,
+  body,
+  body.poster-page {
+    width: var(--poster-w);
+    height: var(--poster-h);
+    margin: 0 !important;
+    padding: 0 !important;
+    background: var(--paper) !important;
+    overflow: hidden !important;
+  }
+
+  .poster-toolbar,
+  .poster-check-badge {
+    display: none !important;
+  }
+
+  .poster-viewport {
+    display: block !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  .poster-frame {
+    width: var(--poster-w) !important;
+    height: var(--poster-h) !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .poster-frame > .poster-sheet,
+  .poster-sheet {
+    transform: none !important;
+    width: var(--poster-w) !important;
+    height: var(--poster-h) !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

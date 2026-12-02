@@ -1,0 +1,354 @@
+/* =============================================================================
+   AFRICA MULTIPLE · UNIVERSITÄT BAYREUTH — Broadsheet Poster System
+   "BROADSHEET" adapted for large-format academic posters (A0 / A1).
+
+   Shares the exact Bayreuth corporate palette, OKLCH neutral ramp, inverted
+   type hierarchy (Libre Franklin display/labels + EB Garamond prose +
+   JetBrains Mono) and "ruled, not boxed" ethos from DESIGN.md.
+   ============================================================================= */
+
+@import "fonts/fonts.css";
+
+/* -----------------------------------------------------------------------------
+   1. DESIGN TOKENS
+   ----------------------------------------------------------------------------- */
+:root {
+  /* — Bayreuth corporate palette (exact, as supplied) — */
+  --green:  #009260;
+  --amber:  #f59c08;
+  --brown:  #d57912;
+  --gold:   #cca352;
+  --sky:    #44b8f2;
+  --navy:   #00268a;
+
+  /* Derived perceptual mixes in OKLCH */
+  --green-deep:   color-mix(in oklch, var(--green), #06140d 26%);
+  --green-field:  color-mix(in oklch, var(--green), #04140d 14%);
+  --green-bright: color-mix(in oklch, var(--green), white 8%);
+  --navy-field:   color-mix(in oklch, var(--navy),  #03081c 8%);
+  --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
+  --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%);
+  --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);
+  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%);
+  --duo-ground:   #04140d;
+
+  /* — Neutrals (OKLCH-normative) — */
+  --paper:       oklch(0.991 0.001 250);
+  --panel:       oklch(0.972 0.002 250);
+  --sunken:      oklch(0.945 0.004 250);
+  --line:        oklch(0.744 0.005 250);
+  --line-strong: oklch(0.623 0.010 256);
+  --rule:        oklch(0.165 0.014 258);
+  --ink:         oklch(0.205 0.016 258);
+  --ink-bold:    oklch(0.150 0.016 262);
+  --ink-soft:    oklch(0.405 0.018 258);
+  --ink-faint:   oklch(0.530 0.016 256);
+
+  /* — Semantic roles — */
+  --accent:      var(--green);
+  --accent-ink:  var(--green-deep);
+  --accent-2:    var(--navy);
+  --accent-warm: var(--brown);
+  --highlight:   var(--amber);
+
+  /* — On-dark register (bright fields safe by default; deep pole reopens ramp) — */
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
+  --ond-chrome:   var(--paper);
+  --ond-mark:     var(--paper);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 30%);
+  --ond-mark-ink: var(--ink-bold);
+  --focus-ring:   var(--green);
+
+  /* — Type families — */
+  --font-display: "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-label:   "Libre Franklin", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif:   "EB Garamond", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-mono:    "JetBrains Mono", ui-monospace, "Cascadia Code", "SF Mono", "Segoe UI Mono", Menlo, Consolas, monospace;
+  --font-body:    var(--font-serif);
+
+  /* — Physical poster scale (A0 default; A1 overrides --pmm and --ppt by 1/sqrt(2)) — */
+  --poster-w: 841mm;
+  --poster-h: 1189mm;
+  --pmm: 1mm;
+  --ppt: 1pt;
+
+  /* — Poster modular type scale (calibrated for 1.5–3 m conference-hall reading on A0) — */
+  --pfs-title:   calc(86 * var(--ppt));
+  --pfs-sub:     calc(32 * var(--ppt));
+  --pfs-h2:      calc(35 * var(--ppt));
+  --pfs-h3:      calc(25 * var(--ppt));
+  --pfs-lead:    calc(28 * var(--ppt));
+  --pfs-body:    calc(24 * var(--ppt));
+  --pfs-small:   calc(21 * var(--ppt));
+  --pfs-label:   calc(20.5 * var(--ppt));
+  --pfs-caption: calc(17.5 * var(--ppt));
+  --pfs-chrome:  calc(16.5 * var(--ppt));
+  --pfs-mono:    calc(18 * var(--ppt));
+  --pfs-stat:    calc(54 * var(--ppt));
+  --pfs-mega:    calc(76 * var(--ppt));
+
+  --lh-tight: 0.96;
+  --lh-snug:  1.12;
+  --lh-body:  1.36;
+
+  --track-tight: -0.018em;
+  --track-case:  0.005em;
+  --track-label: 0.16em;
+
+  /* — Poster spacing scale (generous breathing room for A0) — */
+  --ps-2xs: calc(3.5 * var(--pmm));
+  --ps-xs:  calc(7 * var(--pmm));
+  --ps-sm:  calc(12 * var(--pmm));
+  --ps-md:  calc(17 * var(--pmm));
+  --ps-lg:  calc(24 * var(--pmm));
+  --ps-xl:  calc(32 * var(--pmm));
+  --ps-2xl: calc(40 * var(--pmm));
+
+  /* — Rules & radii — */
+  --p-bar:       calc(2.2 * var(--pmm));
+  --p-rule-w:    calc(1.3 * var(--pmm));
+  --p-hair-w:    calc(0.45 * var(--pmm));
+  --p-radius-sm: calc(1.2 * var(--pmm));
+  --p-radius-md: calc(2.2 * var(--pmm));
+
+  /* — Viewer backdrop & chrome tokens — */
+  --poster-backdrop: oklch(0.918 0.004 250);
+  --shadow-sheet:    0 10px 32px oklch(0.16 0.02 258 / 0.16), 0 2px 8px oklch(0.16 0.02 258 / 0.10);
+  --ease-ui:         cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Deep pole register (navy masthead / footer / dark band) */
+.poster-head,
+.poster-foot.navy,
+.poster-band.navy {
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 16%);
+  --ond-chrome:   color-mix(in oklch, var(--paper), transparent 24%);
+  --ond-mark:     var(--gold-bright);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 62%);
+  --ond-mark-ink: var(--navy-deep);
+  --focus-ring:   var(--paper);
+}
+
+/* Bright dark register (green footer / green band): Paper only, weight separates tiers */
+.poster-foot.green,
+.poster-band.green {
+  --ond-text:     var(--paper);
+  --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
+  --ond-chrome:   var(--paper);
+  --ond-mark:     var(--paper);
+  --ond-rule:     color-mix(in oklch, var(--paper), transparent 30%);
+  --ond-mark-ink: var(--ink-bold);
+  --focus-ring:   var(--paper);
+}
+
+/* Paper size & orientation variants */
+body[data-size="a0"][data-orientation="landscape"] {
+  --poster-w: 1189mm;
+  --poster-h: 841mm;
+}
+body[data-size="a1"][data-orientation="portrait"] {
+  --poster-w: 594mm;
+  --poster-h: 841mm;
+  --pmm: 0.7071mm;
+  --ppt: 0.7071pt;
+}
+body[data-size="a1"][data-orientation="landscape"] {
+  --poster-w: 841mm;
+  --poster-h: 594mm;
+  --pmm: 0.7071mm;
+  --ppt: 0.7071pt;
+}
+
+/* Base document reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body.poster-page {
+  background: var(--poster-backdrop);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* -----------------------------------------------------------------------------
+   2. SHEET GEOMETRY & TYPOGRAPHY PRIMITIVES
+   ----------------------------------------------------------------------------- */
+.poster-sheet {
+  width: var(--poster-w);
+  height: var(--poster-h);
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  page: poster-a0-portrait;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+body[data-size="a0"][data-orientation="landscape"] .poster-sheet { page: poster-a0-landscape; }
+body[data-size="a1"][data-orientation="portrait"]  .poster-sheet { page: poster-a1-portrait; }
+body[data-size="a1"][data-orientation="landscape"] .poster-sheet { page: poster-a1-landscape; }
+
+:where(.poster-sheet) h1,
+:where(.poster-sheet) h2,
+:where(.poster-sheet) h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink-bold);
+  margin: 0;
+  letter-spacing: var(--track-tight);
+  line-height: var(--lh-tight);
+}
+
+:where(.poster-sheet) h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  font-size: var(--pfs-lead);
+  line-height: var(--lh-snug);
+  color: var(--ink-bold);
+  margin: 0 0 var(--ps-xs);
+}
+
+:where(.poster-sheet) p {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  margin: 0 0 var(--ps-sm);
+}
+
+:where(.poster-sheet) p:last-child {
+  margin-bottom: 0;
+}
+
+:where(.poster-sheet) p.lead {
+  font-size: var(--pfs-lead);
+  line-height: 1.28;
+  color: var(--ink-bold);
+}
+
+.poster-sheet strong,
+.poster-sheet b {
+  font-weight: 700;
+  color: var(--ink-bold);
+}
+
+.poster-sheet em {
+  font-style: italic;
+}
+
+.poster-sheet code {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.82em;
+  background: var(--sunken);
+  padding: 0.06em 0.28em;
+  border-radius: var(--p-radius-sm);
+  color: var(--ink-bold);
+}
+
+.poster-sheet a {
+  color: var(--green-deep);
+  text-decoration: underline;
+  text-decoration-thickness: calc(0.55 * var(--pmm));
+  text-decoration-color: color-mix(in oklch, currentColor, transparent 48%);
+  text-underline-offset: 0.16em;
+}
+
+.poster-sheet a:hover {
+  text-decoration-color: currentColor;
+}
+
+.poster-sheet a:focus-visible {
+  outline: calc(1 * var(--pmm)) solid var(--focus-ring);
+  outline-offset: calc(1 * var(--pmm));
+  border-radius: var(--p-radius-sm);
+}
+
+.poster-sheet mark,
+.poster-sheet .hl {
+  background: linear-gradient(transparent 58%, color-mix(in oklch, var(--gold), white 18%) 58%);
+  color: inherit;
+  padding: 0 0.18em;
+  margin: 0 -0.12em;
+}
+
+/* Lists: crisp hanging ticks in Lead Green (unnumbered) or plain numerals (ordered) */
+.poster-sheet ul,
+.poster-sheet ol {
+  margin: 0 0 var(--ps-sm);
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--pfs-body);
+  line-height: var(--lh-body);
+}
+
+.poster-sheet ul:last-child,
+.poster-sheet ol:last-child {
+  margin-bottom: 0;
+}
+
+.poster-sheet ul > li {
+  position: relative;
+  padding-left: calc(9 * var(--pmm));
+  margin-bottom: var(--ps-xs);
+}
+
+.poster-sheet ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: calc(4.8 * var(--pmm));
+  height: calc(1.1 * var(--pmm));
+  background: var(--green);
+  border-radius: 1px;
+}
+
+.poster-sheet ol {
+  counter-reset: poster-ol;
+}
+
+.poster-sheet ol > li {
+  counter-increment: poster-ol;
+  position: relative;
+  padding-left: calc(12 * var(--pmm));
+  margin-bottom: var(--ps-xs);
+}
+
+.poster-sheet ol > li::before {
+  content: counter(poster-ol);
+  position: absolute;
+  left: 0;
+  top: 0.04em;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: var(--pfs-label);
+  color: var(--green-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.poster-sheet ul > li:last-child,
+.poster-sheet ol > li:last-child {
+  margin-bottom: 0;
+}

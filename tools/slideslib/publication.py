@@ -12,6 +12,7 @@ EXCLUDED_PATHS = {
     'shared/reveal/plugin/notes.js',
 }
 GENERATED_DECK_ASSETS = {'slides.pdf', 'social-card.png'}
+GENERATED_POSTER_ASSETS = {'poster.pdf', 'social-card.png'}
 
 
 def is_excluded(relative):
@@ -26,9 +27,15 @@ def generated_export(target, root):
         parts = Path(target).relative_to(root).parts
     except ValueError:
         return False
-    return (len(parts) == 3 and parts[0] == 'talks' and not parts[1].startswith('_')
-            and parts[2] in GENERATED_DECK_ASSETS
-            and (Path(root) / 'talks' / parts[1] / 'index.html').is_file())
+    if len(parts) != 3 or parts[1].startswith('_'):
+        return False
+    if parts[0] == 'talks':
+        return (parts[2] in GENERATED_DECK_ASSETS
+                and (Path(root) / 'talks' / parts[1] / 'index.html').is_file())
+    if parts[0] == 'posters':
+        return (parts[2] in GENERATED_POSTER_ASSETS
+                and (Path(root) / 'posters' / parts[1] / 'index.html').is_file())
+    return False
 
 
 def reference_errors(root, require_exports=False):

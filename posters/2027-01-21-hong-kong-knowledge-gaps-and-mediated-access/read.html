@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data — Reading edition</title>
+  <meta name="description" content="A pilot in which small language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
+  <meta name="citation_title" content="Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
+  <meta name="citation_author" content="Frédérick Madore">
+  <meta name="citation_author" content="Jiayu Yang">
+  <meta name="citation_author" content="Oliver Baumann">
+  <meta name="citation_author" content="Neeraj Thandayan Viswajith">
+  <meta name="citation_author" content="Durgesh Nandini">
+  <meta name="citation_author" content="Mirco Schönfeld">
+  <meta name="citation_publication_date" content="2027/01/21">
+  <meta name="citation_conference_title" content="HKADH 2027 · Education University of Hong Kong">
+  <meta name="citation_language" content="en">
+  <meta name="citation_pdf_url" content="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/poster.pdf">
+  <meta name="citation_keywords" content="AMIRA">
+  <meta name="citation_keywords" content="metadata">
+  <meta name="citation_keywords" content="language models">
+  <meta name="citation_keywords" content="African studies">
+  <link rel="canonical" href="https://slides.frederickmadore.com/posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/read.html">
+  <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../shared/fonts/fonts.css">
+  <link rel="stylesheet" href="../../shared/reader.css">
+</head>
+<body id="top">
+  <a class="reader-skip" href="#content">Skip to content</a>
+  <header class="reader-header">
+    <nav aria-label="Navigation"><a href="../../index.html">All talks & posters</a><a href="index.html">Poster</a><a href="../../talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">Slides</a><a href="poster.pdf">PDF</a></nav>
+    <p class="reader-label">Reading edition</p>
+    <h1>Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data</h1>
+    <p class="reader-byline">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</p>
+    <p>HKADH 2027 · Hong Kong · 21 January 2027</p>
+    <p class="reader-meta">A0 portrait · 7 sections</p>
+  </header>
+  <main id="content">
+    <details class="reader-contents"><summary>Sections</summary><nav aria-label="Sections"><ol><li><a href="#section-1">Section 1</a></li><li><a href="#section-2">1 A label and a list, but no definition</a></li><li><a href="#section-3">2 AMIRA &amp; its MCP server</a></li><li><a href="#section-4">3 The pilot pipeline: from a blank heading to a cited record</a></li><li><a href="#section-5">4 Case study: one English name, three drums</a></li><li><a href="#section-6">5 Blind panel &amp; Wikidata comparison</a></li><li><a href="#section-7">Context &amp; cost</a></li><li><a href="#takeaway">Takeaway</a></li></ol></nav></details>
+    <section class="reader-slide" id="section-1" aria-labelledby="section-1-title">
+<h2 id="section-1-title">Section 1</h2>
+      <div class="poster-kpi-strip">
+        <div class="poster-kpi">
+          <span class="kpi-num">16 vs 2</span>
+          <span class="kpi-label">Less-known concepts won</span>
+          <span class="kpi-sub">Reading AMIRA vs model alone on 5 concepts with little on Wikipedia</span>
+        </div>
+        <div class="poster-kpi navy">
+          <span class="kpi-num">23 vs 13</span>
+          <span class="kpi-label">All 45 blind pairs</span>
+          <span class="kpi-sub">Four flagship judges, excluding each author’s own model family</span>
+        </div>
+        <div class="poster-kpi">
+          <span class="kpi-num">935</span>
+          <span class="kpi-label">ILAM full-text articles</span>
+          <span class="kpi-sub"><em>African Music</em> (1954–2023), read via curator-mode MCP tools</span>
+        </div>
+        <div class="poster-kpi">
+          <span class="kpi-num">&lt; $0.03</span>
+          <span class="kpi-label">Per cited definition</span>
+          <span class="kpi-sub">Small hosted models; every claim checked by code against source text</span>
+        </div>
+      </div>
+</section>
+<section class="reader-slide" id="section-2" aria-labelledby="section-2-title">
+<div class="poster-section-head">
+        <h2 id="section-2-title"><span class="sec-n">1</span>A label and a list, but no definition</h2>
+      </div>
+      <p class="lead">Authority records in <strong>AMIRA</strong> link to Library of Congress headings and Wikidata, yet leave readers with no explanation of what a concept means in the research we catalogue.</p>
+      <ul>
+        <li><strong>External vocabularies identify, rarely define:</strong> LCSH gives <em>Highlife (Music)</em> no scope note; Wikidata aliases the <em>timbila</em> xylophone as “thumb pianos”.</li>
+        <li><strong>Wikipedia is uneven:</strong> <em>Highlife</em> has 24 languages; the Akan <em>dondo</em> drum has no article and no Wikidata item.</li>
+      </ul>
+</section>
+<section class="reader-slide" id="section-3" aria-labelledby="section-3-title">
+<div class="poster-section-head">
+        <h2 id="section-3-title"><span class="sec-n">2</span>AMIRA &amp; its MCP server</h2>
+      </div>
+      <p class="lead"><strong>AMIRA</strong> holds shared metadata for <strong>3,975</strong> research items, <strong>106</strong> projects and <strong>813</strong> publications across <strong>28</strong> languages while material stays with its holders.</p>
+      <ul>
+        <li><strong>CAREL</strong> (Yang et al., JCDL &amp; CIKM 2026) links keywords to Wikidata upstream (~90% accuracy on LCSH).</li>
+        <li><strong>AMIRA MCP server</strong> exposes 10 named, read-only tools over Omeka S — computing counts on the server and opening private ILAM full text behind a curator token.</li>
+      </ul>
+</section>
+<section class="reader-slide" id="section-4" aria-labelledby="section-4-title">
+<div class="poster-section-head no-bar">
+        <h2 id="section-4-title"><span class="sec-n">3</span>The pilot pipeline: from a blank heading to a cited record</h2>
+      </div>
+      <div class="hk-pipeline">
+        <div>
+          <div class="hk-pl-head"><b>1</b>The gap</div>
+          <div class="hk-record">
+            <div class="id">AMIRA · subject 2412</div>
+            <div class="title">Highlife (Music)</div>
+            <p class="meta"><strong>55</strong> records · LCSH sh90004527</p>
+            <div class="gap">Definition: none</div>
+          </div>
+        </div>
+
+        
+
+        <div>
+          <div class="hk-pl-head"><b>2</b>Four ways to fill it</div>
+          <div class="hk-routes">
+            <div class="hk-route">
+              <div class="tag">A</div>
+              <div><p class="r-h">Library of Congress</p><p class="r-p">No scope note.</p></div>
+            </div>
+            <div class="hk-route">
+              <div class="tag">B</div>
+              <div><p class="r-h">Wikidata</p><p class="r-p">“musical genre originating in Ghana”</p></div>
+            </div>
+            <div class="hk-route">
+              <div class="tag">C</div>
+              <div><p class="r-h">Small model, alone</p><p class="r-p">Writes from memory; cites nothing.</p></div>
+            </div>
+            <div class="hk-route amira">
+              <div class="tag">D</div>
+              <div>
+                <p class="r-h">Same model, reading AMIRA</p>
+                <div class="hk-loop"><span>search</span> → <span>read</span> → <span>quote</span></div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="hk-server">AMIRA MCP server <small>10 read-only tools · 935 ILAM full texts</small></div>
+        </div>
+
+        
+
+        <div>
+          <div class="hk-pl-head"><b>3</b>A cited definition</div>
+          <div class="hk-result">
+            <div class="meta">Haiku 5.5 · 95 words · 7 claims</div>
+            <div class="hk-claims">
+              <div class="hk-claim"><span>Smith 1962 · 3 quotes</span></div>
+              <div class="hk-claim"><span>Emielu 2013 · 1 quote</span></div>
+              <div class="hk-claim"><span>Otchere 2016 · 2 quotes</span></div>
+              <div class="hk-claim"><span>Jackson 2012 · 1 quote</span></div>
+            </div>
+            <div class="hk-verdict">7 / 7 quotes verified in source text.</div>
+          </div>
+        </div>
+
+        
+
+        <div>
+          <div class="hk-pl-head"><b>4</b>Review</div>
+          <div class="hk-review-list">
+            <div class="hk-review-item"><b>Code check</b><span>Every quote matched against the cited full text.</span></div>
+            <div class="hk-review-item"><b>4 blind judges</b><span>Flagship models choose in both orders.</span></div>
+            <div class="hk-review-item"><b>Researchers</b><span>Planned specialist review.</span></div>
+          </div>
+        </div>
+      </div>
+</section>
+<section class="reader-slide" id="section-5" aria-labelledby="section-5-title">
+<div class="poster-section-head">
+        <h2 id="section-5-title"><span class="sec-n">4</span>Case study: one English name, three drums</h2>
+      </div>
+      <div class="hk-drums">
+        <div class="hk-drum">
+          <p class="hk-drum-name">Talking drum</p>
+          <div><span class="hk-drum-n">57</span><span class="hk-drum-u">articles</span></div>
+          <p>One Wikidata item.</p>
+        </div>
+        <div class="hk-drum">
+          <p class="hk-drum-name">Dùndún · Yoruba</p>
+          <div><span class="hk-drum-n">26</span><span class="hk-drum-u">articles</span></div>
+          <p>No Wikidata item.</p>
+        </div>
+        <div class="hk-drum">
+          <p class="hk-drum-name">Donno · Akan</p>
+          <div><span class="hk-drum-n">9</span><span class="hk-drum-u">articles</span></div>
+          <p>No Wikipedia or Wikidata.</p>
+        </div>
+      </div>
+
+      <div class="poster-bars">
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">Verdicts rating the three drums distinct (of 9)</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading full texts</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill"></div></div>
+            <span class="poster-bar-val green">6 / 9</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted"></div></div>
+            <span class="poster-bar-val">3 / 9</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Passages, tight</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill warm"></div></div>
+            <span class="poster-bar-val warm">0 / 9</span>
+          </div>
+        </div>
+      </div>
+
+      <blockquote class="poster-quote">
+        <p>“Donno is an hourglass-shaped drum… in Ghanaian Akan adowa and Kete ensembles, traditionally one of the few drums women were allowed to play.”</p>
+        <cite>Haiku 5.5 reading AMIRA (7/7 quotes verified: Nketia 1954, Anku 2009, Paulding 2017)</cite>
+      </blockquote>
+</section>
+<section class="reader-slide" id="section-6" aria-labelledby="section-6-title">
+<div class="poster-section-head">
+        <h2 id="section-6-title"><span class="sec-n">5</span>Blind panel &amp; Wikidata comparison</h2>
+      </div>
+
+      <div class="poster-bars">
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">5 concepts with little on Wikipedia</span>
+            <span class="poster-bar-note">11 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill"></div></div>
+            <span class="poster-bar-val green">16</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted"></div></div>
+            <span class="poster-bar-val">2</span>
+          </div>
+        </div>
+
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">3 well-covered concepts (highlife, timbila, talking drum)</span>
+            <span class="poster-bar-note">4 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill"></div></div>
+            <span class="poster-bar-val green">5</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted"></div></div>
+            <span class="poster-bar-val">7</span>
+          </div>
+        </div>
+
+        <div class="poster-bar-group">
+          <div class="poster-bar-head">
+            <span class="poster-bar-title">All 45 pairs (excl. author’s own judge family)</span>
+            <span class="poster-bar-note">9 neither</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Reading AMIRA</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill"></div></div>
+            <span class="poster-bar-val green">23</span>
+          </div>
+          <div class="poster-bar-row">
+            <span class="poster-bar-lbl">Model alone</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted"></div></div>
+            <span class="poster-bar-val">13</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="poster-callout warm">
+        <span class="poster-callout-label">Beside Wikidata (57 / 57) · Uncalibrated judges</span>
+        Grounded definitions extended or nuanced Wikidata in every verdict and never contradicted it (<em>multiplicity</em>: African life-worlds vs Deleuze/Husserl). Judges score from training memory; specialist review has not yet run.
+      </div>
+</section>
+<section class="reader-slide" id="section-7" aria-labelledby="section-7-title">
+<div class="hk-strip-3">
+        <div>
+          <h2 id="section-7-title">Context &amp; cost</h2>
+          <p>Full-text runs peak at <strong>50k tokens</strong> (only 2/16 fit 32k). Unbudgeted passages halve peak context to <strong>20k</strong> (12/16 fit 32k, <strong>$0.14</strong> for 16 runs) while keeping drums apart (9/12). Over-tight truncation (14k) merged <em>dondo</em> with Yoruba “dondon”.</p>
+        </div>
+        <div>
+          <h2>Three limits</h2>
+          <p><strong>Uncalibrated judges</strong> share route C’s training bias. <strong>Keyword search</strong> misses spelling and language variants. <strong>Older sources carry older terms:</strong> “tribal” drops from 6–7 per 10k words (1957–62) to &lt; 1 since 2007. All results are one run per cell.</p>
+        </div>
+        <div>
+          <h2>Next steps</h2>
+          <ol>
+            <li>Relevance ranking &amp; semantic passage retrieval</li>
+            <li>Local open-weight models via Ollama (32k windows)</li>
+            <li>Expand to ~50 concepts × 3 runs</li>
+            <li>Specialist review: <em>“Would you put this on the record?”</em></li>
+          </ol>
+        </div>
+      </div>
+</section>
+<section class="reader-slide" id="takeaway" aria-labelledby="takeaway-title">
+<h2 id="takeaway-title">Takeaway</h2>
+<p class="lead"><strong>Reading the archive helped most where the models knew least.</strong></p>
+<div class="poster-foot-links">
+          <a href="https://github.com/AM-Digital-Research-Environment/amira-mcp-server">github.com/AM-Digital-Research-Environment/amira-mcp-server</a>
+          <a href="https://data.africamultiple.uni-bayreuth.de/">data.africamultiple.uni-bayreuth.de</a>
+          <span>frederick.madore@uni-bayreuth.de</span>
+        </div>
+</section>
+  </main>
+  <footer class="reader-footer"><a href="#top">Top</a> · <a href="index.html">Poster</a> · <a href="../../index.html">All talks & posters</a></footer>
+</body>
+</html>

@@ -35,11 +35,15 @@ debug.log
 # Rehearsal scripts: the delivery notes ship inline in each deck instead
 talks/*/speaker-notes.md
 
-# Locally generated deck extras (CI builds these into _site)
+# Locally generated deck & poster extras (CI builds these into _site)
 talks/*/slides.pdf
 talks/*/social-card.png
 talks/*/.extras-hash
 talks/*/export-evidence.json
+posters/*/poster.pdf
+posters/*/social-card.png
+posters/*/.extras-hash
+posters/*/export-evidence.json
 /social-card.png
 
 # Impeccable design skill: machine-local hook consent (shared config .impeccable/config.json IS committed)

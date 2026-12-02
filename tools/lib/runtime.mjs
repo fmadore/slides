@@ -95,6 +95,24 @@ export function listDecks(root, { includeDrafts = true, only = null } = {}) {
   return decks;
 }
 
+export function listPosters(root, { includeDrafts = true, only = null } = {}) {
+  const dir = join(root, 'posters');
+  if (!existsSync(dir)) return [];
+  let posters = readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .filter(entry => includeDrafts || !entry.name.startsWith('_'))
+    .filter(entry => existsSync(join(dir, entry.name, 'index.html')))
+    .map(entry => entry.name)
+    .sort();
+  if (only) {
+    const wanted = new Set((Array.isArray(only) ? only : String(only).split(',')).map(name => name.trim()));
+    const unknown = [...wanted].filter(name => !posters.includes(name));
+    if (unknown.length) throw new Error(`unknown posters: ${unknown.map(name => name || '(empty)').join(', ')}`);
+    posters = posters.filter(slug => wanted.has(slug));
+  }
+  return posters;
+}
+
 function systemBrowserCandidates() {
   if (process.platform === 'win32') {
     return [

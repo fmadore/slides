@@ -47,7 +47,8 @@ if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
 from slideslib.deck_metadata import CONFIG_START, HEAD_START, sync_deck_html
-from slideslib.manifest import ManifestValidationError, load_manifest
+from slideslib.manifest import ManifestValidationError, load_manifest, load_poster_manifest
+from slideslib.poster_metadata import POSTER_CONFIG_START, POSTER_HEAD_START, sync_poster_html
 from slideslib.publication import reference_errors
 from slideslib.notes import remaining_notes
 from slideslib import asset_audit, css_audit, vendor_audit
@@ -57,7 +58,7 @@ from slideslib.asset_audit import file_digest
 
 # Landing-page links that are generated at build time (they exist on the live
 # site, not in the repo).
-GENERATED = {"slides.pdf", "social-card.png"}
+GENERATED = {"slides.pdf", "poster.pdf", "social-card.png"}
 
 # Directories the walks never descend into: PRUNED_DIRS, the one set every walk
 # shares (slideslib/html_refs.py). `.claude` holds git worktrees, and a
@@ -74,6 +75,7 @@ DEV_ONLY = ["README.md", ".gitignore", ".gitattributes", "PRODUCT.md",
             "serve-deck.py", "tools", ".github", "roadmap.md", "docs", "scratchpad",
             os.path.join("talks", "_template"), os.path.join("talks", "_showcase"),
             os.path.join("talks", "_template-zmo"),
+            os.path.join("posters", "_template"),
             os.path.join("shared", "src"),
             os.path.join("shared", "vendor-manifest.json"),
             os.path.join("shared", "reveal", "plugin", "notes.js")]
@@ -221,24 +223,80 @@ def audit_manifest(rep):
     return published
 
 
+def audit_poster_manifest(rep):
+    """posters.json ↔ poster folders ↔ landing page, all in sync."""
+    posters_root = os.path.join(ROOT, "posters")
+    manifest_path = os.path.join(posters_root, "posters.json")
+    if not os.path.isdir(posters_root) and not os.path.exists(manifest_path):
+        return []
+    if not os.path.exists(manifest_path):
+        rep.error("posters/posters.json", "poster manifest missing")
+        return []
+    try:
+        manifest = load_poster_manifest(manifest_path)
+    except ManifestValidationError as exc:
+        for message in exc.errors:
+            rep.error("posters/posters.json", message)
+        return []
+    slugs = [poster.slug for poster in manifest.posters]
+    for poster in manifest.posters:
+        page = os.path.join(posters_root, poster.slug, "index.html")
+        if not os.path.exists(page):
+            rep.error("posters/posters.json", f"manifest entry without a poster: {poster.slug}")
+            continue
+        with open(page, encoding="utf-8") as handle:
+            source = handle.read()
+        if POSTER_HEAD_START in source or POSTER_CONFIG_START in source:
+            try:
+                expected = sync_poster_html(source, poster, manifest.site)
+            except ValueError as exc:
+                rep.error(os.path.relpath(page, ROOT), f"generated poster metadata markers are incomplete: {exc}")
+            else:
+                if expected != source:
+                    rep.error(os.path.relpath(page, ROOT),
+                              "generated metadata differs from posters/posters.json; run tools/build-index.py")
+    published = sorted(
+        d for d in os.listdir(posters_root)
+        if os.path.isdir(os.path.join(posters_root, d)) and not d.startswith("_")
+    )
+    for d in published:
+        if d not in slugs:
+            rep.error("posters/", f"published poster missing from posters/posters.json: {d}")
+    landing_path = os.path.join(ROOT, "index.html")
+    if os.path.exists(landing_path):
+        with open(landing_path, encoding="utf-8") as fh:
+            landing = fh.read()
+        for slug in slugs:
+            if f"posters/{slug}/" not in landing:
+                rep.error("index.html", f"landing page does not link poster: {slug}")
+    return published
+
+
 # Every starter tools/new-talk.py copies; each carries its own placeholder QR.
 STARTERS = ("_template", "_template-zmo")
 
 
-def audit_placeholder_qr(rep, published):
+def audit_placeholder_qr(rep, published, published_posters=()):
     placeholders = {}
     for starter in STARTERS:
         tpl = os.path.join(ROOT, "talks", starter, "assets", "qr-slides.png")
         if os.path.exists(tpl):
-            placeholders.setdefault(file_digest(tpl), starter)
+            placeholders.setdefault(file_digest(tpl), f"talks/{starter}/assets/qr-slides.png")
+    poster_tpl = os.path.join(ROOT, "posters", "_template", "assets", "qr-poster.png")
+    if os.path.exists(poster_tpl):
+        placeholders.setdefault(file_digest(poster_tpl), "posters/_template/assets/qr-poster.png")
     if not placeholders:
         return
     for slug in published:
         qr = os.path.join(ROOT, "talks", slug, "assets", "qr-slides.png")
         starter = os.path.exists(qr) and placeholders.get(file_digest(qr))
         if starter:
-            rep.error(f"talks/{slug}", f"qr-slides.png is the template's placeholder QR "
-                                       f"(talks/{starter}/assets/qr-slides.png)")
+            rep.error(f"talks/{slug}", f"qr-slides.png is the template's placeholder QR ({starter})")
+    for slug in published_posters:
+        qr = os.path.join(ROOT, "posters", slug, "assets", "qr-poster.png")
+        starter = os.path.exists(qr) and placeholders.get(file_digest(qr))
+        if starter:
+            rep.error(f"posters/{slug}", f"qr-poster.png is the template's placeholder QR ({starter})")
 
 
 def audit_vendor(rep):
@@ -293,11 +351,13 @@ def main(argv=None):
 
     rep = Report()
     published = audit_manifest(rep)
+    published_posters = audit_poster_manifest(rep)
     for path in iter_html(ROOT):
         rel = os.path.relpath(path, ROOT)
         in_talks = rel.startswith("talks" + os.sep)
-        underscore = in_talks and rel.split(os.sep)[1].startswith("_")
-        audit_html(path, rep, published_deck=in_talks and not underscore)
+        in_posters = rel.startswith("posters" + os.sep)
+        underscore = (in_talks or in_posters) and rel.split(os.sep)[1].startswith("_")
+        audit_html(path, rep, published_deck=(in_talks or in_posters) and not underscore)
         if in_talks and os.path.basename(path) != "read.html":
             audit_deck_css(path, rep)
         else:
@@ -309,7 +369,7 @@ def main(argv=None):
                 path = os.path.join(dirpath, name)
                 if not os.path.relpath(path, ROOT).startswith(os.path.join("shared", "src") + os.sep):
                     audit_css(path, rep)
-    audit_placeholder_qr(rep, published)
+    audit_placeholder_qr(rep, published, published_posters)
     audit_vendor(rep)
     audit_assets(rep)
     audit_image_weight(rep)
@@ -326,8 +386,9 @@ def main(argv=None):
         print(f"ERROR  {where}: {msg}")
     for where, msg in rep.warnings:
         print(f"warn   {where}: {msg}")
+    poster_summary = f", {len(published_posters)} published poster(s)" if published_posters else ""
     print(f"\naudit: {len(rep.errors)} error(s), {len(rep.warnings)} warning(s) "
-          f"across {len(published)} published talk(s)"
+          f"across {len(published)} published talk(s){poster_summary}"
           + ("" if browser_ok else " — browser checks FAILED"))
 
     failed = rep.errors or (args.strict and rep.warnings) or not browser_ok

@@ -37,6 +37,19 @@ const bundles = [
       'shared/src/deck/08-diagnostics.js',
     ],
   },
+  // Poster engine (Bayreuth / Broadsheet large-format posters, no reveal.js).
+  {
+    output: 'shared/poster.css',
+    sources: [
+      'shared/src/poster/01-foundations.css',
+      'shared/src/poster/02-components.css',
+      'shared/src/poster/03-viewer-print.css',
+    ],
+  },
+  {
+    output: 'shared/poster.js',
+    sources: ['shared/src/poster/01-viewer.js'],
+  },
   // Brand skins: opt-in layers a deck links after theme.css / deck.js. Each
   // lives in its own shared/brands/<name>/ folder beside its logos and fonts,
   // so the house bundles above never change for one.
