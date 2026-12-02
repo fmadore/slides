@@ -240,6 +240,10 @@ export async function checkPrintFitRemeasure(browser, base, diagnostics = null) 
     const page = await ctx.newPage();
     await page.goto(`${fixture}?print-pdf`);
     await page.evaluate(() => window.DeckRuntime.ready);
+    // Reveal's print layout moves each slide into a detached .pdf-page, yields a
+    // frame and only then attaches the pages (pdf-ready); `ready` can resolve in
+    // between, when #grow is briefly out of the document.
+    await page.waitForFunction(() => document.querySelector('.reveal .pdf-page #grow'));
     await page.evaluate(() => window.DeckRuntime.settle());
     const result = await page.evaluate(async () => {
       const slide = document.getElementById('grow');
