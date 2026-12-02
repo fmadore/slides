@@ -280,8 +280,8 @@
         <span class="qr-label"><b>Scan for these slides</b><span class="qr-url">slides.frederickmadore.com</span></span>
       </div>
       <aside class="notes">
-        <p>Thank you. I'm Frédérick Madore, a historian, and Researcher and Data Curator at the Africa Multiple Cluster of Excellence at the University of Bayreuth. I also curate the Islam West Africa Collection, or IWAC, hosted at the Leibniz-Zentrum Moderner Orient in Berlin, and I do that mostly on my own.</p>
-        <p>Working alone on a corpus of this size raises the question behind this talk: how to balance automation with close curatorial judgement. I'll look at that question through one concrete problem, the same name in different countries, and what it forced me to decide about the data model.</p>
+        <p>Thank you. I’m Frédérick Madore. I’m a historian, and I work as a researcher and data curator at the Africa Multiple Cluster of Excellence in Bayreuth. I also curate the Islam West Africa Collection, or IWAC, hosted at the Leibniz-Zentrum Moderner Orient in Berlin, mostly on my own.</p>
+        <p>Working alone on a corpus of this size raises the question behind this talk: how to balance automation with close curatorial judgement. I’ll look at that question through one concrete problem, the same name in different countries, and what it forced me to decide about the data model.</p>
       </aside>
     </section>
 
@@ -346,8 +346,8 @@
       </div>
       <aside class="notes">
         <p>IWAC grew out of more than a decade of fieldwork rather than a formal digitisation plan. Since 2011, I have photographed and saved press clippings, defunct Islamic periodicals and web articles across West Africa. It started as a private Zotero database that quickly turned into digital hoarding: far more material than one researcher could analyse alone.</p>
-        <p>In 2023, at ZMO in Berlin, that personal archive expanded into a six-country open-access collection, adding Niger and Nigeria through a collaboration with Abdoulaye Sounaye. Most of the text comes from French-language newspapers dating back to 1962, digitised and run through OCR.</p>
-        <p>I'm not an archivist, and I work on the collection mostly alone: the collecting, the cataloguing, the code and the AI pipelines. That is why I built the workflow in this talk: no single person can read what the collection now holds.</p>
+        <p>In 2023, at ZMO in Berlin, that personal collection expanded into a six-country open-access collection, adding Niger and Nigeria through a collaboration with Abdoulaye Sounaye. Most of the text comes from French-language newspapers dating back to 1962, digitised and run through OCR.</p>
+        <p>I’m not an archivist, and I work on the collection mostly alone: the collecting, the cataloguing, the code and the AI pipelines. That is why I built the workflow in this talk: no single person can read what the collection now holds.</p>
       </aside>
     </section>
 
@@ -364,7 +364,7 @@
       <p class="lead sn-a-same">Press articles, Islamic publications and scholarly references all link to the <strong>same</strong> set of records.</p>
       <aside class="notes">
         <p>To give you a sense of scale: we are talking about more than twenty-one thousand items and thirty-five million words across six countries, all managed without a team of cataloguers. Every design choice has to be something one person can maintain and check.</p>
-        <p>All of this material points to a single authority file of more than six thousand five hundred records. Because the same person index covers both historical actors in the press and the authors or editors of scholarly references, a researcher can end up sharing a name with an imam, a minister or an army officer. And behind those records, there are still around three thousand stubs I haven't sorted yet.</p>
+        <p>All of this material points to a single authority file of more than six thousand five hundred records. Because the same person index covers both historical actors in the press and the authors or editors of scholarly references, a researcher can end up sharing a name with an imam, a minister or an army officer. And behind those records, there are still around three thousand stubs, bare records with just a name and no description yet, that I haven’t sorted.</p>
       </aside>
     </section>
 
@@ -409,7 +409,7 @@
           </tr>
           <tr>
             <th scope="row">CNOPM</th>
-            <td>Hajj commission, 1979–2018<br><a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/579" target="_blank" rel="noopener">579</a></td>
+            <td>Hajj commission &amp; committee<br><a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/579" target="_blank" rel="noopener">579</a> <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/654" target="_blank" rel="noopener">654</a></td>
             <td>Hajj committee, 1993–2007<br><a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/23540" target="_blank" rel="noopener">23540</a></td>
             <td>Hajj committee, 1972–83<br><a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/127882" target="_blank" rel="noopener">127882</a></td>
             <td></td>
@@ -503,45 +503,45 @@
             <div data-pipeline-art="entities" aria-hidden="true"></div>
             <h3>Extract</h3>
             <p class="sn-a-actor"><span class="chip navy">Model</span> one call per article</p>
-            <p>Names of persons, organisations and places; one to six subjects.</p>
+            <p>Persons, organisations, places; 1–6 subjects.</p>
           </li>
           <li class="pipeline-step">
             <span class="pipeline-number">2</span>
             <div data-pipeline-art="match" aria-hidden="true"></div>
             <h3>Match</h3>
             <p class="sn-a-actor"><span class="chip">Code</span> no model</p>
-            <p>Reconciles against IWAC's authority records. Ambiguous or fuzzy matches stay unlinked.</p>
+            <p>Matches IWAC records. Ambiguous or fuzzy matches stay unlinked.</p>
           </li>
           <li class="pipeline-step">
             <span class="pipeline-number">3</span>
             <div data-pipeline-art="text" aria-hidden="true"></div>
             <h3>Check in context</h3>
             <p class="sn-a-actor"><span class="chip navy">Model</span> one call per article</p>
-            <p>Keep, choose or drop, only among the ids it was offered.</p>
+            <p>Keep, choose or drop among offered IDs only.</p>
           </li>
           <li class="pipeline-step">
             <span class="pipeline-number">4</span>
             <div data-pipeline-art="table" aria-hidden="true"></div>
             <h3>Write</h3>
             <p class="sn-a-actor"><span class="chip">Scripts</span> no model</p>
-            <p>Preview and backup first. Each link annotated with its model: <code>iwac:nerModel</code>.</p>
+            <p>Preview and backup first. Stamps each link: <code>iwac:nerModel</code>.</p>
           </li>
           <li class="pipeline-step">
             <span class="pipeline-number">5</span>
             <div data-pipeline-art="review" aria-hidden="true"></div>
             <h3>Proposals</h3>
             <p class="sn-a-actor"><span class="chip green">Agents</span> then the curator</p>
-            <p>Reviewers propose records and names. The curator decides each.</p>
+            <p>Reviewers propose records and variants. Curator decides each.</p>
           </li>
         </ol>
-        <p class="sn-a-loop">Alternative names the curator accepts go back to step 2 as matching keys.</p>
+        <p class="sn-a-loop">Accepted name variants return to step 2 as matching keys.</p>
       </figure>
       <aside class="notes">
-        <p>[on arrival: step 1] I usually run this pipeline country by country. Step one: a small, fast and inexpensive model, Claude Haiku 5.5, reads each article once and extracts persons, organisations, places and a few subjects. One model call per article, with no tools.</p>
-        <p>[→ step 2] Step two reconciles those extracted names against IWAC's existing authority records, using plain code and no AI. Exact matches go through first, then minor variations like reversed word order. Any name that could point to several records, or only matches loosely, stays unlinked.</p>
+        <p>[on arrival: step 1] I usually run this pipeline country by country. Step one: a small, fast and inexpensive model, Claude Haiku 5.5, reads each article once and extracts persons, organisations, places and a few subjects. One model call per article: it simply reads the text and returns a list, without querying the database or browsing the web.</p>
+        <p>[→ step 2] Step two reconciles those extracted names against IWAC’s existing authority records, using plain code and no AI. Exact matches go through first, then minor variations like reversed word order. Any name that could point to several records, or only matches loosely, stays unlinked.</p>
         <p>[→ step 3] Step three checks links in context. The same lightweight model rereads each article alongside its candidate records, and keeps, chooses or drops each link, strictly among the records it was offered.</p>
         <p>[→ step 4] Step four writes the links back to the database through a script. It previews the changes first, backs up each item, and stamps every new link with the model that proposed it.</p>
-        <p>[→ step 5] Step five handles the names that matched nothing. This is where I use AI agents: a stronger model, Claude Opus, orchestrates the review in Claude Code, sends batches to lighter Claude Haiku subagents, collects their proposals for new records or alternative names, and compiles them into a workbook. Those same Haiku agents also draft short descriptions from the articles, which helps disambiguate similar names on later runs. I decide each proposal, and a script writes only what I approve.</p>
+        <p>[→ step 5] Step five handles the names that matched nothing. This is where I use AI agents. Unlike the single-pass calls in steps one and three, an agent can inspect multiple articles, check existing records and flag doubts. Here a stronger model, Claude Opus, supervises batches of lighter Claude Haiku reviewer agents and compiles their proposals for new records or alternative names into an Excel workbook. Those same reviewer agents also draft short descriptions from the articles, which helps disambiguate similar names on later runs. I decide each proposal, and a script writes only what I approve.</p>
         <p>And any alternative name I accept goes back into the authority file, so step two matches it automatically next time without a model.</p>
       </aside>
     </section>
@@ -552,36 +552,36 @@
         <div class="col">
           <div class="col-head">Rules in the prompt</div>
           <ul class="sn-a-rules">
-            <li>“Use the text first, the newspaper’s country second.”</li>
-            <li>“A body of another country is not this one.”</li>
-            <li>A contradiction is only “a different country, an incompatible role … or dates that cannot fit”.</li>
-            <li>“Choose only among the candidates of that entry. Never invent an id.”</li>
+            <li>Text first, newspaper’s country second.</li>
+            <li>A body of another country is not this one.</li>
+            <li>Contradiction: different country, incompatible role, or impossible dates.</li>
+            <li>Choose only among offered candidates; never invent a record ID.</li>
           </ul>
         </div>
         <div class="col">
-          <div class="col-head alt">What the model is given for one name</div>
+          <div class="col-head alt">Input for one name</div>
           <div class="panel sunken sn-a-input">
             <dl class="sn-a-kv">
               <div><dt>Name as found</dt><dd>Kassoum Coulibaly</dd></div>
               <div><dt>Newspaper’s country</dt><dd>Burkina Faso</dd></div>
             </dl>
             <ol class="sn-a-cands">
-              <li><a class="sn-a-cid" href="https://islam.zmo.de/s/westafrica/item/67772" target="_blank" rel="noopener">67772</a><span><b>Coulibaly Kassoum</b> · person · Côte d'Ivoire<br><i>No description</i></span></li>
+              <li><a class="sn-a-cid" href="https://islam.zmo.de/s/westafrica/item/67772" target="_blank" rel="noopener">67772</a><span><b>Coulibaly Kassoum</b> · person · Côte d’Ivoire<br><i>No description</i></span></li>
               <li><a class="sn-a-cid" href="https://islam.zmo.de/s/westafrica/item/127886" target="_blank" rel="noopener">127886</a><span><b>Kassoum Coulibaly</b> · person · Burkina Faso<br><i>Minister of state, minister of defence</i></span></li>
             </ol>
             <p class="sn-a-outcomes"><span class="chip">Keep</span> <span class="chip">Choose</span> <span class="chip">Drop: leave unlinked</span></p>
           </div>
-          <p class="source">Illustration of the input’s shape, not the transcript of a real call</p>
+          <p class="source">Illustrative input shape, not a real call transcript</p>
         </div>
       </div>
       <div class="callout sn-a-wide">
         <span class="callout-label">Descriptions decide</span>
-        A name cannot separate namesakes; a description gives country, role and period. 1,021 of 1,611 were drafted by reviewer agents, then approved.
+        A name cannot separate namesakes; a description gives country, role and period. 1,021 of 1,611 descriptions were agent-drafted, then approved.
       </div>
       <aside class="notes">
         <p>Here is how step three actually decides between two namesakes, using Kassoum Coulibaly on the right. The model reads the article alongside the candidate records and can keep a match, choose one, or leave the name unlinked. The code rejects any record it was not offered.</p>
-        <p>What makes that choice possible is the short description attached to each record: country, role and period. Most of IWAC's descriptions were drafted by those Haiku agents from the articles and then approved by me. More than four thousand records still have none, though, and for those the model only has a name and a country to go on.</p>
-        <p>The prompt rules on the left all grew out of real errors. For example, because descriptions are written today, calling someone a "former minister" made the model reject an older article where he was still in office. Fixing cases like that in the prompt cut dropped links by a third.</p>
+        <p>What makes that choice possible is the short description attached to each record: country, role and period. Most of IWAC’s descriptions were drafted by those Haiku agents from the articles and then approved by me. More than four thousand records still have none, though, and for those the model only has a name and a country to go on.</p>
+        <p>The prompt rules on the left all grew out of real errors. For example, because descriptions are written today, calling someone a “former minister” made the model reject an older article where he was still in office. Fixing cases like that in the prompt cut the number of dropped links by a third.</p>
       </aside>
     </section>
 
@@ -602,7 +602,7 @@
       </div>
       <aside class="notes">
         <p>To make the scale concrete, here is what one full country run looks like, for Burkina Faso. Extracting entities from more than eight thousand articles took an hour and thirty-eight minutes and cost about six and a half dollars. At that speed and cost, automation is hard to resist when you work alone.</p>
-        <p>The scale also shows the limit: fifty thousand links written to the database, and no single person can read eight thousand articles to verify them. Until I run a hand-checked sample, these figures count the model's decisions, not verified accuracy. That is why my review focuses on the authority file itself, which brings me to what the curator actually receives.</p>
+        <p>Those eighty-eight thousand kept matches collapse to roughly fifty thousand new links written to the database once duplicates per article and existing links are skipped, with persons and organisations stored alongside topics in Omeka’s subject field. At that scale, no single person can read eight thousand articles to verify them. Until I run a hand-checked sample, these figures count the model’s decisions, not verified accuracy. That is why my review focuses on the authority file itself, which brings me to what the curator actually receives.</p>
       </aside>
     </section>
 
@@ -621,17 +621,16 @@
           <tr><th scope="col">Name in the articles</th><th scope="col">Proposal</th><th scope="col">Flags</th><th scope="col">Reviewer’s note</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Ministère de la Santé <span class="sn-a-m">10</span></th><td>New record, “(Bénin)” in the title</td><td>High · homonym risk</td><td>Do not match <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/125834" target="_blank" rel="noopener">125834</a> (Burkina Faso).</td></tr>
-          <tr><th scope="row">Ibrahim Ousmane <span class="sn-a-m">12</span></th><td>Alternative names for <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/1960" target="_blank" rel="noopener">1960</a></td><td>Medium · homonym risk</td><td>Snippets show a deputy; <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/1960" target="_blank" rel="noopener">1960</a> carries Imam and Politician roles. Curator to confirm.</td></tr>
-          <tr><th scope="row">Communauté musulmane de Porto-Novo <span class="sn-a-m">9</span></th><td>New organisation record</td><td>Medium · needs curator</td><td>Distinct from its governing Conseil (<a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/60965" target="_blank" rel="noopener">60965</a>) unless the curator merges them.</td></tr>
-          <tr><th scope="row">Place Idi <span class="sn-a-m">96</span></th><td class="sn-a-none">No proposal</td><td>Ambiguous</td><td>Eid prayer ground in several towns (Cotonou, Abomey-Calavi, Akpakpa): split by town.</td></tr>
-          <tr><th scope="row">Ahmadiyya <span class="sn-a-m">36</span></th><td class="sn-a-none">No proposal</td><td>Ambiguous</td><td>Same title on subject <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/96" target="_blank" rel="noopener">96</a> and organisation <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/76335" target="_blank" rel="noopener">76335</a>: curator to pick the type.</td></tr>
+          <tr><th scope="row">Ministère de la Santé <span class="sn-a-m">10</span></th><td>New record, “(Bénin)”</td><td>High · homonym</td><td>Not <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/125834" target="_blank" rel="noopener">125834</a> (Burkina Faso).</td></tr>
+          <tr><th scope="row">Ibrahim Ousmane <span class="sn-a-m">12</span></th><td>Variant for <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/1960" target="_blank" rel="noopener">1960</a></td><td>Medium · homonym</td><td>Deputy in snippets; <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/1960" target="_blank" rel="noopener">1960</a> is Imam &amp; Politician. Confirm.</td></tr>
+          <tr><th scope="row">Place Idi <span class="sn-a-m">96</span></th><td class="sn-a-none">No proposal</td><td>Ambiguous</td><td>Eid prayer ground in several towns: split by city.</td></tr>
+          <tr><th scope="row">Ahmadiyya <span class="sn-a-m">36</span></th><td class="sn-a-none">No proposal</td><td>Ambiguous</td><td>Both subject <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/96" target="_blank" rel="noopener">96</a> and org. <a class="sn-a-id" href="https://islam.zmo.de/s/westafrica/item/76335" target="_blank" rel="noopener">76335</a>: pick type.</td></tr>
         </tbody>
       </table>
-      <p class="source">Benin run; Claude Haiku 5.5 reviewers, orchestrated in Claude Code. Five of 315 rows, chosen by hand and translated. Figure: articles using that form.</p>
+      <p class="source">Benin run; Haiku 5.5 reviewers. Four of 315 rows, translated. Figure: articles using that form.</p>
       <aside class="notes">
-        <p>This is what step five hands me, here from the Benin run: not a list of links, but an Excel workbook in six tabs, with 315 rows to review.</p>
-        <p>I pulled five examples that show what the agents can and cannot settle. The Ministry of Health gets a new record with Benin in the title so it does not collide with Burkina Faso. For Ibrahim Ousmane, the reviewer flags medium confidence and asks me to confirm whether the deputy in the articles is the same man as the imam already in IWAC.</p>
+        <p>Here is what step five hands me, this time from the smaller Benin run: not a list of links, but an Excel workbook in six tabs, with 315 rows to review.</p>
+        <p>I pulled four examples that show what the agents can and cannot settle. The Ministry of Health gets a new record with Benin in the title so it does not collide with Burkina Faso. For Ibrahim Ousmane, the reviewer flags medium confidence and asks me to confirm whether the deputy in the articles is the same man as the imam already in IWAC.</p>
         <p>The last two get no proposal at all. Place Idi, in ninety-six articles, is the Eid prayer ground in several towns, so it has to be split by city. And Ahmadiyya, in thirty-six articles, already exists as both a subject and an organisation, so the choice of type stays with me. Nothing enters the database until I approve it.</p>
       </aside>
     </section>
@@ -642,7 +641,7 @@
       <h2>Two cases</h2>
       <p class="sec-sub">What reading in context catches, and what stays with the curator</p>
       <aside class="notes">
-        <p>Let me show two concrete cases. Both come from legacy errors left behind by string matching and spaCy, and both show how fine-grained a language model's reading can be when it checks an entity against the full text of the article, while leaving the final call to the curator.</p>
+        <p>Let me show two concrete cases. Both come from legacy errors left behind by string matching and spaCy. They show how fine-grained a language model’s reading can be when it checks an entity against the full text of an article, while still leaving the final call to the curator.</p>
       </aside>
     </section>
 
@@ -660,8 +659,8 @@
             <div class="sn-b-dest" role="list" aria-label="Where the 32 articles went on 21 October 2026">
               <div class="sn-b-row" role="listitem"><b class="sn-b-n">12</b><span class="sn-b-to">To the Ivorian committee · <a href="https://islam.zmo.de/s/westafrica/item/23540" target="_blank" rel="noopener">23540</a></span></div>
               <div class="sn-b-row is-new" role="listitem"><b class="sn-b-n">7</b><span class="sn-b-to">To a new record for Benin’s state committee · <a href="https://islam.zmo.de/s/westafrica/item/127882" target="_blank" rel="noopener">127882</a><span class="sn-b-sub">Daho-Express and Ehuzu, 1972–1983</span></span></div>
-              <div class="sn-b-row" role="listitem"><b class="sn-b-n">2</b><span class="sn-b-to">To a Burkinabè record · <a href="https://islam.zmo.de/s/westafrica/item/665" target="_blank" rel="noopener">665</a></span></div>
-              <div class="sn-b-row" role="listitem"><b class="sn-b-n">1</b><span class="sn-b-to">To the AMOP · <a href="https://islam.zmo.de/s/westafrica/item/46321" target="_blank" rel="noopener">46321</a></span></div>
+              <div class="sn-b-row" role="listitem"><b class="sn-b-n">2</b><span class="sn-b-to">To Burkina Faso’s CNSPM · <a href="https://islam.zmo.de/s/westafrica/item/665" target="_blank" rel="noopener">665</a></span></div>
+              <div class="sn-b-row" role="listitem"><b class="sn-b-n">1</b><span class="sn-b-to">To AMOP (Ivorian hajj assoc.) · <a href="https://islam.zmo.de/s/westafrica/item/46321" target="_blank" rel="noopener">46321</a></span></div>
               <div class="sn-b-row is-open" role="listitem"><b class="sn-b-n">10</b><span class="sn-b-to">Left on 654 for the curator<span class="sn-b-sub">settled one by one on 23 October</span></span></div>
             </div>
           </div>
@@ -681,8 +680,8 @@
         </figure>
       </div>
       <aside class="notes">
-        <p>First, an acronym: CNOPM, the national committee for the pilgrimage to Mecca. Burkina Faso, Côte d’Ivoire and Benin each have one under nearly the same name, and a single Burkinabè record had collected 32 articles, most of them from Ivorian and Beninese papers.</p>
-        <p>The model reread all 32 articles and quoted the passage that showed which country each belonged to. I checked those passages and approved the moves, while settling the 10 remaining articles myself. Even better, seven articles from Beninese papers between 1972 and 1983 described a state committee IWAC did not know it had, which now has its own record on the right.</p>
+        <p>First, an acronym: CNOPM, the national committee for the pilgrimage to Mecca. Burkina Faso, Côte d’Ivoire and Benin each have one under nearly the same name, and Burkina Faso’s newer committee record, 654, had collected 32 articles, most of them from Ivorian and Beninese papers.</p>
+        <p>The model reread all 32 articles and quoted the passage that showed which country each belonged to. I checked those passages and approved the moves, including two to Burkina Faso’s follow-up committee and one to an Ivorian pilgrimage association, while settling the 10 remaining articles myself. Even better, seven articles from Beninese papers between 1972 and 1983 described a state committee IWAC did not know it had, which now has its own record on the right.</p>
         <p>From that case came a simple modelling rule: every generic national body now carries its country in its title.</p>
       </aside>
     </section>
@@ -698,7 +697,7 @@
         <div class="col">
           <div class="col-head alt">A man, read as Kuwait</div>
           <p class="sn-b-figure"><b>18</b> <span>links</span></p>
-          <p class="sn-b-figcap">on Koweït (<a href="https://islam.zmo.de/s/westafrica/item/351" target="_blank" rel="noopener">351</a>) named Moustapha Diaby, “Koweït”, head of the Ivorian CSI, an Abidjan quarter, or nothing. He also had two records.</p>
+          <p class="sn-b-figcap">on Koweït (<a href="https://islam.zmo.de/s/westafrica/item/351" target="_blank" rel="noopener">351</a>) named Moustapha Diaby, “Koweït”, head of the Ivorian Islamic council (CSI), an Abidjan quarter, or nothing. He also had two records.</p>
         </div>
       </div>
       <div class="callout sn-a-wide">
@@ -707,8 +706,8 @@
       </div>
       <aside class="notes">
         <p>Second, two legacy errors left behind by earlier string matching and spaCy, where only reading the article in context can tell what a word actually refers to.</p>
-        <p>On the left, acronyms that are also ordinary French words. The Front de la Oumma Islamique, an Ivorian organisation known as the FOI, had 410 links. When the model reread those articles in context, 317 turned out to be the French word for faith. A simple word-count check caught four articles that really did name the Front, and I added a code rule so acronyms only match in capitals.</p>
-        <p>On the right, a man read as a country. Moustapha Diaby, who led Côte d'Ivoire's Conseil supérieur islamique, was nicknamed "Koweït" in the press. Earlier matching linked eighteen mentions of his nickname or an Abidjan quarter straight to the state of Kuwait, while missing 48 articles that named Diaby without linking him. Reading in context separates the Ivorian imam from the Gulf state. And because seventeen of those eighteen Kuwait links carry no model annotation, nothing records how they got there.</p>
+        <p>On the left, acronyms that are also ordinary French words. The Front de la Oumma Islamique, an Ivorian organisation known as the FOI, had 410 links. When the model reread those articles in context, 317 turned out to be the French word for faith. Checking those drops caught four articles that really did name the Front, and I added a code rule so acronyms only match in capitals.</p>
+        <p>On the right, a man read as a country. Moustapha Diaby, who led Côte d’Ivoire’s Conseil supérieur islamique, was nicknamed “Koweït” in the press. Earlier matching linked eighteen mentions of his nickname or an Abidjan quarter straight to the state of Kuwait, while missing 48 articles that named Diaby without linking him. Reading in context separates the Ivorian imam from the Gulf state. And because seventeen of those eighteen Kuwait links carry no model annotation, nothing records how they got there.</p>
       </aside>
     </section>
 
@@ -725,12 +724,12 @@
       <ol class="index-list">
         <li><span class="idx-title">Rules before runs</span><span class="idx-desc">Written by the curator, rewritten after reading what went wrong</span></li>
         <li><span class="idx-title">Ambiguity is never settled by code</span><span class="idx-desc">The model chooses among the records offered, or leaves the name unlinked</span></li>
-        <li><span class="idx-title">Every new record is approved</span><span class="idx-desc">731 proposed in the first pass: 18 held back as possibly existing, 39 flagged</span></li>
-        <li><span class="idx-title">Merges and splits are the curator’s</span><span class="idx-desc">59 merge pairs drawn from the reviewers’ remarks, withdrawn unapplied</span></li>
+        <li><span class="idx-title">Every new record is approved</span><span class="idx-desc">731 proposed in Burkina Faso: 18 held back as possibly existing, 39 flagged</span></li>
+        <li><span class="idx-title">Merges and splits are the curator’s</span><span class="idx-desc">59 suggested merge pairs set aside after review</span></li>
         <li><span class="idx-title">Agents never write</span><span class="idx-desc">Scripts do: previewed first, backed up before every write</span></li>
       </ol>
       <aside class="notes">
-        <p>Human in the loop does not mean checking fifty thousand links one by one. Instead, I sit at five fixed points: I write and revise the rules after reading errors; code never resolves an ambiguity; every new record goes through a workbook I approve; merges and splits stay mine, because models routinely confuse an event with its place or an arrest with a person; and agents never write directly to the database.</p>
+        <p>Human in the loop does not mean checking fifty thousand links one by one. Instead, I sit at five fixed points. First, I write and revise the rules after reading errors. Second, code never resolves an ambiguity on its own. Third, every new record goes through a workbook I approve. Fourth, merges and splits stay mine, because models routinely confuse an event with its place, or an arrest with a person. Fifth, agents never write directly to the database.</p>
         <p>In short, I review decisions about the authority records and the rules that generate links, rather than every link itself. The honest limit is that the same model runs both extraction and context checking, so a random hand-checked sample is still needed to measure a real error rate.</p>
       </aside>
     </section>
@@ -767,14 +766,15 @@
         </figure>
       </div>
       <aside class="notes">
-        <p>Putting the workflow together forced four concrete decisions on IWAC's data model. Generic national bodies now carry their country in the title. Leaving a mention unlinked counts as a valid outcome when the source cannot settle it, as with Place Idi. Every automated link and description carries provenance naming the model that proposed it, as you can see on Mamadou Bamba's cleaned record on the right.</p>
+        <p>Putting the workflow together forced four concrete decisions on IWAC’s data model. Generic national bodies now carry their country in the title. Leaving a mention unlinked counts as a valid outcome when the source cannot settle it, as with Place Idi. Every automated link and description carries provenance naming the model that proposed it.</p>
+        <p>On the right is Mamadou Bamba from my opening slide, now separated from the politician, the colonel and the imam, with an agent-drafted description and its provenance icon.</p>
         <p>The fourth issue stays open: descriptions are written today about articles decades old, and a prompt rule only patches over the lack of dated statements. That is where I am curious to compare notes with your project.</p>
       </aside>
     </section>
 
     <section class="closing sn-b-end" data-footer="dark">
       <p class="kicker">Thank you</p>
-      <h2>The curator approves records, merges and splits. The links still await a hand check.</h2>
+      <h2>Curators govern records, rules and merges. Automated links still await a hand check.</h2>
       <div class="byline"><span class="name">Frédérick Madore</span><span class="role">Researcher and Data Curator</span><span class="affil">Africa Multiple Cluster of Excellence, University of Bayreuth</span></div>
       <img class="org-logo" src="../../shared/logo-bayreuth.svg" alt="University of Bayreuth">
       <div data-contact></div>
@@ -783,7 +783,7 @@
         <span class="qr-label"><b>Scan for these slides</b><span class="qr-url">slides.frederickmadore.com</span></span>
       </div>
       <aside class="notes">
-        <p>Thank you for listening, and I look forward to your questions.</p>
+        <p>Thank you for listening. I’d be glad to hear how you are handling similar modelling questions in the Alevi Archive, and I look forward to your questions.</p>
       </aside>
     </section>
     <!-- PART B END -->
