@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- DECK_META:START (generated from talks/talks.json) -->
   <title>Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data — Madore et al.</title>
-  <meta name="description" content="A pilot in which small language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
+  <meta name="description" content="A pilot in which language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
   <link rel="canonical" href="https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Slides — Frédérick Madore">
   <meta property="og:title" content="Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
-  <meta property="og:description" content="A pilot in which small language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
+  <meta property="og:description" content="A pilot in which language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.">
   <meta property="og:url" content="https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">
   <meta property="og:image" content="https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/social-card.png">
   <meta property="og:image:width" content="1280">
@@ -18,7 +18,7 @@
   <meta property="og:image:alt" content="Cover slide: Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "PresentationDigitalDocument", "name": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data", "description": "A pilot in which small language models write cited definitions for AMIRA's authority records from the platform's own sources.", "url": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/", "inLanguage": "en", "datePublished": "2027-01-21", "author": [{"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, {"@type": "Person", "name": "Jiayu Yang"}, {"@type": "Person", "name": "Oliver Baumann"}, {"@type": "Person", "name": "Neeraj Thandayan Viswajith"}, {"@type": "Person", "name": "Durgesh Nandini"}, {"@type": "Person", "name": "Mirco Schönfeld"}], "keywords": "AMIRA, metadata, language models, African studies", "image": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/social-card.png", "encoding": {"@type": "MediaObject", "contentUrl": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/slides.pdf", "encodingFormat": "application/pdf"}, "publisher": {"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, "releasedEvent": {"@type": "Event", "name": "HKADH 2027 · Education University of Hong Kong", "startDate": "2027-01-21"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "PresentationDigitalDocument", "name": "Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data", "description": "A pilot in which language models write cited definitions for AMIRA's authority records from the platform's own sources.", "url": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/", "inLanguage": "en", "datePublished": "2027-01-21", "author": [{"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, {"@type": "Person", "name": "Jiayu Yang"}, {"@type": "Person", "name": "Oliver Baumann"}, {"@type": "Person", "name": "Neeraj Thandayan Viswajith"}, {"@type": "Person", "name": "Durgesh Nandini"}, {"@type": "Person", "name": "Mirco Schönfeld"}], "keywords": "AMIRA, metadata, language models, African studies", "image": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/social-card.png", "encoding": {"@type": "MediaObject", "contentUrl": "https://slides.frederickmadore.com/talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/slides.pdf", "encodingFormat": "application/pdf"}, "publisher": {"@type": "Person", "name": "Frédérick Madore", "url": "https://www.frederickmadore.com/", "sameAs": "https://orcid.org/0000-0003-0959-2092"}, "releasedEvent": {"@type": "Event", "name": "HKADH 2027 · Education University of Hong Kong", "startDate": "2027-01-21"}}</script>
   <meta name="author" content="Frédérick Madore, Jiayu Yang, Oliver Baumann, Neeraj Thandayan Viswajith, Durgesh Nandini, Mirco Schönfeld">
   <meta name="citation_title" content="Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data">
   <meta name="citation_author" content="Frédérick Madore">
@@ -486,7 +486,7 @@
     </section>
 
     <section class="pipeline-slide" data-toc="The pipeline">
-      <div class="pl" role="img" aria-label="Pipeline: an AMIRA subject record with no definition is defined four ways (Library of Congress heading, Wikidata, a small model alone, the same model reading AMIRA through its MCP server). The route D result is a definition record whose quotes are checked by code against the text the model read. A blind panel of four larger models chooses between definitions; review by researchers is planned.">
+      <div class="pl" role="img" aria-label="Pipeline: an AMIRA subject record with no definition is defined four ways (Library of Congress heading, Wikidata, a model alone, the same model reading AMIRA through its MCP server). The route D result is a definition record whose quotes are checked by code against the text the model read. A blind panel of four larger models chooses between definitions; review by researchers is planned.">
         <div class="pl-fit" aria-hidden="true"><div class="pl-stage">
         <!-- column heads -->
         <div class="col-head abs" data-step="0" style="left:48px;  top:128px; width:232px;"><b>1</b>The gap</div>
@@ -536,7 +536,7 @@
         </div>
         <div class="route abs" data-step="2" style="left:328px; top:372px; width:402px; height:90px;">
         <div class="tag">C</div>
-        <div><div class="r-h">A small model, alone</div><div class="r-p">Writes from memory. Cites nothing.</div></div>
+        <div><div class="r-h">A model, alone</div><div class="r-p">Writes from memory. Cites nothing.</div></div>
         </div>
         <div class="route amira abs" data-step="3" style="left:328px; top:470px; width:402px; height:130px;">
         <div class="tag">D</div>
@@ -574,7 +574,7 @@
         <div class="r-h">Researchers (planned)</div><div class="r-p">Would you put this on the record?</div>
         </div>
         </div></div>
-        <img class="viz-fallback" hidden src="assets/pipeline.png" alt="Pipeline in four columns. The gap: the AMIRA subject Highlife (Music) is the heading of 55 records and has no definition. Four ways to fill it: A, the Library of Congress heading, with no scope note; B, Wikidata, 'musical genre originating in Ghana'; C, a small model alone; D, the same model reading AMIRA through its MCP server. Only route D leads to a cited definition: Claude Haiku 5.5, 95 words, 7 claims, each with a quote found in the text the model read, from four sources. Review: by code, then by a blind panel of four larger models; review by researchers is planned.">
+        <img class="viz-fallback" hidden src="assets/pipeline.png" alt="Pipeline in four columns. The gap: the AMIRA subject Highlife (Music) is the heading of 55 records and has no definition. Four ways to fill it: A, the Library of Congress heading, with no scope note; B, Wikidata, 'musical genre originating in Ghana'; C, a model alone; D, the same model reading AMIRA through its MCP server. Only route D leads to a cited definition: Claude Haiku 5.5, 95 words, 7 claims, each with a quote found in the text the model read, from four sources. Review: by code, then by a blind panel of four larger models; review by researchers is planned.">
       </div>
       <span class="fragment" data-pipeline-step aria-hidden="true"></span>
       <span class="fragment" data-pipeline-step aria-hidden="true"></span>
@@ -584,7 +584,7 @@
       <aside class="notes">
         <p>[on arrival: the gap] The pilot starts from the gap: the highlife record, with no definition. Its links to the Library of Congress and Wikidata rest on Jiayu Yang's work upstream, disambiguating our keywords and reconciling them with Wikidata.</p>
         <p>[→ four ways: A and B] Routes A and B are the baselines I have just shown.</p>
-        <p>[→ route C] Route C is a small language model on its own, with no tools. It writes from memory and cites nothing.</p>
+        <p>[→ route C] Route C is a language model on its own, with no tools. It writes from memory and cites nothing.</p>
         <p>[→ route D] Route D is the same model reading AMIRA through the MCP server: it searches, reads full texts and quotes them. ILAM's text is private, so you will only see short quotes from it.</p>
         <p>[→ the cited definition] The answer comes back as a record: a definition of at most 120 words, and claims, each with a short quote of about twenty-five words at most and its source. Code checks every quote against the cited record's own text.</p>
         <p>[→ review] Review has three layers. Code checks the quotes. A blind panel of four flagship models, larger than the six small ones that write, chooses between two definitions. Review by researchers is still to come.</p>
@@ -674,7 +674,7 @@
       </table>
       <p class="source">Route D, one run per model, 16 November 2026. Costs estimated from list prices. Tool calls and what each definition adds: annexe.</p>
       <aside class="notes">
-        <p>We gave the same prompt to four hosted small models. All four agree on the core: an urban popular music of West Africa, chiefly Ghana and Nigeria, mixing African and Western forms. They diverge on origins. Only Haiku reports that the origin is debated, citing Konkomba singing bands and several streams of highlife.</p>
+        <p>We gave the same prompt to four hosted models. All four agree on the core: an urban popular music of West Africa, chiefly Ghana and Nigeria, mixing African and Western forms. They diverge on origins. Only Haiku reports that the origin is debated, citing Konkomba singing bands and several streams of highlife.</p>
         <p>Code found a quote for every claim from three of the models. Mistral Small 4 made five claims, but three of its quotes ran past the twenty-five-word limit and one could not be found in the text it read, so only one of its five claims passed the automated check. Each run cost under three US cents. One run per model, so the table does not rank them.</p>
       </aside>
     </section>
@@ -736,7 +736,7 @@
         </div>
       </div>
       <aside class="notes">
-        <p>Next, a blind panel. Four flagship models, Claude Opus 5.5, GPT-6 Astra, Gemini 4 Carbon and Qwen4 Max, read each author's two definitions, one written alone and one from AMIRA, stripped of names, routes and quotes, and chose which belonged on the record, in both orders. Six small models wrote: the four you have seen, plus DeepSeek V4.1 Flash and Qwen3.8 27B. Each judge's maker also made one author, so we leave that judge out: reading AMIRA then wins twenty-three pairs of forty-five, the model alone thirteen. With all four judges it is twenty-one to nine. The lead holds with any one judge or any one concept left out.</p>
+        <p>Next, a blind panel. Four flagship models, Claude Opus 5.5, GPT-6 Astra, Gemini 4 Carbon and Qwen4 Max, read each author's two definitions, one written alone and one from AMIRA, stripped of names, routes and quotes, and chose which belonged on the record, in both orders. Six models wrote: the four you have seen, plus DeepSeek V4.1 Flash and Qwen3.8 27B. Each judge's maker also made one author, so we leave that judge out: reading AMIRA then wins twenty-three pairs of forty-five, the model alone thirteen. With all four judges it is twenty-one to nine. The lead holds with any one judge or any one concept left out.</p>
         <p>Most of the gain over our earlier figure comes from the two new authors: of their fourteen pairs, reading AMIRA won eleven. For Claude Haiku and Gemini Flash-Lite, the panel prefers the model alone.</p>
         <p>The split runs along what the models are likely to know. On the five concepts with little on Wikipedia, reading AMIRA won sixteen pairs, the model alone two. On highlife, timbila and the talking drum, the model alone won seven, reading AMIRA five. We measured Wikipedia after the first verdicts, so this describes these eight concepts; it tests nothing.</p>
         <p>The judges' bias is part of the result. One faulted Haiku's highlife definition for its Konkomba singing bands, but Konkomba is the spelling in Edna Smith's 1962 article, which the model quoted. A judge model cannot stand in for a reader who knows the field.</p>
