@@ -345,7 +345,7 @@
         </dl>
       </div>
       <aside class="notes">
-        <p>IWAC grew out of more than a decade of fieldwork rather than a formal digitisation plan. Since 2011, I have photographed and saved press clippings, defunct Islamic periodicals and web articles across West Africa. It started as a private Zotero database that quickly turned into digital hoarding: far more material than one researcher could analyse alone.</p>
+        <p>IWAC grew out of more than a decade of fieldwork rather than a formal digitisation plan. I like to describe myself as a digital hoarder. Since 2011, I have photographed and saved press clippings, defunct Islamic periodicals and web articles across West Africa. It started as a private Zotero database. It eventually became an Omeka S website. Big fan.</p>
         <p>Long story short, in 2023, that personal collection expanded into a six-country open-access collection. Most of the text comes from French-language newspapers dating back to 1962, digitised and run through OCR. There is also a lot of video recordings in Hausa.</p>
         <p>I’m not an archivist, and I work on the collection mostly alone: the collecting, the cataloguing, the server maintenance, the code and the AI pipelines. That is why I built the workflow in this talk. I just can't deal with the size of the collection alone.</p>
       </aside>
@@ -537,7 +537,7 @@
         <p class="sn-a-loop">Accepted name variants return to step 2 as matching keys.</p>
       </figure>
       <aside class="notes">
-        <p>[on arrival: step 1] I usually run this pipeline country by country. Step one: a small, fast and inexpensive model, Claude Haiku 5.5, reads each article once and extracts persons, organisations, places and a few subjects. One model call per article: it simply reads the text and returns a list, without querying the database or browsing the web.</p>
+        <p>[on arrival: step 1] I usually run this pipeline country by country. Step one: a small, fast and inexpensive model, Claude Haiku 5.5, reads each article once and extracts persons, organisations, places and a few subjects following a prompt. One model call per article: it simply reads the text and returns a list, without querying the database or browsing the web.</p>
         <p>[→ step 2] Step two reconciles those extracted names against IWAC’s existing authority records, using plain code and no AI. Exact matches go through first, then minor variations like reversed word order. Any name that could point to several records, or only matches loosely, stays unlinked.</p>
         <p>[→ step 3] Step three checks links in context. The same lightweight model rereads each article alongside its candidate records, and keeps, chooses or drops each link, strictly among the records it was offered.</p>
         <p>[→ step 4] Step four writes the links back to the database through a script. It previews the changes first, backs up each item, and stamps every new link with the model that proposed it.</p>
@@ -602,7 +602,8 @@
       </div>
       <aside class="notes">
         <p>To make the scale concrete, here is what one full country run looks like, for Burkina Faso. Extracting entities from more than eight thousand articles took an hour and thirty-eight minutes and cost about six and a half dollars. At that speed and cost, automation is hard to resist when you work alone.</p>
-        <p>Those eighty-eight thousand kept matches collapse to roughly fifty thousand new links written to the database once duplicates per article and existing links are skipped, with persons and organisations stored alongside topics in Omeka’s subject field. At that scale, no single person can read eight thousand articles to verify them. Until I run a hand-checked sample, these figures count the model’s decisions, not verified accuracy. That is why my review focuses on the authority file itself, which brings me to what the curator actually receives.</p>
+        <p>The model kept eighty-eight thousand matches, which came down to roughly fifty thousand new links written to the database once we removed duplicates within each article and skipped links that were already there. Most of them appear under "subject" on the slide because Omeka stores persons, organisations and topics in the same field.</p>
+        <p>At that scale, I cannot reread eight thousand articles to check every link. Until I run a hand-checked sample, these numbers only show what the model decided, not how accurate it was. That is why my review focuses on the authority file itself, which brings me to what the curator actually receives.</p>
       </aside>
     </section>
 
@@ -631,7 +632,7 @@
       <aside class="notes">
         <p>Here is what step five hands me, this time from the smaller Benin run: not a list of links, but an Excel workbook in six tabs, with 315 rows to review.</p>
         <p>I pulled four examples that show what the agents can and cannot settle. The Ministry of Health gets a new record with Benin in the title so it does not collide with Burkina Faso. For Ibrahim Ousmane, the reviewer flags medium confidence and asks me to confirm whether the deputy in the articles is the same man as the imam already in IWAC.</p>
-        <p>The last two get no proposal at all. Place Idi, in ninety-six articles, is the Eid prayer ground in several towns, so it has to be split by city. And Ahmadiyya, in thirty-six articles, already exists as both a subject and an organisation, so the choice of type stays with me. Nothing enters the database until I approve it.</p>
+        <p>The last two get no proposal at all. Place Idi, in ninety-six articles, is the Eid prayer ground in several towns, so it has to be split by city. And Ahmadiyya, in thirty-six articles, already exists as both a subject and an organisation, so it leaves it to me to decide which one to use. Nothing enters the database until I approve it.</p>
       </aside>
     </section>
     <!-- PART A END -->
@@ -713,7 +714,7 @@
 
     <section class="section navy" data-toc="Human oversight">
       <h2>What stays human</h2>
-      <p class="sec-sub">One curator, some 50,000 links from one country run</p>
+      <p class="sec-sub">Where human judgement enters the pipeline</p>
       <aside class="notes">
         <p>All of this brings us back to the question I started with: when one person faces fifty thousand links from a single country, what actually stays human?</p>
       </aside>
@@ -729,7 +730,7 @@
         <li><span class="idx-title">Agents never write</span><span class="idx-desc">Scripts do: previewed first, backed up before every write</span></li>
       </ol>
       <aside class="notes">
-        <p>Human in the loop does not mean checking fifty thousand links one by one. Instead, I sit at five fixed points. First, I write and revise the rules after reading errors. Second, code never resolves an ambiguity on its own. Third, every new record goes through a workbook I approve. Fourth, merges and splits stay mine, because models routinely confuse an event with its place, or an arrest with a person. Fifth, agents never write directly to the database.</p>
+        <p>Human in the loop does not mean checking fifty thousand links one by one. Instead, I sit at five fixed points. First, I write and revise the prompts and matching rules after reading what went wrong. Second, code never resolves an ambiguity on its own. Third, every new record goes through a workbook I approve. Fourth, merges and splits stay mine, because models routinely confuse an event with its place, or an arrest with a person. Fifth, agents never write directly to the database.</p>
         <p>In short, I review decisions about the authority records and the rules that generate links, rather than every link itself. The honest limit is that the same model runs both extraction and context checking, so a random hand-checked sample is still needed to measure a real error rate.</p>
       </aside>
     </section>
@@ -766,15 +767,15 @@
         </figure>
       </div>
       <aside class="notes">
-        <p>Putting the workflow together forced four concrete decisions on IWAC’s data model. Generic national bodies now carry their country in the title. Leaving a mention unlinked counts as a valid outcome when the source cannot settle it, as with Place Idi. Every automated link and description carries provenance naming the model that proposed it.</p>
+        <p>Putting the workflow together forced four concrete decisions on IWAC’s data model. Generic national bodies now carry their country in the title. Leaving a mention unlinked counts as a valid outcome when the source cannot settle it. Every automated link and description carries provenance naming the model that proposed it.</p>
         <p>On the right is Mamadou Bamba from my opening slide, now separated from the politician, the colonel and the imam, with an agent-drafted description and its provenance icon.</p>
-        <p>The fourth issue stays open: descriptions are written today about articles decades old, and a prompt rule only patches over the lack of dated statements. That is where I am curious to compare notes with your project.</p>
+        <p>The fourth issue is still open. Authority descriptions are written from today’s perspective, whereas the articles can be decades old. A prompt rule helps the model handle that gap, but it is only a workaround for not recording dates on roles and positions in the database.</p>
       </aside>
     </section>
 
     <section class="closing sn-b-end" data-footer="dark">
       <p class="kicker">Thank you</p>
-      <h2>Curators govern records, rules and merges. Automated links still await a hand check.</h2>
+      <h2>Automation scales the reading. The curator still governs the authority file, the rules and the provenance.</h2>
       <div class="byline"><span class="name">Frédérick Madore</span><span class="role">Researcher and Data Curator</span><span class="affil">Africa Multiple Cluster of Excellence, University of Bayreuth</span></div>
       <img class="org-logo" src="../../shared/logo-bayreuth.svg" alt="University of Bayreuth">
       <div data-contact></div>
@@ -783,6 +784,7 @@
         <span class="qr-label"><b>Scan for these slides</b><span class="qr-url">slides.frederickmadore.com</span></span>
       </div>
       <aside class="notes">
+        <p>To come back to the question I started with: when you curate a collection of this size alone, you cannot avoid automation, and you cannot hand the database over to it either. What made this workflow workable in IWAC was shifting my role from linking articles one by one to governing the authority file, the rules, and the provenance of what models write. In the end, the hardest issues turned out to be data-modelling questions as much as AI ones, especially how to represent ambiguity and time.</p>
         <p>Thank you for listening. I’d be glad to hear how you are handling similar modelling questions in the Alevi Archive, and I look forward to your questions.</p>
       </aside>
     </section>
