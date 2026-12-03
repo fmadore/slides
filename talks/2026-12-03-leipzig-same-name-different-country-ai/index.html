@@ -280,7 +280,7 @@
         <span class="qr-label"><b>Scan for these slides</b><span class="qr-url">slides.frederickmadore.com</span></span>
       </div>
       <aside class="notes">
-        <p>Thank you. I’m Frédérick Madore. I’m a historian, and I work as a researcher and data curator at the Africa Multiple Cluster of Excellence in Bayreuth. I also curate the Islam West Africa Collection, or IWAC, hosted at the Leibniz-Zentrum Moderner Orient in Berlin, mostly on my own.</p>
+        <p>I’m Frédérick Madore. I’m a historian, and I work as a researcher and data curator at the Africa Multiple Cluster of Excellence in Bayreuth. I also curate the Islam West Africa Collection, or IWAC, hosted at the Leibniz-Zentrum Moderner Orient in Berlin, mostly on my own.</p>
         <p>Working alone on a corpus of this size raises the question behind this talk: how to balance automation with close curatorial judgement. I’ll look at that question through one concrete problem, the same name in different countries, and what it forced me to decide about the data model.</p>
       </aside>
     </section>
@@ -346,8 +346,8 @@
       </div>
       <aside class="notes">
         <p>IWAC grew out of more than a decade of fieldwork rather than a formal digitisation plan. Since 2011, I have photographed and saved press clippings, defunct Islamic periodicals and web articles across West Africa. It started as a private Zotero database that quickly turned into digital hoarding: far more material than one researcher could analyse alone.</p>
-        <p>In 2023, at ZMO in Berlin, that personal collection expanded into a six-country open-access collection, adding Niger and Nigeria through a collaboration with Abdoulaye Sounaye. Most of the text comes from French-language newspapers dating back to 1962, digitised and run through OCR.</p>
-        <p>I’m not an archivist, and I work on the collection mostly alone: the collecting, the cataloguing, the code and the AI pipelines. That is why I built the workflow in this talk: no single person can read what the collection now holds.</p>
+        <p>Long story short, in 2023, that personal collection expanded into a six-country open-access collection. Most of the text comes from French-language newspapers dating back to 1962, digitised and run through OCR. There is also a lot of video recordings in Hausa.</p>
+        <p>I’m not an archivist, and I work on the collection mostly alone: the collecting, the cataloguing, the server maintenance, the code and the AI pipelines. That is why I built the workflow in this talk. I just can't deal with the size of the collection alone.</p>
       </aside>
     </section>
 
@@ -363,8 +363,8 @@
       </div>
       <p class="lead sn-a-same">Press articles, Islamic publications and scholarly references all link to the <strong>same</strong> set of records.</p>
       <aside class="notes">
-        <p>To give you a sense of scale: we are talking about more than twenty-one thousand items and thirty-five million words across six countries, all managed without a team of cataloguers. Every design choice has to be something one person can maintain and check.</p>
-        <p>All of this material points to a single authority file of more than six thousand five hundred records. Because the same person index covers both historical actors in the press and the authors or editors of scholarly references, a researcher can end up sharing a name with an imam, a minister or an army officer. And behind those records, there are still around three thousand stubs, bare records with just a name and no description yet, that I haven’t sorted.</p>
+        <p>To give you a sense of scale: we are talking about more than twenty-one thousand items and thirty-five million words across six countries, all managed without a team.</p>
+        <p>All of this material points to an index of authority files of more than six thousand five hundred records. Because the same person index covers both historical actors in the press and the authors or editors of scholarly references, a researcher can end up sharing a name with an imam, a minister or an army officer as we have seen. And in addition to those records, there are still around three thousand stubs, bare records with just a name and no description yet, that I haven’t sorted.</p>
       </aside>
     </section>
 
@@ -417,7 +417,7 @@
         </tbody>
       </table>
       <aside class="notes">
-        <p>Faced with that volume alone, the obvious first step is a traditional named entity recognition tool like spaCy, paired with name matching. I tried spaCy first, and it performed poorly on non-Western names, honorifics and local organisations. But even when a name is extracted cleanly, matching by string alone creates a second problem: it turns every row in this table into one entity.</p>
+        <p>Faced with that volume alone, the obvious first step to improve the metadata of the collection was using traditional named entity recognition tools like spaCy, paired with name matching. I tried spaCy first, and it performed poorly on African entities, be it their name, honorifics, locations or local organisations. But even when a name is extracted cleanly, matching by string alone creates a second problem: it turns every row in this table into one entity.</p>
         <p>Take Kassoum Coulibaly: Burkina Faso's minister of defence in 2023 and 2024, and an Ivorian namesake cited in the early 1980s. Or Boukary Savadogo, both Burkina Faso's ambassador in Riyadh and an author in the scholarly references.</p>
         <p>You cannot rely on the newspaper's country to tell them apart, because papers regularly cover neighbouring countries. Institutions repeat in the same way: several countries have a national committee for the pilgrimage to Mecca under the same acronym, CNOPM.</p>
       </aside>
@@ -448,7 +448,7 @@
         </div>
       </div>
       <aside class="notes">
-        <p>The problem also runs in the other direction. Idriss Koudouss Koné, a prominent Ivorian imam, appears in the press from 1992 to 2020, and his record carries nineteen alternative names. Newspapers reverse his names, add El Hadj or Imam, spell Koudouss with one s, and call him Idriss, Idrissa or Drissa. Every one of these forms becomes a matching key in the pipeline.</p>
+        <p>The problem also runs in the other direction. Take Idriss Koudouss Koné, a prominent Ivorian imam. Across the collection, he is listed under 19 different spellings. Newspapers reverse his names, add El Hadj or Imam, spell Koudouss with one s, and call him Idriss, Idrissa or Drissa. So, the question is how to merge and curate these existing entities with multiple spellings.</p>
       </aside>
     </section>
 
@@ -481,7 +481,7 @@
         Only the link and the record, not the mention itself. A wrong link looks identical to a right one.
       </div>
       <aside class="notes">
-        <p>Before turning to the workflow, one point about IWAC's data model. An article links straight to an authority record; the original mention, like "Imam Koudouss", is not stored as a separate object.</p>
+        <p>Before turning to the workflow, one point about IWAC's data model. In IWAC, the entities and subjects attached to an article are not plain-text strings or free keywords. Each metadata value points directly to a record in the authority file, such as item 1057 for Idriss Koudouss Koné. The original mention in the text, like "Imam Koudouss", is not stored as a separate object.</p>
         <p>That simplicity keeps the database manageable for one curator, but it raises the stakes for automation. A wrong link looks identical to a right one, so unless we record which model or script created it, we cannot trace or fix mistakes later.</p>
       </aside>
     </section>
