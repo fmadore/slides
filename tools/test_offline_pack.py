@@ -35,8 +35,10 @@ class OfflineBundle(unittest.TestCase):
             '<script src="../../shared/deck.js"></script><script src="../../shared/reveal/plugin/notes.js"></script></html>')
 
     def test_archive_contains_runtime_fallbacks_and_no_notes(self):
+        (self.deck / 'speaker-notes.md').write_text('private rehearsal')
         offline.pack(self.root, self.output)
         with zipfile.ZipFile(self.output) as archive:
+            self.assertFalse(any(name.endswith('/speaker-notes.md') for name in archive.namelist()))
             names = archive.namelist()
             self.assertIn('shared/deck.js', names)
             self.assertIn(f'talks/{talk()["slug"]}/assets/src/snapshot.png', names)

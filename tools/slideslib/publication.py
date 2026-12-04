@@ -17,7 +17,9 @@ GENERATED_POSTER_ASSETS = {'poster.pdf', 'social-card.png'}
 
 def is_excluded(relative):
     value = Path(relative).as_posix()
-    return (Path(relative).name == '.gitkeep'
+    parts = Path(relative).parts
+    rehearsal = len(parts) == 3 and parts[0] == 'talks' and parts[2] == 'speaker-notes.md'
+    return (rehearsal or Path(relative).name == '.gitkeep'
             or any(value == prefix or value.startswith(prefix + '/')
                    for prefix in EXCLUDED_PATHS))
 

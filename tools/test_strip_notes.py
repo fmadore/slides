@@ -160,6 +160,7 @@ class BuildTree(unittest.TestCase):
             "shared/vendor-manifest.json": "{}",
             "shared/notes.js": "application-owned code",
             "talks/2026-01-01-demo/index.html": deck,
+            "talks/2026-01-01-demo/speaker-notes.md": "private rehearsal",
             "talks/_template/index.html": "<html>template</html>",
             "tools/strip-notes.py": "tool",
         }
@@ -178,7 +179,7 @@ class BuildTree(unittest.TestCase):
                          "talks/2026-01-01-demo/index.html"):
                 self.assertTrue(os.path.exists(os.path.join(dest, keep)), keep)
             # excluded
-            for gone in ("README.md", ".gitignore", ".gitattributes", "PRODUCT.md",
+            for gone in ("talks/2026-01-01-demo/speaker-notes.md", "README.md", ".gitignore", ".gitattributes", "PRODUCT.md",
                          "DESIGN.md", ".impeccable",
                          "serve-deck.py", "tools", ".github", "talks/_template",
                          "shared/reveal/plugin/notes.js", "shared/src", "shared/vendor-manifest.json"):
