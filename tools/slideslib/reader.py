@@ -133,6 +133,18 @@ def runs_together(before, after, previous_text, text):
     return True
 
 
+def render_siblings(node, render_child, verbatim):
+    parts, before, previous_text = [], None, ""
+    for child in node.children:
+        text = edge_text(child)
+        if not verbatim and runs_together(before, child, previous_text, text):
+            parts.append(" ")
+        parts.append(render_child(child))
+        if text:
+            before, previous_text = child, text
+    return "".join(parts)
+
+
 def public_walk(node, skip=excluded):
     if skip(node):
         return
@@ -211,15 +223,7 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
             ids[heading.attrs["id"]] = anchor + "-title"
 
     def render_children(node, main_heading, heading_id, inside_link=False, verbatim=False):
-        parts, before, previous_text = [], None, ""
-        for child in node.children:
-            text = edge_text(child)
-            if not verbatim and runs_together(before, child, previous_text, text):
-                parts.append(" ")
-            parts.append(render(child, main_heading, heading_id, inside_link, verbatim))
-            if text:
-                before, previous_text = child, text
-        return "".join(parts)
+        return render_siblings(node, lambda child: render(child, main_heading, heading_id, inside_link, verbatim), verbatim)
 
     def render(node, main_heading=None, heading_id=None, inside_link=False, verbatim=False):
         if isinstance(node, str):
@@ -356,15 +360,11 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
     foot = next((el for el in visible(sheet) if el.tag == "footer" and "poster-foot" in el.classes), None)
 
     def render_children(node, inside_link=False, verbatim=False):
-        parts = []
-        for child in node.children:
-            if isinstance(child, str):
-                parts.append(escape(child))
-            else:
-                parts.append(render_node(child, inside_link, verbatim))
-        return "".join(parts)
+        return render_siblings(node, lambda child: render_node(child, inside_link, verbatim), verbatim)
 
     def render_node(node, inside_link=False, verbatim=False):
+        if isinstance(node, str):
+            return escape(node)
         if skip_node(node):
             return ""
         if node.tag == "svg":

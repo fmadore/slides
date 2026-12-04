@@ -141,6 +141,14 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
         self.assertIn("A1 landscape", reader)
         self.assertIn('href="../../downloads/sheet.pdf"', reader)
 
+    def test_adjacent_inline_labels_remain_separate(self):
+        poster = parse_poster_manifest({"site": "https://example.org", "posters": [poster_row()]}).posters[0]
+        source = self.SAMPLE_HTML.replace("1 Question", "<span>1</span>Question").replace(
+            "Can models write cited definitions?", "<b>4 judges</b><span>Flagship models</span>")
+        reader, _ = render_poster_reader(source, poster, "https://example.org")
+        self.assertIn("<span>1</span> Question", reader)
+        self.assertIn("<b>4 judges</b> <span>Flagship models</span>", reader)
+
     def test_reader_drops_sections_with_private_ancestors(self):
         poster = parse_poster_manifest({"site": "https://example.org", "posters": [poster_row()]}).posters[0]
         private = '<section class="poster-section"><h2>Rehearsal cue</h2></section>'
