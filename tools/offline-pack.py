@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 from html.parser import HTMLParser
 
-from slideslib.manifest import load_manifest
+from slideslib.manifest import load_manifest, load_poster_manifest
 from slideslib.publication import generated_export, reference_errors
 from slideslib.html_refs import is_local, local_path
 
@@ -83,7 +83,7 @@ def pack(source, output, wanted=None):
     source, output = Path(source).resolve(), Path(output).resolve()
     if output.suffix.lower() != '.zip':
         raise ValueError('output must end in .zip')
-    if any(output.is_relative_to(source / name) for name in ('talks', 'shared', 'tools', '.git')):
+    if any(output.is_relative_to(source / name) for name in ('talks', 'posters', 'shared', 'tools', '.git')):
         raise ValueError('output overlaps source inputs')
     manifest = load_manifest(source / 'talks' / 'talks.json')
     selected = [talk for talk in manifest.talks if wanted is None or talk.slug in wanted]
@@ -102,6 +102,13 @@ def pack(source, output, wanted=None):
         for deck in (site / 'talks').iterdir():
             if deck.is_dir() and deck.name not in selected_slugs:
                 shutil.rmtree(deck)
+        if wanted is not None and (site / 'posters').is_dir():
+            manifest_path = source / 'posters' / 'posters.json'
+            companions = {p.slug for p in load_poster_manifest(manifest_path).posters
+                          if p.optional.get('slidesSlug') in selected_slugs}
+            for poster in (site / 'posters').iterdir():
+                if poster.is_dir() and poster.name not in companions:
+                    shutil.rmtree(poster)
         for name in (publisher.BUILD_MARKER, 'CNAME', 'sitemap.xml', 'robots.txt', '404.html'):
             (site / name).unlink(missing_ok=True)
         links = []

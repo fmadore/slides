@@ -57,6 +57,27 @@ class OfflineBundle(unittest.TestCase):
         offline.pack(self.root, self.output)
         self.assertEqual(self.output.read_bytes(), first)
 
+    def test_selected_talk_excludes_unrelated_companion_poster(self):
+        from test_posters import poster_row
+        other = dict(talk(), slug="2026-01-02-other")
+        (self.root / 'talks/talks.json').write_text(json.dumps({
+            'site': 'https://slides.example.test', 'talks': [talk(), other]}))
+        other_dir = self.root / 'talks' / other['slug']
+        other_dir.mkdir()
+        (other_dir / 'index.html').write_text('<html>Other talk</html>')
+        row = poster_row(slidesSlug=other['slug'])
+        poster = self.root / 'posters' / row['slug']
+        poster.mkdir(parents=True)
+        (poster / 'index.html').write_text(f'<a href="../../talks/{other["slug"]}/">Slides</a>')
+        (poster.parent / 'posters.json').write_text(json.dumps({
+            'site': 'https://slides.example.test', 'posters': [row]}))
+        offline.pack(self.root, self.output, {talk()['slug']})
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertFalse(any(name.startswith('posters/') for name in archive.namelist()))
+        offline.pack(self.root, self.output, {other['slug']})
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertIn(f'posters/{row["slug"]}/index.html', archive.namelist())
+
     def test_unbundled_pdf_links_use_public_url(self):
         (self.deck / 'read.html').write_text('<html><a href="slides.pdf">PDF</a></html>')
         offline.pack(self.root, self.output)
