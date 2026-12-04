@@ -130,6 +130,14 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
         self.assertIn('citation_pdf_url" content="https://slides.example.test/posters/2027-01-21-hong-kong-demo/poster.pdf"', synced)
         self.assertIn('slidesUrl: "../../talks/2027-01-21-hong-kong-demo/"', synced)
 
+    def test_reader_drops_sections_with_private_ancestors(self):
+        poster = parse_poster_manifest({"site": "https://example.org", "posters": [poster_row()]}).posters[0]
+        private = '<section class="poster-section"><h2>Rehearsal cue</h2></section>'
+        source = self.SAMPLE_HTML.replace('<footer', f'<aside class="notes">{private}</aside><div data-private>{private}</div><footer')
+        reader, count = render_poster_reader(source, poster, "https://example.org")
+        self.assertEqual(count, 1)
+        self.assertNotIn("Rehearsal cue", reader)
+
     def test_render_poster_reader_extracts_sections_and_takeaway(self):
         poster = parse_poster_manifest({
             "site": "https://slides.example.test",

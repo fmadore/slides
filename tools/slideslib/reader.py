@@ -133,13 +133,13 @@ def runs_together(before, after, previous_text, text):
     return True
 
 
-def public_walk(node):
-    if excluded(node):
+def public_walk(node, skip=excluded):
+    if skip(node):
         return
     yield node
     for child in node.children:
         if isinstance(child, Element):
-            yield from public_walk(child)
+            yield from public_walk(child, skip)
 
 
 def load_text_asset(url, source_dir, root_dir):
@@ -341,21 +341,19 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
         "table": "Tableau" if french else "Table",
         "slides": "Diapositives" if french else "Slides",
     }
-    tree = Tree(source)
-    sheet = next((el for el in walk(tree.root) if "poster-sheet" in el.classes), None)
+    def skip_node(node):
+        return excluded(node) or bool(node.classes & {"poster-qr", "poster-qr-plate", "poster-foot-qrs", "poster-logos"})
+
+    def visible(node):
+        return public_walk(node, skip_node)
+
+    counts = {"aside": 0, "attr": 0, "note": 0, "plugin": 0}
+    tree = Tree(strip_html_notes(source, counts))
+    sheet = next((el for el in visible(tree.root) if "poster-sheet" in el.classes), None)
     if sheet is None:
         raise ValueError("poster has no .poster-sheet element")
-
-    sections = [el for el in walk(sheet) if el.tag == "section" and "poster-section" in el.classes]
-    foot = next((el for el in walk(sheet) if el.tag == "footer" and "poster-foot" in el.classes), None)
-
-    poster_chrome = CHROME_CLASSES | {"poster-qr", "poster-qr-plate", "poster-foot-qrs", "poster-logos"}
-
-    def skip_node(node):
-        return (node.tag in DROP or "notes" in node.classes or "data-private" in node.attrs
-                or node.attrs.get("aria-hidden") == "true"
-                or bool(node.classes & poster_chrome)
-                or ("hidden" in node.attrs and not node.classes & FALLBACK_CLASSES))
+    sections = [el for el in visible(sheet) if el.tag == "section" and "poster-section" in el.classes]
+    foot = next((el for el in visible(sheet) if el.tag == "footer" and "poster-foot" in el.classes), None)
 
     def render_children(node, inside_link=False, verbatim=False):
         parts = []
@@ -394,7 +392,7 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
 
     articles, contents = [], []
     for index, sec in enumerate(sections, 1):
-        heading = next((el for el in walk(sec) if el.tag in {"h2", "h3"}), None)
+        heading = next((el for el in visible(sec) if el.tag in {"h2", "h3"}), None)
         title = " ".join(public_text(heading).split()) if heading else f'{labels["section"]} {index}'
         anchor = f"section-{index}"
         heading_id = f"{anchor}-title"
@@ -410,8 +408,8 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
         contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
 
     if foot is not None:
-        thesis = next((el for el in walk(foot) if "poster-foot-thesis" in el.classes), None)
-        links = next((el for el in walk(foot) if "poster-foot-links" in el.classes), None)
+        thesis = next((el for el in visible(foot) if "poster-foot-thesis" in el.classes), None)
+        links = next((el for el in visible(foot) if "poster-foot-links" in el.classes), None)
         foot_parts = []
         if thesis is not None:
             foot_parts.append(f'<p class="lead"><strong>{escape(" ".join(public_text(thesis).split()))}</strong></p>')
