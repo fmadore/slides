@@ -23,6 +23,13 @@ def _json_script(value) -> str:
     return json.dumps(value, ensure_ascii=False).replace("</", "<\\/")
 
 
+def poster_pdf_href(poster: Poster) -> str:
+    override = poster.optional.get("pdf")
+    if not override:
+        return "poster.pdf"
+    return override if urlparse(override).scheme else "../../" + override.lstrip("/")
+
+
 def poster_pdf_url(poster: Poster, site: str) -> str:
     override = poster.optional.get("pdf")
     if override:
@@ -103,6 +110,7 @@ def render_poster_config(poster: Poster) -> str:
         ("title", poster.display_title),
         ("shortTitle", poster.short_title),
         ("venue", poster.venue),
+        ("pdfUrl", poster_pdf_href(poster)),
     ]
     slides_slug = poster.optional.get("slidesSlug")
     if slides_slug:
@@ -122,6 +130,14 @@ def sync_poster_html(source: str, poster: Poster, site: str) -> str:
         count=1,
         flags=re.IGNORECASE,
     )
+    def sheet_attributes(match):
+        tag = match.group()
+        for name, value in (("data-size", poster.size), ("data-orientation", poster.orientation)):
+            tag = re.sub(rf"""\s+{name}\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)""", "", tag, flags=re.I)
+            tag = tag[:-1] + f' {name}="{value}">'
+        return tag
+
+    source = re.sub(r"<body\b[^>]*>", sheet_attributes, source, count=1, flags=re.I)
     if POSTER_HEAD_START not in source or POSTER_HEAD_END not in source:
         raise ValueError("generated POSTER_META markers missing")
     source = re.sub(

@@ -100,7 +100,7 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
 {POSTER_CONFIG_START}
     title: "Old",
 {POSTER_CONFIG_END}
-    pdfUrl: "poster.pdf"
+    readUrl: "read.html"
   }};
 </script>
 <main class="poster-sheet">
@@ -129,6 +129,17 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
         self.assertIn('"@type": "Poster"', synced)
         self.assertIn('citation_pdf_url" content="https://slides.example.test/posters/2027-01-21-hong-kong-demo/poster.pdf"', synced)
         self.assertIn('slidesUrl: "../../talks/2027-01-21-hong-kong-demo/"', synced)
+
+    def test_format_and_pdf_override_reach_both_editions(self):
+        poster = parse_poster_manifest({"site": "https://example.org", "posters": [
+            poster_row(size="a1", orientation="landscape", pdf="downloads/sheet.pdf")
+        ]}).posters[0]
+        page = sync_poster_html(self.SAMPLE_HTML, poster, "https://example.org")
+        self.assertIn('data-size="a1" data-orientation="landscape"', page)
+        self.assertIn('pdfUrl: "../../downloads/sheet.pdf"', page)
+        reader, _ = render_poster_reader(page, poster, "https://example.org")
+        self.assertIn("A1 landscape", reader)
+        self.assertIn('href="../../downloads/sheet.pdf"', reader)
 
     def test_reader_drops_sections_with_private_ancestors(self):
         poster = parse_poster_manifest({"site": "https://example.org", "posters": [poster_row()]}).posters[0]

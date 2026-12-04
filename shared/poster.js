@@ -90,7 +90,7 @@
       "</div>" +
       slidesAction +
       '<a class="poster-tb-link" href="' + escapeHTML(readHref) + '">' + (isFr ? "Lire" : "Read") + "</a>" +
-      '<a class="poster-tb-link primary" href="' + escapeHTML(pdfHref) + '">' + (isFr ? "PDF A0" : "PDF") + "</a>" +
+      '<a class="poster-tb-link primary" href="' + escapeHTML(pdfHref) + '">PDF</a>' +
       '<button type="button" class="poster-tb-btn" data-poster-print>' + (isFr ? "Imprimer" : "Print") + "</button>" +
     "</div>";
 
