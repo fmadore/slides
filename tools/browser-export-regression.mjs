@@ -101,6 +101,15 @@ try {
       assert.equal(capture.captureMode, endpoint === 'denied' ? 'top-level' : 'embedded');
     }
   }));
+  await check('direct recovery preserves a scaled iframe desktop viewport', () => withPage(async page => {
+    await page.setContent(`<div class="reveal"><div class="slides"><section>
+      <iframe src="/frame/denied" style="border:0;width:900px;height:500px;transform:scale(.5)"></iframe>
+      </section></div></div>`);
+    const [frame] = await captureLiveFrames(page, { timeoutMs: 2000, settleMs: 5 });
+    assert.equal(frame.captureMode, 'top-level');
+    const capture = PNG.sync.read(Buffer.from(frame.dataUrl.split(',')[1], 'base64'));
+    assert.deepEqual([capture.width, capture.height], [900, 500]);
+  }));
   await check('offline and visually blank documents do not become successful snapshots', () => withPage(async page => {
     for (const endpoint of ['offline', 'blank']) {
       const capture = await frame(page, endpoint);
@@ -130,6 +139,23 @@ try {
     assert.deepEqual(installed, { screenshots: 0, authoredFallbacks: 1, placeholders: 0 });
     assert.equal(await page.locator('[data-pdf-frame-state="authored-fallback"]').getAttribute('alt'), 'Saved research map');
     assert.equal(await page.locator('.amrc-fallback').evaluate(element => element.hidden), true);
+  }));
+  await check('a print-designated saved view fits the entire frame without a live capture', () => withPage(async page => {
+    const png = new PNG({ width: 40, height: 20 });
+    png.data.fill(255);
+    const source = `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`;
+    await page.setContent(`<div class="reveal"><div class="slides"><section>
+      <div class="site-frame-view" style="position:relative;width:220px;height:300px">
+        <iframe data-print-saved-view data-src="/frame/stall" style="width:200%;transform:scale(.5)"></iframe>
+        <img class="frame-fallback" src="${source}" hidden>
+      </div></section></div></div>`);
+    const records = await captureLiveFrames(page);
+    assert.equal(records[0].captureMode, 'saved-view');
+    assert.deepEqual(await installPrintFrameSnapshots(page, records), { screenshots: 0, authoredFallbacks: 1, placeholders: 0 });
+    const dimensions = await page.locator('.pdf-frame-capture').evaluate(img => [
+      img.offsetWidth, img.offsetHeight, getComputedStyle(img).objectFit,
+    ]);
+    assert.deepEqual(dimensions, [220, 300, 'contain']);
   }));
   await check('broken images in clipped regions fail print validation while deliberate crops pass', () => withPage(async page => {
     await page.setContent(`<style>.pdf-page{width:1280px;height:720px;position:relative}.pdf-imprint{position:absolute;bottom:0}section>div{overflow:hidden;width:600px;height:300px}</style><div class="pdf-page"><section><div><img src="data:image/png,invalid" alt="broken image"></div></section><div class="pdf-imprint">1</div></div>`);

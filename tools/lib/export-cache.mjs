@@ -46,7 +46,7 @@ export function reusableEvidence(evidence, now = Date.now()) {
   if (!evidence || evidence.version !== 1) return false;
   const age = now - Date.parse(evidence.createdAt);
   if (!Number.isFinite(age) || age < 0) return false;
-  if (evidence.frames?.some(frame => !frame.captured || frame.status >= 400)) {
+  if (evidence.frames?.some(frame => (frame.captureMode !== 'saved-view' && !frame.captured) || frame.status >= 400)) {
     return age < 60 * 60 * 1000;
   }
   return true;

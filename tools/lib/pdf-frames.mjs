@@ -62,15 +62,15 @@ export function pngHasVisibleContent(buffer) {
   return false;
 }
 
-async function captureTopLevel(page, item, dimensions, { timeoutMs, settleMs }) {
+async function captureTopLevel(page, item, viewport, { timeoutMs, settleMs }) {
   const parsed = new URL(item.url);
   if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('frame URL is not http(s)');
   const direct = await page.context().newPage();
   let evidence = { status: null, finalUrl: item.url, captureMode: 'top-level' };
   try {
     await direct.setViewportSize({
-      width: Math.max(320, Math.min(1600, dimensions.width)),
-      height: Math.max(180, Math.min(1200, dimensions.height)),
+      width: Math.max(320, Math.min(2560, viewport.width)),
+      height: Math.max(180, Math.min(1600, viewport.height)),
     });
     const response = await direct.goto(item.url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
     evidence = responseEvidence(response, item.url, 'top-level');
@@ -108,6 +108,7 @@ export async function captureLiveFrames(page, { timeoutMs = 12000, settleMs = 16
         key: `${sourceUrl}${separator}${occurrence}`,
         url: new URL(sourceUrl, document.baseURI).href,
         title: frame.getAttribute('title') || 'Live web content',
+        useSavedView: frame.hasAttribute('data-print-saved-view'),
         h: indices.h || 0,
         v: indices.v || 0,
         width: Math.max(1, Math.round(rect.width || frame.clientWidth || 960)),
@@ -118,6 +119,10 @@ export async function captureLiveFrames(page, { timeoutMs = 12000, settleMs = 16
 
   const captures = [];
   for (const item of metadata) {
+    if (item.useSavedView) {
+      captures.push({ ...item, captureMode: 'saved-view', status: null, finalUrl: null, dataUrl: null });
+      continue;
+    }
     const locator = page.locator(`iframe[data-pdf-capture-id="${item.id}"]`);
     let dimensions = { width: item.width, height: item.height };
     let embeddedEvidence = { status: null, finalUrl: item.url, captureMode: 'embedded' };
@@ -182,7 +187,12 @@ export async function captureLiveFrames(page, { timeoutMs = 12000, settleMs = 16
       });
     } catch (embeddedError) {
       try {
-        const { png, ...evidence } = await captureTopLevel(page, item, dimensions, { timeoutMs, settleMs });
+        // The iframe's CSS viewport is measured before transforms. Reopening
+        // a 50%-scaled desktop page at its painted width triggers a mobile
+        // layout and magnifies the text in the PDF.
+        const viewport = await locator.evaluate(frame => ({ width: frame.clientWidth, height: frame.clientHeight }));
+        const { png, ...evidence } = await captureTopLevel(page, item,
+          viewport.width && viewport.height ? viewport : dimensions, { timeoutMs, settleMs });
         captures.push({
           ...item,
           ...dimensions,
@@ -285,7 +295,11 @@ export async function installPrintFrameSnapshots(page, captures) {
           try { await candidate.decode(); if (candidate.naturalWidth) authoredImage = candidate; } catch { /* labelled fallback below */ }
         }
       }
-      if (record?.dataUrl) {
+      const useSavedView = frame.hasAttribute('data-print-saved-view');
+      if (useSavedView && !authoredImage) {
+        throw new Error(`Missing PDF saved view for ${frame.title || url}`);
+      }
+      if (record?.dataUrl && !useSavedView) {
         replacement = document.createElement('img');
         replacement.src = record.dataUrl;
         replacement.alt = frame.getAttribute('title') || 'Snapshot of live web content';
@@ -297,7 +311,7 @@ export async function installPrintFrameSnapshots(page, captures) {
         replacement.className = `${frame.className || ''} pdf-frame-capture`.trim();
         // Framed as the live view frames it (the theme's cover, or the
         // author's own object-fit), not letterboxed.
-        replacement.style.objectFit = authored.fit || 'cover';
+        replacement.style.objectFit = useSavedView ? 'contain' : authored.fit || 'cover';
         if (authored.position) replacement.style.objectPosition = authored.position;
         authoredFallbacks += 1;
       } else {
@@ -322,7 +336,9 @@ export async function installPrintFrameSnapshots(page, captures) {
         : authoredImage
           ? (record?.height || frameHeight || 360)
           : Math.max(120, record?.height || frameHeight || 360);
-      replacement.style.height = `${height}px`;
+      // A framed image occupies the print layout's slot. Screen measurements
+      // include Reveal scaling and can crop or magnify a replacement in print.
+      replacement.style.height = view.classList.contains('site-frame-view') ? '100%' : `${height}px`;
       replacement.dataset.pdfFrameState = record?.dataUrl ? 'screenshot' : authoredImage ? 'authored-fallback' : 'placeholder';
       fallbacks.forEach(fallback => { fallback.hidden = true; });
       frame.replaceWith(replacement);

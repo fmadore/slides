@@ -45,7 +45,7 @@ export async function exportDeck({ browser, root, repo, base, slug, sharedDigest
       try {
         captures = await captureLiveFrames(page, { timeoutMs: frameTimeoutMs });
         log.log(`info  ${slug}: captured ${captures.filter(frame => frame.dataUrl).length}/${captures.length} live frame(s) for PDF`);
-        for (const frame of captures.filter(item => !item.dataUrl)) {
+        for (const frame of captures.filter(item => !item.dataUrl && item.captureMode !== 'saved-view')) {
           log.warn(`warn  ${slug}: ${frame.title} — ${frame.error}; using saved view or labelled placeholder`);
         }
       } catch (error) {

@@ -276,6 +276,8 @@ drop a screenshot into the talk's `assets/` and swap the `<iframe>` for an `<img
 `.site-frame-view` styling fits both). See the "A framed website" slide in `_showcase`
 (screenshot form) or the Paris deck’s live website for the markup.
 
+For an iframe whose PDF should reproduce a specific record or view, add `data-print-saved-view` to the iframe and supply its local fallback image. The exporter fits the whole image inside the frame and reports a missing image as an export error. The interactive deck still loads the live site.
+
 **Export to PDF:** the deploy workflow generates a notes-free `slides.pdf` for
 every published deck (linked from the landing page). For a manual export, open
 a talk with `?print-pdf` appended, then print → Save as PDF (Landscape,
