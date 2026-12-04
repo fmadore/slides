@@ -31,7 +31,10 @@ from slideslib.manifest import (
     POSTER_ORIENTATIONS,
     POSTER_SIZES,
     atomic_write,
+    load_manifest,
     load_poster_manifest,
+    parse_poster_manifest,
+    ManifestValidationError,
     poster_manifest_text,
 )
 from slideslib.poster_metadata import sync_poster_html
@@ -128,9 +131,16 @@ def main(argv=None):
         optional=optional,
     )
     updated = manifest.with_poster(poster)
+    try:
+        parse_poster_manifest(updated.to_dict())
+    except ManifestValidationError as exc:
+        ap.error(str(exc))
+    talks = load_manifest(ROOT / "talks" / "talks.json")
+    if optional.get("slidesSlug") and optional["slidesSlug"] not in {talk.slug for talk in talks.talks}:
+        ap.error("--slides-slug must name a published companion talk")
     url = poster.canonical_url(manifest.site)
 
-    with tempfile.TemporaryDirectory(prefix=".new-poster-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="_new-poster-", dir=dest.parent) as tmp:
         stage = Path(tmp) / slug
         shutil.copytree(TEMPLATE, stage)
         index = stage / "index.html"
@@ -174,10 +184,23 @@ def main(argv=None):
             print(f"dry-run ok → posters/{slug}/ ({args.size.upper()} {args.orientation})")
             return 0
 
-        shutil.move(str(stage), str(dest))
-        atomic_write(MANIFEST, poster_manifest_text(updated))
-
-    subprocess.run([sys.executable, str(TOOLS / "build-index.py")], check=True)
+        generated = [MANIFEST, ROOT / "index.html", ROOT / "sitemap.xml"]
+        for collection, entries in (("talks", talks.talks), ("posters", manifest.posters)):
+            for item in entries:
+                generated.extend(ROOT / collection / item.slug / name for name in ("index.html", "read.html"))
+        backups = {path: path.read_bytes() if path.exists() else None for path in generated}
+        stage.rename(dest)
+        try:
+            atomic_write(MANIFEST, poster_manifest_text(updated))
+            subprocess.run([sys.executable, str(TOOLS / "build-index.py")], cwd=ROOT, check=True)
+        except BaseException:
+            for path, before in backups.items():
+                if before is None:
+                    path.unlink(missing_ok=True)
+                elif not path.exists() or path.read_bytes() != before:
+                    path.write_bytes(before)
+            shutil.rmtree(dest)
+            raise
     print(f"created posters/{slug}/ ({args.size.upper()} {args.orientation})")
     return 0
 
