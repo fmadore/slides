@@ -135,7 +135,7 @@
   min-height: calc(100vh - 3.5rem);
   padding: 1.25rem;
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: flex-start;
   overflow: auto;
   box-sizing: border-box;

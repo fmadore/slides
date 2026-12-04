@@ -83,6 +83,15 @@ try {
     });
     assert.equal(metrics.overflow, false, `poster/${slug}: overflows its ${metrics.size} sheet`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `poster/${slug}: fits the phone viewport`);
+    await page.locator('[data-zoom-step="1"]').click();
+    const reachable = await page.locator('.poster-viewport').evaluate(view => {
+      const frame = view.querySelector('.poster-frame');
+      view.scrollLeft = 0;
+      const left = frame.getBoundingClientRect().left >= view.getBoundingClientRect().left - 1;
+      view.scrollLeft = view.scrollWidth;
+      return left && frame.getBoundingClientRect().right <= view.getBoundingClientRect().right + 1;
+    });
+    assert.ok(reachable, `poster/${slug}: both edges reachable after zoom`);
     await page.goto(`${url}read.html`, { waitUntil: 'load' });
     assert.ok(await page.locator('h1').count(), `poster/${slug}: reader has a title`);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `poster/${slug}: reader fits the phone viewport`);
