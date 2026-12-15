@@ -9,6 +9,7 @@ version: 2
 # Everything is grouped into a single pull request so an actions bump arrives
 # as one review, not five. CI runs on it like any other PR — the audit, the
 # unit tests and the Playwright checks all have to pass before it merges.
+# Each pull request is assigned to the maintainer, so it raises a notification.
 updates:
   - package-ecosystem: npm
     directory: /
@@ -24,6 +25,8 @@ updates:
       prefix: deps
     labels:
       - dependencies
+    assignees:
+      - fmadore
 
   - package-ecosystem: github-actions
     # The workflows, and the local composite action they share.
@@ -42,6 +45,8 @@ updates:
       prefix: ci
     labels:
       - dependencies
+    assignees:
+      - fmadore
 
   - package-ecosystem: pip
     directory: /
@@ -51,3 +56,5 @@ updates:
       prefix: deps
     labels:
       - dependencies
+    assignees:
+      - fmadore
