@@ -2,8 +2,11 @@
 /* One command for the validation CI runs before every deploy.
  *
  *   npm run validate                 static checks, unit tests, publication build
- *   npm run validate -- --browser    … plus the Playwright browser checks
+ *   npm run validate -- --browser    … plus the Playwright browser checks and an
+ *                                    export of the publication build
  *
+ * With --browser the build's PDFs and cards are exported too, without visiting
+ * the live frames (so it needs no network), and every download is opened.
  * The steps run in CI's order, and every step runs even after one fails, so a
  * single pass reports everything wrong at once; the exit status is 1 if any
  * step failed. Arguments after --browser are handed to browser-check.mjs
@@ -19,6 +22,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkArgs } from './lib/args.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -59,6 +63,7 @@ function run(name, command, args) {
 function main(argv) {
   const browserAt = argv.indexOf('--browser');
   const browserArgs = browserAt >= 0 ? argv.slice(browserAt + 1) : null;
+  checkArgs(browserAt >= 0 ? argv.slice(0, browserAt) : argv);
   const node = process.execPath;
   const python = findPython(pythonCandidates(), probeVersion);
   const steps = [];
@@ -85,8 +90,12 @@ function main(argv) {
       steps.push(built);
       if (built.ok) {
         steps.push(run('publication build audit (strict)', py, [...pyArgs, 'tools/audit.py', '--site', site, '--strict']));
-        if (browserArgs) steps.push(run('published-site browser smoke', node,
-          ['tools/browser-smoke.mjs', '--root', site, '--publication']));
+        if (browserArgs) {
+          const exported = run('PDF and social-card export', node, ['tools/export-pdf.mjs', '--root', site, '--no-frame-snapshots']);
+          steps.push(exported);
+          steps.push(run('published-site browser smoke', node,
+            ['tools/browser-smoke.mjs', '--root', site, '--publication', ...(exported.ok ? ['--exports'] : [])]));
+        }
       }
     } finally {
       rmSync(scratch, { recursive: true, force: true });
@@ -96,6 +105,7 @@ function main(argv) {
   if (browserArgs) {
     steps.push(run('pipeline browser regressions', node, ['tools/browser-pipeline.mjs']));
     steps.push(run('export browser regressions', node, ['tools/browser-export-regression.mjs']));
+    steps.push(run('browser-check regressions', node, ['tools/browser-check-regression.mjs']));
     steps.push(run('browser checks', node, ['tools/browser-check.mjs', ...browserArgs]));
   }
 

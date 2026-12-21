@@ -3,7 +3,10 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
+import { checkArgs } from './lib/args.mjs';
 import { launchChromium, startStaticServer } from './lib/runtime.mjs';
+
+checkArgs(process.argv.slice(2));
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = await startStaticServer(root);

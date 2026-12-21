@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { checkArgs, intArg, listArg, selection, valueArg } from './lib/args.mjs';
 
@@ -31,4 +33,13 @@ test('naming decks skips posters and the other way round; naming neither covers 
   assert.deepEqual(selection(['--decks', 'a']), { decks: ['a'], posters: [] });
   assert.deepEqual(selection(['--posters', 'p']), { decks: [], posters: ['p'] });
   assert.deepEqual(selection(['--decks', 'a', '--posters', 'p']), { decks: ['a'], posters: ['p'] });
+});
+
+test('every tool refuses an option it does not know, before starting a browser', () => {
+  for (const tool of ['browser-check', 'browser-check-regression', 'browser-export-regression', 'browser-pipeline', 'browser-smoke', 'build-shared',
+    'capture-visual', 'contact-sheet', 'export-pdf', 'sync-extras-cache', 'validate', 'visual-diff']) {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL(`./${tool}.mjs`, import.meta.url)), '--no-such-option'], { encoding: 'utf8', timeout: 20000 });
+    assert.notEqual(result.status, 0, tool);
+    assert.match(result.stderr, /unknown argument: --no-such-option/, tool);
+  }
 });

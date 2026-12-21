@@ -2,7 +2,6 @@ import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { availableParallelism } from 'node:os';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-export { intArg, valueArg } from './args.mjs';
 import { blockExternal } from './pages.mjs';
 
 export const MIME = {
