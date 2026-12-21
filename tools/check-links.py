@@ -16,8 +16,8 @@ refuse it. Results are graded, because "not 200" is not the same as "broken":
               blips. Reported for a human to glance at, but never on its own
               a reason to open an issue. Pass --strict to treat these as dead.
 
-Draft decks (talks/_template, talks/_showcase) are skipped: they carry
-deliberate placeholder URLs.
+Drafts and starters (talks/_*, posters/_*) are skipped: they carry deliberate
+placeholder URLs.
 
 Usage:
   python3 tools/check-links.py
@@ -55,9 +55,10 @@ HEADERS = {
     "Accept-Language": "en,fr;q=0.9",
 }
 
-# Servers that answer HEAD with one of these are not saying the page is gone,
-# they are saying "not like that" — ask again with GET before believing them.
-RETRY_WITH_GET = {400, 401, 403, 405, 406, 409, 429, 500, 501, 503}
+# A HEAD answered with one of these is not yet an answer about the page: some
+# servers refuse the method, and some have no route for it and say "not found"
+# for a page GET returns. Ask again with GET before believing them.
+RETRY_WITH_GET = {400, 401, 403, 404, 405, 406, 409, 410, 429, 500, 501, 503}
 
 # Statuses that mean the resource itself is gone, as opposed to guarded.
 GONE = {404, 410, 451}
@@ -73,13 +74,13 @@ class Result:
 
 
 def iter_published_html(root):
-    """The landing page, the 404 page and every published deck — not drafts."""
+    """The landing page, the 404 page and every published talk and poster — not drafts."""
     for path in audit.iter_html(root):
         rel = os.path.relpath(path, root).replace(os.sep, "/")
         parts = rel.split("/")
         if parts[0] == "tools":
             continue
-        if parts[0] == "talks" and (len(parts) < 2 or parts[1].startswith("_")):
+        if parts[0] in ("talks", "posters") and (len(parts) < 2 or parts[1].startswith("_")):
             continue
         yield path, rel
 
