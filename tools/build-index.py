@@ -212,6 +212,10 @@ def main(argv=None):
             for error in exc.errors:
                 print(f"error: posters/posters.json: {error}")
             return 2
+        if poster_model.site != manifest_model.site:
+            print(f"error: posters/posters.json: site {poster_model.site} differs from "
+                  f"talks/talks.json ({manifest_model.site})")
+            return 2
         poster_manifest = poster_model.to_dict()
 
     with open(INDEX, encoding="utf-8") as fh:

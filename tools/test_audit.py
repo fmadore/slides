@@ -739,6 +739,12 @@ class PlaceholderQr(AuditCase):
         audit.audit_placeholder_qr(self.rep, [TALK["slug"]])
         self.assertSilent()
 
+    def test_a_code_copied_from_another_page_is_an_error(self):
+        self.write(f"talks/{TALK['slug']}/assets/qr-slides.png", b"a-real-qr-code")
+        self.write("posters/2026-01-02-sheet/assets/qr-poster.png", b"a-real-qr-code")
+        audit.audit_placeholder_qr(self.rep, [TALK["slug"]], ["2026-01-02-sheet"])
+        self.assertReports(f"qr-poster.png is the code of talks/{TALK['slug']}")
+
     def test_deck_without_a_qr_is_silent(self):
         audit.audit_placeholder_qr(self.rep, [TALK["slug"]])
         self.assertSilent()

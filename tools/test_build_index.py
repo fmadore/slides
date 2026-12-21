@@ -12,6 +12,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("build_index", os.path.join(HERE, "build-index.py"))
@@ -149,12 +150,9 @@ class CheckMode(unittest.TestCase):
         with open(self.index, "w", encoding="utf-8") as handle:
             handle.write(f"<html><body>{build_index.START}\n{build_index.END}</body></html>")
         self.write_manifest([talk()])
-        self._saved = (build_index.ROOT, build_index.INDEX, build_index.MANIFEST)
-        build_index.ROOT, build_index.INDEX, build_index.MANIFEST = root, self.index, self.manifest
-
-    def tearDown(self):
-        build_index.ROOT, build_index.INDEX, build_index.MANIFEST = self._saved
-        self._tmp.cleanup()
+        self.addCleanup(self._tmp.cleanup)
+        self.enterContext(mock.patch.multiple(build_index, ROOT=root, INDEX=self.index, MANIFEST=self.manifest,
+                                              POSTER_MANIFEST=os.path.join(root, "posters", "posters.json")))
 
     def write_manifest(self, talks):
         with open(self.manifest, "w", encoding="utf-8") as handle:

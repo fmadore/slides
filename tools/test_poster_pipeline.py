@@ -191,6 +191,16 @@ class ManifestSync(PosterRepository):
         errors = self.audit_errors()
         self.assertTrue(any(needle in error for error in errors), errors)
 
+    def test_the_two_manifests_must_name_one_site(self):
+        data = json.loads(self.posters.read_text(encoding="utf-8")) | {"site": "https://other.example.test"}
+        self.posters.write_text(json.dumps(data), encoding="utf-8")
+        status, out = self.build("--check")
+        self.assertEqual(status, 2)
+        self.assertIn("https://other.example.test differs from talks/talks.json", out)
+        rep = audit.Report()
+        audit.audit_one_site(rep)
+        self.assertEqual([where for where, _ in rep.errors], ["posters/posters.json"])
+
     def test_missing_manifest(self):
         self.posters.unlink()
         self.assertReports("poster manifest missing")
