@@ -65,7 +65,7 @@ class Reader(unittest.TestCase):
         self.assertIn('<figcaption><a href="https://archive.test/item/1">Source: archive 1</a></figcaption>', page)
         self.assertIn('<code class="language-python">x = 1 &lt; 2</code></pre>', page)
         self.assertIn('<pre tabindex="0" role="region" aria-label="Source text">', page)
-        self.assertIn('class="reader-table" role="region" aria-label="Table" tabindex="0"', page)
+        self.assertIn('class="reader-table" role="region" aria-label="Table: Evidence" tabindex="0"', page)
         self.assertIn('<th scope="col">Count</th>', page)
 
     def test_live_content_becomes_link_and_authored_fallback_is_visible(self):
@@ -202,14 +202,48 @@ class Reader(unittest.TestCase):
         self.assertIn('<span>a</span>\n<span>b</span>', page)
 
     def test_the_table_label_follows_the_deck_language(self):
-        table = '<section><h2>T</h2><table><tr><td>1</td></tr></table></section>'
+        table = '<section><h2>T &amp; "U"</h2><table><tr><td>1</td></tr></table></section>'
         english, _ = render(table)
         french_talk = Talk("2026-01-02-lecture", "2026-01-02", "fr", "Événement", "Lieu",
                            "Lecture", "Test", "Résumé", ("Auteur",))
         french, _ = render(table, french_talk)
-        self.assertIn('aria-label="Table"', english)
-        self.assertIn('aria-label="Tableau"', french)
-        self.assertNotIn('aria-label="Table"', french)
+        self.assertIn('aria-label="Table: T &amp; &quot;U&quot;"', english)
+        self.assertIn('aria-label="Tableau\u00a0: T &amp; &quot;U&quot;"', french)
+
+    def test_each_table_region_has_its_own_name(self):
+        table = "<table><tr><td>1</td></tr></table>"
+        page, _ = render(f'''<section><h2>Counts</h2>{table}{table}<h3>By year</h3>{table}
+          <table><caption>Languages</caption><tr><td>2</td></tr></table></section>
+          <section data-toc="Bare">{table}</section>''')
+        self.assertEqual(re.findall(r'class="reader-table" role="region" aria-label="([^"]+)"', page),
+                         ["Table: Counts", "Table: Counts (2)", "Table: By year", "Table: Languages", "Table: Bare"])
+
+    def test_a_qr_code_leaves_its_target_behind_unless_it_is_this_page(self):
+        page, _ = render('''<section><h2>Codes</h2>
+          <div class="demo-qr"><img data-src="assets/colab.png" alt="QR"><span><a href="https://a.test/x">a.test/x ↗</a></span></div>
+          <div class="slides-qr"><img src="assets/code.png" alt="QR"><span><b>Code</b><span class="qr-url">b.test/<wbr>y</span></span></div>
+          <div class="slides-qr"><img src="assets/c.png" alt="QR"><span><b>Scan to open</b><span class="qr-url">c.test</span></span></div>
+          <p><a href="https://www.d.test/">D</a></p>
+          <div class="slides-qr"><img src="assets/d.png" alt="QR"><span class="qr-url">d.test</span></div>
+          <div class="demo-qr"><img src="assets/e.png" alt="QR"><span>Live demo · scan it</span></div>
+          <div class="slides-qr corner"><img src="assets/qr-slides.png" alt="QR"><span><b>Scan</b><span class="qr-url">slides.test</span></span></div>
+          <div class="demo-qr" data-private><a href="https://secret.test/">secret</a></div></section>''')
+        self.assertEqual(re.findall(r'<p class="source">(.*?)</p>', page), [
+            '<a href="https://a.test/x">a.test/x ↗</a>',
+            'Code: <a href="https://b.test/y">b.test/y</a>',
+            '<a href="https://c.test">c.test</a>'])
+        self.assertNotIn("slides.test", page)
+        self.assertNotIn("secret", page)
+        self.assertNotIn("QR", page)
+
+    def test_embedded_text_keeps_the_language_of_its_panel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            deck = Path(tmp) / "talks" / TALK.slug
+            deck.mkdir(parents=True)
+            (deck / "ocr.md").write_text("Miele ƒe", encoding="utf-8")
+            page, _ = render_reader('<div class="slides"><section><h2>OCR</h2><div data-skill-src="ocr.md" lang="ee"></div>'
+                                    '</section></div>', TALK, "https://x.test", source_dir=deck, root_dir=tmp)
+        self.assertIn('<pre lang="ee" tabindex="0"', page)
 
     def test_reader_css_restores_the_gap_components_and_theme_rules(self):
         css = (Path(__file__).resolve().parents[1] / "shared/reader.css").read_text(encoding="utf-8")

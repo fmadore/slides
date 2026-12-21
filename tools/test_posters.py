@@ -2,6 +2,7 @@
 """Unit tests for poster manifest, metadata sync, reader generation and catalogue rendering."""
 import importlib.util
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -154,6 +155,50 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
         reader, count = render_poster_reader(source, poster, "https://example.org")
         self.assertEqual(count, 1)
         self.assertNotIn("Rehearsal cue", reader)
+
+    def read(self, body, foot="", head="", **row):
+        poster = parse_poster_manifest({"site": "https://example.org", "posters": [poster_row(**row)]}).posters[0]
+        page, _ = render_poster_reader(f'''<main class="poster-sheet"><header class="poster-head"><h1>T</h1>{head}</header>
+          <div class="poster-body">{body}</div><footer class="poster-foot">{foot}</footer></main>''',
+                                       poster, "https://example.org")
+        return page
+
+    def test_masthead_affiliation_and_authored_kicker_are_kept(self):
+        page = self.read('<section class="poster-section"><h2>A</h2></section>',
+                         foot='''<p class="poster-foot-kicker">Main finding</p><p class="poster-foot-thesis">It <em>helped</em>.</p>
+                              <p>Funded by the DFG.</p><div class="poster-qr"><img src="assets/qr-poster.png" alt="QR">
+                              <span>slides.example.org</span></div>''',
+                         head='<p class="poster-subtitle">A question</p><p class="affiliation">Cluster · Bayreuth</p>')
+        self.assertIn('<p class="reader-affiliation">Cluster · Bayreuth</p>', page)
+        self.assertIn('<p class="subtitle">A question</p>', page)
+        self.assertIn('<h2 id="takeaway-title">Main finding</h2>', page)
+        self.assertNotIn("Takeaway", page)
+        self.assertEqual(page.count("Main finding"), 2)     # heading and outline
+        self.assertIn('<p class="lead"><strong>It <em>helped</em>.</strong></p>', page)
+        self.assertIn("Funded by the DFG.", page)
+        self.assertNotIn("slides.example.org", page)
+
+    def test_everything_public_on_the_sheet_is_read_once(self):
+        page = self.read('''<p>Before the sections.</p>
+          <section class="poster-section" id="s"><h3 id="h">Third level</h3><p>Claim<a href="#fn1">1</a></p>
+            <section class="poster-section"><h3>Inner</h3><p>Nested text.</p></section></section>
+          <div class="note" id="fn1">Footnote one. <a href="#h">Back</a></div>
+          <section><h2>Plain section</h2><svg role="img" aria-label="Bars: 4 and 2"><text>4</text></svg>
+            <iframe data-src="https://map.test/" title="Map"></iframe></section>''')
+        for text in ("Before the sections.", "Nested text.", "Footnote one.", "Plain section"):
+            self.assertEqual(page.count(f">{text}"), 1 if text != "Plain section" else 2, text)
+        self.assertIn('<h2 id="section-1-title">Third level</h2>', page)
+        self.assertIn('<a href="#section-1-title">Back</a>', page)
+        self.assertIn('<p class="reader-figure">Bars: 4 and 2</p>', page)
+        self.assertIn('<a href="https://map.test/">', page)
+        ids = re.findall(r' id="([^"]+)"', page)
+        self.assertEqual(len(ids), len(set(ids)))
+        for target in re.findall(r'href="#([^"]+)"', page):
+            self.assertIn(target, ids)
+
+    def test_a_section_named_only_for_screen_readers_keeps_that_name(self):
+        page = self.read('<section class="poster-section" aria-label="Key numbers"><p>16 vs 2</p></section>')
+        self.assertIn('class="reader-fallback-title">Key numbers</h2>', page)
 
     def test_render_poster_reader_extracts_sections_and_takeaway(self):
         poster = parse_poster_manifest({

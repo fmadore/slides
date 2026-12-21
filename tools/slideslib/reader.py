@@ -6,6 +6,7 @@ and work on a static host or offline. Speaker notes are removed before parsing.
 """
 from __future__ import annotations
 
+import re
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -20,7 +21,12 @@ DROP = {"script", "style", "button", "input", "form", "textarea", "template", "o
 TAGS = {"a", "abbr", "aside", "b", "blockquote", "br", "caption", "cite", "code", "col", "colgroup", "dd", "del", "details", "dfn", "div", "dl", "dt", "em", "figcaption", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img", "kbd", "li", "mark", "ol", "p", "pre", "q", "s", "samp", "section", "small", "span", "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "time", "tr", "u", "ul", "var", "wbr"}
 ATTRS = {"class", "title", "lang", "dir", "alt", "width", "height", "colspan", "rowspan", "scope", "start", "reversed", "value", "datetime", "cite", "open"}
 FALLBACK_CLASSES = {"frame-fallback", "viz-fallback", "amrc-fallback"}
-CHROME_CLASSES = {"slides-qr", "site-qr", "demo-qr", "scroll-hint", "flow-arrow", "dot", "folio-ghost", "note-cue"}
+QR_CLASSES = {"slides-qr", "site-qr", "demo-qr", "poster-qr"}
+CHROME_CLASSES = QR_CLASSES | {"scroll-hint", "flow-arrow", "dot", "folio-ghost", "note-cue", "poster-logos"}
+# The code each page prints for itself: a reader is already there.
+SELF_QR = {"qr-slides.png", "qr-poster.png"}
+PRINTED_ADDRESS = re.compile(r"(?:[a-z0-9-]+\.)+[a-z]{2,}(?:/[^\s↗]*)?", re.I)
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
 class Element:
@@ -70,12 +76,15 @@ def walk(node):
             yield from walk(child)
 
 
-def excluded(node):
+def private(node):
     return (node.tag in DROP or "notes" in node.classes or "data-private" in node.attrs
             or node.attrs.get("data-visibility") == "hidden"
             or node.attrs.get("aria-hidden") == "true"
-            or bool(node.classes & CHROME_CLASSES)
             or ("hidden" in node.attrs and not node.classes & FALLBACK_CLASSES))
+
+
+def excluded(node):
+    return private(node) or bool(node.classes & CHROME_CLASSES)
 
 
 def public_text(node):
@@ -158,13 +167,21 @@ def render_siblings(node, render_child, verbatim):
     return "".join(parts)
 
 
-def public_walk(node, skip=excluded):
-    if skip(node):
+def public_walk(node):
+    if excluded(node):
         return
     yield node
     for child in node.children:
         if isinstance(child, Element):
-            yield from public_walk(child, skip)
+            yield from public_walk(child)
+
+
+def plain(node):
+    return " ".join(public_text(node).split())
+
+
+def first_with(node, class_name):
+    return next((item for item in public_walk(node) if class_name in item.classes), None)
 
 
 def load_text_asset(url, source_dir, root_dir):
@@ -195,8 +212,7 @@ def public_slides(source):
     a vertical stack is one stop on the main line, so its slides share a number,
     and data-visibility="uncounted" slides take an A-series of their own.
     """
-    counts = {"aside": 0, "attr": 0, "note": 0, "plugin": 0}
-    tree = Tree(strip_html_notes(source, counts))
+    tree = Tree(strip_html_notes(source))
     container = next((node for node in walk(tree.root) if "slides" in node.classes), None)
     if container is None:
         raise ValueError("reading edition requires a .slides container")
@@ -228,64 +244,75 @@ def safe_url(value):
     return value if value and urlsplit(value).scheme.lower() in {"", "http", "https", "mailto", "tel"} else None
 
 
-def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
-    """Return (complete document, number of public slides)."""
-    slides = public_slides(source)
-    french = talk.language.startswith("fr")
-    labels = ({"read": "Lecture", "slides": "Diapositives", "contents": "Sommaire", "slide": "Diapositive", "open": "Ouvrir la ressource interactive", "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu", "table": "Tableau"}
-              if french else {"read": "Reading edition", "slides": "Slides", "contents": "Contents", "slide": "Slide", "open": "Open interactive resource", "back": "All talks", "top": "Back to top", "skip": "Skip to content", "table": "Table"})
-    anchors = ["slide-" + (node.attrs.get("id") or str(index)) for index, (node, *_) in enumerate(slides, 1)]
-    ids = {node.attrs["id"]: f"{anchor}--{node.attrs['id']}"
-           for (slide, *_), anchor in zip(slides, anchors) for node in public_walk(slide) if node.attrs.get("id")}
-    for (slide, *_), anchor in zip(slides, anchors):
-        if slide.attrs.get("id"):
-            ids[slide.attrs["id"]] = anchor
-    headings = [next((child for child in public_walk(slide) if child.tag in {"h1", "h2"}), None) for slide, *_ in slides]
-    # Resolve all heading targets before rendering: a citation may point to a
-    # heading on a later slide, whose reader outline uses a normalized ID.
-    for heading, anchor in zip(headings, anchors):
-        if heading and heading.attrs.get("id"):
-            ids[heading.attrs["id"]] = anchor + "-title"
+def address(url):
+    """A URL as it is printed: no scheme, no trailing slash."""
+    return re.sub(r"^https?://(?:www\.)?", "", url.strip(), flags=re.I).rstrip("/").lower()
 
-    def render_children(node, main_heading, heading_id, inside_link=False, verbatim=False):
-        return render_siblings(node, lambda child: render(child, main_heading, heading_id, inside_link, verbatim), verbatim)
 
-    def render(node, main_heading=None, heading_id=None, inside_link=False, verbatim=False):
+class Renderer:
+    """Public markup for the parts of one page, slides or poster sections alike.
+
+    `ids` maps every authored id to the one it takes in the reading edition, so
+    a link may point forward to a part that has not been rendered yet.
+    """
+
+    def __init__(self, french, ids, *, source_dir=None, root_dir=None):
+        self.ids, self.source_dir, self.root_dir = ids, source_dir, root_dir
+        self.table = "Tableau\u00a0" if french else "Table"
+        self.code = "Texte source" if french else "Source text"
+        self.open = "Ouvrir la ressource interactive" if french else "Open interactive resource"
+        self.part = self.main_heading = self.heading_id = None
+        self.under = ""             # the heading the current content sits under
+        self.table_names = {}
+
+    def render_part(self, node, anchor, *, heading, fallback):
+        """(content, title) of one slide or section, its main heading an h2
+        with the id the outline points to."""
+        self.part, self.main_heading, self.heading_id = node, heading, anchor + "-title"
+        self.under = title = plain(heading) if heading else fallback
+        content = self.children(node)
+        if heading is None:
+            content = (f'<h2 id="{escape(self.heading_id)}" class="reader-fallback-title">{escape(title)}</h2>'
+                       + content)
+        return content, title
+
+    def children(self, node, inside_link=False, verbatim=False):
+        return render_siblings(node, lambda child: self.render(child, inside_link, verbatim), verbatim)
+
+    def render(self, node, inside_link=False, verbatim=False):
         if isinstance(node, str):
             return escape(node)
         if excluded(node):
-            return ""
+            return "" if private(node) or not node.classes & QR_CLASSES else self.qr_target(node)
         if node.tag == "iframe":
-            url = safe_url(node.attrs.get("data-src") or node.attrs.get("src"))
-            title = node.attrs.get("title") or labels["open"]
-            return (f'<p class="reader-interactive"><a href="{escape(url, quote=True)}">{escape(labels["open"])}: {escape(title)}</a></p>' if url else "")
-        text_src = node.attrs.get("data-embed-src") or node.attrs.get("data-skill-src")
-        if text_src:
-            text = load_text_asset(text_src, source_dir, root_dir)
-            attribution = safe_url(node.attrs.get("data-source-url"))
-            code_label = "Texte source" if french else "Source text"
-            content = f'<pre tabindex="0" role="region" aria-label="{code_label}"><code>{escape(text)}</code></pre>'
-            if attribution:
-                content += f'<p class="source"><a href="{escape(attribution, quote=True)}">{escape(attribution)}</a></p>'
-            return content
-        content = render_children(node, main_heading, heading_id, inside_link or node.tag == "a",
-                                  verbatim or node.tag in {"pre", "code", "kbd", "samp"})
+            return self.interactive(node)
+        if node.tag == "svg" and node.attrs.get("role") == "img" and node.attrs.get("aria-label"):
+            return f'<p class="reader-figure">{escape(node.attrs["aria-label"])}</p>'
+        if node.attrs.get("data-embed-src") or node.attrs.get("data-skill-src"):
+            return self.embedded_text(node)
+        if node.tag in HEADINGS:
+            self.under = plain(node) or self.under
+        content = self.children(node, inside_link or node.tag == "a",
+                                verbatim or node.tag in {"pre", "code", "kbd", "samp"})
         if node.tag not in TAGS:
             return content
-        tag = "h2" if node is main_heading or node.tag == "h1" else node.tag
+        return self.element(node, content, inside_link)
+
+    def element(self, node, content, inside_link):
+        tag = "h2" if node is self.main_heading or node.tag == "h1" else node.tag
         attrs = {key: value for key, value in node.attrs.items() if key in ATTRS}
         if node.tag == "pre":
-            attrs.update(tabindex="0", role="region", **{"aria-label": "Texte source" if french else "Source text"})
-        if node.attrs.get("id"):
-            attrs["id"] = ids[node.attrs["id"]]
-        if node is main_heading:
-            attrs["id"] = heading_id
+            attrs.update(tabindex="0", role="region", **{"aria-label": self.code})
+        if node.attrs.get("id") in self.ids:
+            attrs["id"] = self.ids[node.attrs["id"]]
+        if node is self.main_heading:
+            attrs["id"] = self.heading_id
         if node.tag == "a":
             href = node.attrs.get("href") or node.attrs.get("data-preview-link")
             if href and href.startswith("#/"):
                 href = "index.html" + href
-            elif href and href.startswith("#") and href[1:] in ids:
-                href = "#" + ids[href[1:]]
+            elif href and href.startswith("#") and href[1:] in self.ids:
+                href = "#" + self.ids[href[1:]]
             if safe_url(href):
                 attrs["href"] = href
         if node.tag == "img":
@@ -293,41 +320,96 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
             if not src:
                 return ""
             attrs.update(src=src, loading="lazy", decoding="async")
-        serialized = "".join(f' {key}' if value is None else f' {key}="{escape(str(value), quote=True)}"' for key, value in attrs.items())
+        serialized = "".join(f' {key}' if value is None else f' {key}="{escape(str(value), quote=True)}"'
+                             for key, value in attrs.items())
         result = f"<{tag}{serialized}>" + ("" if tag in VOID else content + f"</{tag}>")
         if node.tag == "img" and attrs.get("alt") and not inside_link and not any(
                 "logo" in name or name == "mcp-mark" for name in node.classes):
             result = f'<a class="reader-image" href="{escape(attrs["src"], quote=True)}">{result}</a>'
         if node.tag == "table":
-            result = f'<div class="reader-table" role="region" aria-label="{labels["table"]}" tabindex="0">{result}</div>'
+            result = (f'<div class="reader-table" role="region" aria-label="{escape(self.table_name(node), quote=True)}"'
+                      f' tabindex="0">{result}</div>')
         return result
 
-    articles, contents = [], []
-    for index, ((slide, position, folio), anchor) in enumerate(zip(slides, anchors), 1):
-        heading = headings[index - 1]
-        title = " ".join(public_text(heading).split()) if heading else (slide.attrs.get("data-toc") or f'{labels["slide"]} {folio}')
-        heading_id = anchor + "-title"
-        content = render_children(slide, heading, heading_id)
-        if heading is None:
-            content = f'<h2 id="{escape(heading_id)}" class="reader-fallback-title">{escape(title)}</h2>' + content
-        source_hash = slide.attrs.get("id") or position
-        articles.append(f'''<section class="reader-slide" id="{escape(anchor)}" aria-labelledby="{escape(heading_id)}">
-<p class="reader-folio"><a href="index.html#/{escape(source_hash, quote=True)}">{labels['slide']} {folio}</a></p>
-{content.strip()}
-</section>''')
-        contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
-    canonical = talk.canonical_url(site) + "read.html"
-    pdf = pdf_href(talk)
-    duration = getattr(talk, "duration_minutes", None)
-    metadata = f"{len(slides)} {labels['slides'].lower()}" + (f" · {duration} min" if duration else "")
-    result = f'''<!DOCTYPE html>
-<html lang="{escape(talk.language)}">
+    def table_name(self, node):
+        """A scrolling region is announced by name: its caption, or the heading
+        it stands under, numbered where one heading has several tables."""
+        caption = next((child for child in public_walk(node) if child.tag == "caption"), None)
+        about = plain(caption) if caption else self.under
+        count = self.table_names[about] = self.table_names.get(about, 0) + 1
+        name = f"{self.table}: {about}" if about else self.table.strip()
+        return name if count == 1 else f"{name} ({count})"
+
+    def interactive(self, node):
+        url = safe_url(node.attrs.get("data-src") or node.attrs.get("src"))
+        title = node.attrs.get("title") or self.open
+        return (f'<p class="reader-interactive"><a href="{escape(url, quote=True)}">'
+                f'{escape(self.open)}: {escape(title)}</a></p>' if url else "")
+
+    def embedded_text(self, node):
+        text = load_text_asset(node.attrs.get("data-embed-src") or node.attrs.get("data-skill-src"),
+                               self.source_dir, self.root_dir)
+        attribution = safe_url(node.attrs.get("data-source-url"))
+        language = "".join(f' {name}="{escape(node.attrs[name], quote=True)}"'
+                           for name in ("lang", "dir") if node.attrs.get(name))
+        content = (f'<pre{language} tabindex="0" role="region" aria-label="{self.code}">'
+                   f'<code>{escape(text)}</code></pre>')
+        if attribution:
+            content += (f'<p class="source"><a href="{escape(attribution, quote=True)}">'
+                        f'{escape(attribution)}</a></p>')
+        return content
+
+    def qr_target(self, node):
+        """Where a code leads, as a link: nobody scans the page they are reading.
+
+        The page's own code goes, and so does one whose target the same slide
+        or section already links.
+        """
+        inside = list(walk(node))
+        sources = {(item.attrs.get("data-src") or item.attrs.get("src") or "").rsplit("/", 1)[-1]
+                   for item in inside if item.tag == "img"}
+        if sources & SELF_QR:
+            return ""
+        links = [(item.attrs["href"], edge_text(item)) for item in inside
+                 if item.tag == "a" and safe_url(item.attrs.get("href"))]
+        label = next((" ".join(edge_text(item).split()) for item in inside if item.tag == "b"), "")
+        if re.match("scan", label, re.I):
+            label = ""              # an instruction for the printed code
+        if not links:
+            printed = [" ".join(edge_text(item).split()) for item in inside
+                       if item.tag == "span" and not any(child.tag in {"span", "b"} for child in list(walk(item))[1:])]
+            links = [(f"https://{text}", text) for text in printed if PRINTED_ADDRESS.fullmatch(text)][:1]
+        linked = {address(item.attrs["href"]) for item in public_walk(self.part)
+                  if item.tag == "a" and item.attrs.get("href")}
+        links = [(href, text) for href, text in links if address(href) not in linked]
+        if not links:
+            return ""
+        return ('<p class="source">' + (f"{escape(label)}: " if label else "")
+                + " · ".join(f'<a href="{escape(href, quote=True)}">{escape(" ".join(text.split()))}</a>'
+                             for href, text in links) + "</p>")
+
+
+def article(anchor, content, folio=""):
+    return f'''<section class="reader-slide" id="{escape(anchor)}" aria-labelledby="{escape(anchor)}-title">
+{folio}{content.strip()}
+</section>'''
+
+
+def outline_item(anchor, title):
+    return f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>'
+
+
+def render_page(entry, site, labels, *, page_label, companion="", byline="", meta, contents, articles):
+    """The document around the articles, the same for a talk and a poster."""
+    canonical = entry.canonical_url(site) + "read.html"
+    return f'''<!DOCTYPE html>
+<html lang="{escape(entry.language)}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{escape(talk.title)} — {labels['read']}</title>
-  <meta name="description" content="{escape(talk.description, quote=True)}">
-{chr(10).join(render_citation(talk, site))}
+  <title>{escape(entry.title)} — {labels['read']}</title>
+  <meta name="description" content="{escape(entry.description, quote=True)}">
+{chr(10).join(render_citation(entry, site))}
   <link rel="canonical" href="{escape(canonical, quote=True)}">
   <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../shared/fonts/fonts.css">
@@ -336,150 +418,153 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
 <body id="top">
   <a class="reader-skip" href="#content">{labels['skip']}</a>
   <header class="reader-header">
-    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{labels['slides']}</a><a href="{escape(pdf, quote=True)}">PDF</a></nav>
+    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{page_label}</a>{companion}<a href="{escape(pdf_href(entry), quote=True)}">PDF</a></nav>
     <p class="reader-label">{labels['read']}</p>
-    <h1>{escape(talk.display_title)}</h1>
-    <p class="reader-byline">{escape(' · '.join(talk.presenters))}</p>
-    <p>{escape(talk.venue)}</p>
-    <p class="reader-meta">{metadata}</p>
+    <h1>{escape(entry.display_title)}</h1>
+    <p class="reader-byline">{escape(' · '.join(entry.presenters))}</p>
+{byline}    <p>{escape(entry.venue)}</p>
+    <p class="reader-meta">{meta}</p>
   </header>
   <main id="content">
     <details class="reader-contents"><summary>{labels['contents']}</summary><nav aria-label="{labels['contents']}"><ol>{''.join(contents)}</ol></nav></details>
     {chr(10).join(articles)}
   </main>
-  <footer class="reader-footer"><a href="#top">{labels['top']}</a> · <a href="index.html">{labels['slides']}</a> · <a href="../../index.html">{labels['back']}</a></footer>
+  <footer class="reader-footer"><a href="#top">{labels['top']}</a> · <a href="index.html">{page_label}</a> · <a href="../../index.html">{labels['back']}</a></footer>
 </body>
 </html>
 '''
-    return result, len(slides)
+
+
+TALK_LABELS = {
+    "en": {"read": "Reading edition", "slides": "Slides", "contents": "Contents", "slide": "Slide",
+           "back": "All talks", "top": "Back to top", "skip": "Skip to content"},
+    "fr": {"read": "Lecture", "slides": "Diapositives", "contents": "Sommaire", "slide": "Diapositive",
+           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu"},
+}
+POSTER_LABELS = {
+    "en": {"read": "Reading edition", "slides": "Slides", "contents": "Sections", "section": "Section",
+           "back": "All talks & posters", "top": "Top", "skip": "Skip to content", "takeaway": "Takeaway"},
+    "fr": {"read": "Version de lecture", "slides": "Diapositives", "contents": "Sections", "section": "Section",
+           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu",
+           "takeaway": "À retenir"},
+}
+
+
+def anchored_ids(parts):
+    """Reading-edition ids for the authored ids of (node, anchor, heading) parts."""
+    ids = {node.attrs["id"]: f"{anchor}--{node.attrs['id']}"
+           for part, anchor, _ in parts for node in public_walk(part) if node.attrs.get("id")}
+    for part, anchor, _ in parts:
+        if part.attrs.get("id"):
+            ids[part.attrs["id"]] = anchor
+    # Resolve all heading targets before rendering: a citation may point to a
+    # heading on a later slide, whose reader outline uses a normalized ID.
+    for _, anchor, heading in parts:
+        if heading and heading.attrs.get("id"):
+            ids[heading.attrs["id"]] = anchor + "-title"
+    return ids
+
+
+def main_heading(part, tags):
+    return next((node for node in public_walk(part) if node.tag in tags), None)
+
+
+def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
+    """Return (complete document, number of public slides)."""
+    slides = public_slides(source)
+    labels = TALK_LABELS["fr" if talk.french else "en"]
+    parts = [(slide, "slide-" + (slide.attrs.get("id") or str(index)), main_heading(slide, {"h1", "h2"}))
+             for index, (slide, *_) in enumerate(slides, 1)]
+    renderer = Renderer(talk.french, anchored_ids(parts), source_dir=source_dir, root_dir=root_dir)
+    articles, contents = [], []
+    for (slide, anchor, heading), (_, position, folio) in zip(parts, slides):
+        name = f"{labels['slide']} {folio}"
+        content, title = renderer.render_part(slide, anchor, heading=heading,
+                                              fallback=slide.attrs.get("data-toc") or name)
+        source_hash = escape(slide.attrs.get("id") or position, quote=True)
+        articles.append(article(anchor, content,
+                                f'<p class="reader-folio"><a href="index.html#/{source_hash}">{name}</a></p>\n'))
+        contents.append(outline_item(anchor, title))
+    meta = f"{len(slides)} {labels['slides'].lower()}"
+    if talk.duration_minutes:
+        meta += f" · {talk.duration_minutes} min"
+    return render_page(talk, site, labels, page_label=labels["slides"], meta=meta,
+                       contents=contents, articles=articles), len(slides)
+
+
+def poster_regions(node):
+    """The sheet in reading order: its sections, and whatever stands outside one.
+
+    A section inside another belongs to the outer one.
+    """
+    for child in node.children:
+        if isinstance(child, str) or excluded(child) or "poster-head" in child.classes or (
+                "poster-foot" in child.classes):
+            continue
+        if child.tag == "section":
+            yield "section", child
+        elif any(inner.tag == "section" for inner in public_walk(child)):
+            yield from poster_regions(child)
+        else:
+            yield "loose", child
+
+
+def render_poster_foot(foot, renderer, labels):
+    """The footer as a closing section, under the kicker its author gave it."""
+    kicker, thesis = first_with(foot, "poster-foot-kicker"), first_with(foot, "poster-foot-thesis")
+    title = plain(kicker) if kicker else labels["takeaway"]
+    if kicker:
+        kicker.children, kicker.attrs = [], {"hidden": None}
+    if thesis:
+        strong = Element("strong")
+        strong.children = thesis.children
+        thesis.tag, thesis.attrs, thesis.children = "p", {"class": "lead"}, [strong]
+    renderer.part, renderer.under = foot, title
+    return title, renderer.children(foot)
 
 
 def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
-    """Build a reflowing, accessible reading edition for a Bayreuth poster."""
-    french = poster.language.startswith("fr")
-    labels = {
-        "read": "Version de lecture" if french else "Reading edition",
-        "poster": "Poster",
-        "back": "Toutes les présentations" if french else "All talks & posters",
-        "skip": "Aller au contenu" if french else "Skip to content",
-        "top": "Haut de page" if french else "Top",
-        "contents": "Sections",
-        "section": "Section",
-        "table": "Tableau" if french else "Table",
-        "slides": "Diapositives" if french else "Slides",
-    }
-    def skip_node(node):
-        return excluded(node) or bool(node.classes & {"poster-qr", "poster-qr-plate", "poster-foot-qrs", "poster-logos"})
-
-    def visible(node):
-        return public_walk(node, skip_node)
-
-    counts = {"aside": 0, "attr": 0, "note": 0, "plugin": 0}
-    tree = Tree(strip_html_notes(source, counts))
-    sheet = next((el for el in visible(tree.root) if "poster-sheet" in el.classes), None)
+    """Return (complete document, number of sections) for a poster."""
+    labels = POSTER_LABELS["fr" if poster.french else "en"]
+    tree = Tree(strip_html_notes(source))
+    sheet = first_with(tree.root, "poster-sheet")
     if sheet is None:
         raise ValueError("poster has no .poster-sheet element")
-    sections = [el for el in visible(sheet) if el.tag == "section" and "poster-section" in el.classes]
-    foot = next((el for el in visible(sheet) if el.tag == "footer" and "poster-foot" in el.classes), None)
+    regions = list(poster_regions(sheet))
+    foot = first_with(sheet, "poster-foot")
+    parts = [(node, f"section-{index}", main_heading(node, {"h2", "h3"}))
+             for index, node in enumerate((node for kind, node in regions if kind == "section"), 1)]
+    everywhere = ([(node, "poster", None) for kind, node in regions if kind == "loose"] + parts
+                  + ([(foot, "takeaway", None)] if foot else []))
+    renderer = Renderer(poster.french, anchored_ids(everywhere), source_dir=source_dir, root_dir=root_dir)
 
-    def render_children(node, inside_link=False, verbatim=False):
-        return render_siblings(node, lambda child: render_node(child, inside_link, verbatim), verbatim)
+    articles, contents, pending = [], [], iter(parts)
+    for kind, node in regions:
+        if kind == "loose":
+            renderer.part, renderer.main_heading = node, None
+            if text := renderer.render(node).strip():
+                articles.append(text)
+            continue
+        _, anchor, heading = next(pending)
+        content, title = renderer.render_part(node, anchor, heading=heading,
+                                              fallback=(node.attrs.get("aria-label")
+                                                        or f'{labels["section"]} {len(contents) + 1}'))
+        articles.append(article(anchor, content))
+        contents.append(outline_item(anchor, title))
+    if foot:
+        title, content = render_poster_foot(foot, renderer, labels)
+        if content.strip():
+            articles.append(article("takeaway", f'<h2 id="takeaway-title">{escape(title)}</h2>\n{content.strip()}'))
+            contents.append(outline_item("takeaway", title))
 
-    def render_node(node, inside_link=False, verbatim=False):
-        if isinstance(node, str):
-            return escape(node)
-        if skip_node(node):
-            return ""
-        if node.tag == "svg":
-            return ""
-        content = render_children(node, inside_link or node.tag == "a",
-                                  verbatim or node.tag in {"pre", "code", "kbd", "samp"})
-        if node.tag not in TAGS:
-            return content
-        tag = "h2" if node.tag == "h1" else node.tag
-        attrs = {key: value for key, value in node.attrs.items() if key in ATTRS}
-        if node.tag == "a":
-            href = node.attrs.get("href")
-            if safe_url(href):
-                attrs["href"] = href
-        if node.tag == "img":
-            src = safe_url(node.attrs.get("src"))
-            if not src:
-                return ""
-            attrs.update(src=src, loading="lazy", decoding="async")
-        serialized = "".join(f' {key}' if value is None else f' {key}="{escape(str(value), quote=True)}"' for key, value in attrs.items())
-        result = f"<{tag}{serialized}>" + ("" if tag in VOID else content + f"</{tag}>")
-        if node.tag == "table":
-            result = f'<div class="reader-table" role="region" aria-label="{labels["table"]}" tabindex="0">{result}</div>'
-        return result
-
-    articles, contents = [], []
-    for index, sec in enumerate(sections, 1):
-        heading = next((el for el in visible(sec) if el.tag in {"h2", "h3"}), None)
-        title = " ".join(public_text(heading).split()) if heading else f'{labels["section"]} {index}'
-        anchor = f"section-{index}"
-        heading_id = f"{anchor}-title"
-        # Render section body; ensure its first h2 carries heading_id.
-        body_html = render_children(sec)
-        if heading is not None:
-            body_html = body_html.replace("<h2", f'<h2 id="{escape(heading_id)}"', 1)
-        else:
-            body_html = f'<h2 id="{escape(heading_id)}">{escape(title)}</h2>' + body_html
-        articles.append(f'''<section class="reader-slide" id="{escape(anchor)}" aria-labelledby="{escape(heading_id)}">
-{body_html.strip()}
-</section>''')
-        contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
-
-    if foot is not None:
-        thesis = next((el for el in visible(foot) if "poster-foot-thesis" in el.classes), None)
-        links = next((el for el in visible(foot) if "poster-foot-links" in el.classes), None)
-        foot_parts = []
-        if thesis is not None:
-            foot_parts.append(f'<p class="lead"><strong>{escape(" ".join(public_text(thesis).split()))}</strong></p>')
-        if links is not None:
-            foot_parts.append(render_node(links))
-        if foot_parts:
-            takeaway_title = "À retenir" if french else "Takeaway"
-            articles.append(f'''<section class="reader-slide" id="takeaway" aria-labelledby="takeaway-title">
-<h2 id="takeaway-title">{takeaway_title}</h2>
-{chr(10).join(foot_parts)}
-</section>''')
-            contents.append(f'<li><a href="#takeaway">{takeaway_title}</a></li>')
-
-    canonical = poster.canonical_url(site) + "read.html"
-    pdf = pdf_href(poster)
     slides_slug = poster.optional.get("slidesSlug")
-    slides_link = f'<a href="../../talks/{escape(slides_slug, quote=True)}/">{labels["slides"]}</a>' if slides_slug else ""
-    size_label = f"{poster.size.upper()} {poster.orientation}"
-    result = f'''<!DOCTYPE html>
-<html lang="{escape(poster.language)}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{escape(poster.title)} — {labels['read']}</title>
-  <meta name="description" content="{escape(poster.description, quote=True)}">
-{chr(10).join(render_citation(poster, site))}
-  <link rel="canonical" href="{escape(canonical, quote=True)}">
-  <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../shared/fonts/fonts.css">
-  <link rel="stylesheet" href="../../shared/reader.css">
-</head>
-<body id="top">
-  <a class="reader-skip" href="#content">{labels['skip']}</a>
-  <header class="reader-header">
-    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{labels['poster']}</a>{slides_link}<a href="{escape(pdf, quote=True)}">PDF</a></nav>
-    <p class="reader-label">{labels['read']}</p>
-    <h1>{escape(poster.display_title)}</h1>
-    <p class="reader-byline">{escape(' · '.join(poster.presenters))}</p>
-    <p>{escape(poster.venue)}</p>
-    <p class="reader-meta">{escape(size_label)} · {len(sections)} {labels['contents'].lower()}</p>
-  </header>
-  <main id="content">
-    <details class="reader-contents"><summary>{labels['contents']}</summary><nav aria-label="{labels['contents']}"><ol>{''.join(contents)}</ol></nav></details>
-    {chr(10).join(articles)}
-  </main>
-  <footer class="reader-footer"><a href="#top">{labels['top']}</a> · <a href="index.html">{labels['poster']}</a> · <a href="../../index.html">{labels['back']}</a></footer>
-</body>
-</html>
-'''
-    return result, len(sections)
+    subtitle, affiliation = first_with(sheet, "poster-subtitle"), first_with(sheet, "affiliation")
+    byline = f'    <p class="reader-affiliation">{escape(plain(affiliation))}</p>\n' if affiliation else ""
+    if subtitle and plain(subtitle).lower() not in poster.display_title.lower():
+        byline = f'    <p class="subtitle">{escape(plain(subtitle))}</p>\n' + byline
+    return render_page(
+        poster, site, labels, page_label="Poster", byline=byline,
+        companion=(f'<a href="../../talks/{escape(slides_slug, quote=True)}/">{labels["slides"]}</a>'
+                   if slides_slug else ""),
+        meta=f"{poster.size.upper()} {escape(poster.orientation)} · {len(parts)} {labels['contents'].lower()}",
+        contents=contents, articles=articles), len(parts)
