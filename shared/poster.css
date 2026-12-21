@@ -21,7 +21,8 @@
   --sky:    #44b8f2;
   --navy:   #00268a;
 
-  /* Derived perceptual mixes in OKLCH */
+  /* Derived perceptual mixes in OKLCH; the washes in OKLAB, because an OKLCH
+     mix rotates their hue to paper's nominal 250° (blue) */
   --green-deep:   color-mix(in oklch, var(--green), #06140d 26%);
   --green-field:  color-mix(in oklch, var(--green), #04140d 14%);
   --green-bright: color-mix(in oklch, var(--green), white 8%);
@@ -29,9 +30,9 @@
   --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
   --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%);
   --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);
-  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
-  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
-  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --green-wash:   color-mix(in oklab, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklab, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklab, var(--amber), var(--paper) 88%);
   --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%);
   --duo-ground:   #04140d;
 
@@ -85,8 +86,8 @@
   --pfs-body:    calc(24 * var(--ppt));
   --pfs-small:   calc(21 * var(--ppt));
   --pfs-label:   calc(20.5 * var(--ppt));
-  --pfs-caption: calc(17.5 * var(--ppt));
-  --pfs-chrome:  calc(16.5 * var(--ppt));
+  --pfs-caption: calc(20 * var(--ppt));
+  --pfs-chrome:  calc(18.5 * var(--ppt));
   --pfs-mono:    calc(18 * var(--ppt));
   --pfs-stat:    calc(54 * var(--ppt));
   --pfs-mega:    calc(76 * var(--ppt));
@@ -123,8 +124,7 @@
 
 /* Deep pole register (navy masthead / footer / dark band) */
 .poster-head,
-.poster-foot.navy,
-.poster-band.navy {
+.poster-foot.navy {
   --ond-text:     var(--paper);
   --ond-quiet:    color-mix(in oklch, var(--paper), transparent 16%);
   --ond-chrome:   color-mix(in oklch, var(--paper), transparent 24%);
@@ -135,8 +135,7 @@
 }
 
 /* Bright dark register (green footer / green band): Paper only, weight separates tiers */
-.poster-foot.green,
-.poster-band.green {
+.poster-foot.green {
   --ond-text:     var(--paper);
   --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
   --ond-chrome:   var(--paper);
@@ -485,17 +484,6 @@ body[data-size="a1"][data-orientation="landscape"] .poster-sheet { page: poster-
 .span-5  { grid-column: span 5; }
 .span-4  { grid-column: span 4; }
 
-.poster-cols {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  gap: var(--ps-lg);
-  align-items: start;
-}
-
-.poster-cols.ratio-3-2 { grid-template-columns: 3fr 2fr; }
-.poster-cols.ratio-2-3 { grid-template-columns: 2fr 3fr; }
-.poster-cols.ratio-5-4 { grid-template-columns: 5fr 4fr; }
-
 /* -----------------------------------------------------------------------------
    3. SECTIONS (ruled, not boxed — Broadsheet's signature green marker or rule)
    ----------------------------------------------------------------------------- */
@@ -537,21 +525,6 @@ body[data-size="a1"][data-orientation="landscape"] .poster-sheet { page: poster-
   margin-right: 0.3em;
   font-variant-numeric: tabular-nums;
 }
-
-.poster-col-head {
-  font-family: var(--font-label);
-  font-weight: 700;
-  font-size: var(--pfs-label);
-  letter-spacing: var(--track-case);
-  color: var(--ink-bold);
-  border-top: var(--p-rule-w) solid var(--rule);
-  padding-top: var(--ps-2xs);
-  margin: 0 0 var(--ps-xs);
-}
-
-.poster-col-head.green { border-top-color: var(--green); color: var(--green-deep); }
-.poster-col-head.navy  { border-top-color: var(--navy);  color: var(--navy); }
-.poster-col-head.warm  { border-top-color: var(--brown); color: var(--brown-deep); }
 
 /* -----------------------------------------------------------------------------
    4. EDITORIAL COMPONENTS (callout, stat ledger, table, quote, flow, source)
@@ -688,50 +661,6 @@ body[data-size="a1"][data-orientation="landscape"] .poster-sheet { page: poster-
   white-space: nowrap;
 }
 
-/* Key-value ledger */
-dl.poster-ledger {
-  margin: var(--ps-xs) 0 var(--ps-sm);
-  border-top: var(--p-rule-w) solid var(--rule);
-}
-
-dl.poster-ledger > div {
-  display: grid;
-  grid-template-columns: var(--ledger-key, 38%) 1fr;
-  gap: var(--ps-xs) var(--ps-sm);
-  padding: var(--ps-2xs) 0;
-  border-bottom: var(--p-hair-w) solid var(--line);
-  align-items: baseline;
-}
-
-dl.poster-ledger dt {
-  font-family: var(--font-label);
-  font-weight: 700;
-  font-size: var(--pfs-small);
-  letter-spacing: var(--track-case);
-  color: var(--ink-soft);
-}
-
-dl.poster-ledger dd {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: var(--pfs-small);
-  line-height: 1.28;
-  color: var(--ink);
-}
-
-dl.poster-ledger.split > div {
-  grid-template-columns: 1fr auto;
-}
-
-dl.poster-ledger.split dd {
-  font-family: var(--font-label);
-  font-weight: 700;
-  color: var(--ink-bold);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .none {
   color: var(--ink-faint);
   font-style: italic;
@@ -838,14 +767,6 @@ dl.poster-ledger.split dd {
   margin: var(--ps-2xs) 0 0;
 }
 
-/* Sunken inset (flat, no border) */
-.poster-inset {
-  background: var(--sunken);
-  border-radius: var(--p-radius-md);
-  padding: var(--ps-sm) var(--ps-md);
-  margin: var(--ps-xs) 0 var(--ps-sm);
-}
-
 /* Headline metric strip (3–4 oversized numbers across the sheet) */
 .poster-kpi-strip {
   display: grid;
@@ -930,7 +851,7 @@ dl.poster-ledger.split dd {
 
 .poster-bar-row {
   display: grid;
-  grid-template-columns: calc(54 * var(--pmm)) 1fr calc(22 * var(--pmm));
+  grid-template-columns: calc(64 * var(--pmm)) 1fr calc(30 * var(--pmm));
   align-items: center;
   gap: var(--ps-xs);
   margin-top: calc(3 * var(--pmm));
@@ -1091,10 +1012,11 @@ dl.poster-ledger.split dd {
   flex: 0 0 auto;
 }
 
+/* 50 mm scans from about half a metre, the distance people stand at a poster. */
 .poster-qr-plate img {
   display: block;
-  width: calc(28 * var(--pmm));
-  height: calc(28 * var(--pmm));
+  width: calc(50 * var(--pmm));
+  height: calc(50 * var(--pmm));
   image-rendering: pixelated;
 }
 
@@ -1102,7 +1024,7 @@ dl.poster-ledger.split dd {
   display: flex;
   flex-direction: column;
   gap: calc(1.2 * var(--pmm));
-  max-width: calc(64 * var(--pmm));
+  max-width: calc(76 * var(--pmm));
 }
 
 .poster-qr-label b {
@@ -1116,7 +1038,7 @@ dl.poster-ledger.split dd {
 .poster-qr-label span {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: calc(13.5 * var(--ppt));
+  font-size: calc(17 * var(--ppt));
   line-height: 1.25;
   color: var(--ond-quiet);
   overflow-wrap: break-word;
@@ -1303,8 +1225,22 @@ dl.poster-ledger.split dd {
     padding: 0.5rem 0.75rem;
     gap: 0.45rem;
   }
-  .poster-toolbar-title {
+  .poster-toolbar-title,
+  .poster-toolbar-badge,
+  .poster-tb-btn[data-poster-print] {
     display: none;
+  }
+  /* Reading comes first on a phone: the sheet itself is far too small there. */
+  .poster-tb-link.read {
+    order: -1;
+    background: var(--green-deep);
+    border-color: var(--green-deep);
+    color: var(--paper);
+  }
+  .poster-tb-link.primary:not(:hover) {
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--ink);
   }
   .poster-viewport {
     padding: 0.75rem;

@@ -129,8 +129,8 @@
       "green-wash": {
         "role": "primary",
         "displayName": "Line Wash (state ground)",
-        "canonical": "#e7f0f7",
-        "purpose": "color-mix(in oklch, #009260, paper 90%). The palest ground in the system: the highlighted code line and the filled .depth row. At 90% Paper it resolves to oklch(0.950 0.014 241) — a cool near-white that reads as a marked row, not as a green tint.",
+        "canonical": "#e7f1ec",
+        "purpose": "color-mix(in oklab, #009260, paper 90%). The palest ground in the system: the highlighted code line and the filled .depth row. At 90% Paper it resolves to #e7f1ec, a near-white with a trace of the lead green. Mixed in OKLAB: an OKLCH mix turned the hue to Paper's 250° and painted it blue.",
         "tonalRamp": [
           "oklch(0.15 0.014 254)",
           "oklch(0.27 0.014 254)",
@@ -237,8 +237,8 @@
       "scroll-thumb": {
         "role": "primary",
         "displayName": "Scroll Thumb (themed scrollbar furniture)",
-        "canonical": "#32a68f",
-        "purpose": "color-mix(in oklch, green, paper 18%), mixed inline in 05-embeds-code.css:48 for the .scroll-panel webkit thumb (11px track, 3px Sunken inset, pill radius). Lightened so browser furniture does not read as the lead colour; Firefox's scrollbar-color takes --green directly. One user."
+        "canonical": "#4da57b",
+        "purpose": "color-mix(in oklab, green, paper 18%), mixed inline in 05-embeds-code.css for the .scroll-panel webkit thumb (11px track, 3px Sunken inset, pill radius). Lightened so browser furniture does not read as the lead colour; Firefox's scrollbar-color takes --green directly. One user."
       },
       "gold-wash": {
         "role": "tertiary",

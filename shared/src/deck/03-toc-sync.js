@@ -90,6 +90,19 @@
     tocLastFocus = null;
   }
   function toggleTOC(){ if (overlay) (overlay.classList.contains("open") ? closeTOC() : openTOC()); }
+  /* A presenter remote sends Page Down / Page Up and nothing else, so over an
+     open overlay those two must still move the talk: close it, then step.
+     Swallowed, they left the presenter pressing a dead button at the lectern
+     (the scroll panels make the same exception). The step goes through reveal's
+     own key handler, so a deck that binds the keys itself keeps its binding. */
+  function remoteKey(e, close) {
+    if (e.key !== "PageDown" && e.key !== "PageUp") return false;
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    e.preventDefault(); e.stopPropagation();
+    close();
+    Reveal.triggerKey(e.key === "PageDown" ? 34 : 33);
+    return true;
+  }
   /* While the TOC is open, keys must act on the DIALOG, never on the deck
      behind it: Tab is trapped inside, arrows move between entries, Escape
      closes, and everything else is stopped before reveal's own key handler.
@@ -98,6 +111,7 @@
     if (!overlay || !overlay.classList.contains("open")) return;
     if (e.key === "Tab") { trapTOCFocus(e); e.stopPropagation(); return; }
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeTOC(); return; }
+    if (remoteKey(e, closeTOC)) return;
     // The dialog's own footer names T and O, so both have to work from inside
     // it rather than be swallowed with every other key: T is the same toggle
     // that opened the contents, and O hands over to reveal's overview.

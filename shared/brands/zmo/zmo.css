@@ -373,7 +373,7 @@ body[data-brand="zmo"] .reveal .kicker {
   text-transform: none; letter-spacing: 0; margin: 0 0 6px;
 }
 body[data-brand="zmo"] .reveal .kicker::before { content: none; }
-body[data-brand="zmo"] .reveal :is(.source, .cite, .small, small, figcaption) {
+body[data-brand="zmo"] .reveal :is(.source, .small, small, figcaption) {
   font-family: var(--zmo-font); font-size: var(--fs-caption); font-style: normal; color: var(--zmo-muted);
 }
 body[data-brand="zmo"] .reveal .muted { color: var(--zmo-muted); }

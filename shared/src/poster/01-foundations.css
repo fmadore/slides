@@ -21,7 +21,8 @@
   --sky:    #44b8f2;
   --navy:   #00268a;
 
-  /* Derived perceptual mixes in OKLCH */
+  /* Derived perceptual mixes in OKLCH; the washes in OKLAB, because an OKLCH
+     mix rotates their hue to paper's nominal 250° (blue) */
   --green-deep:   color-mix(in oklch, var(--green), #06140d 26%);
   --green-field:  color-mix(in oklch, var(--green), #04140d 14%);
   --green-bright: color-mix(in oklch, var(--green), white 8%);
@@ -29,9 +30,9 @@
   --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
   --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%);
   --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);
-  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
-  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
-  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --green-wash:   color-mix(in oklab, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklab, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklab, var(--amber), var(--paper) 88%);
   --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%);
   --duo-ground:   #04140d;
 
@@ -85,8 +86,8 @@
   --pfs-body:    calc(24 * var(--ppt));
   --pfs-small:   calc(21 * var(--ppt));
   --pfs-label:   calc(20.5 * var(--ppt));
-  --pfs-caption: calc(17.5 * var(--ppt));
-  --pfs-chrome:  calc(16.5 * var(--ppt));
+  --pfs-caption: calc(20 * var(--ppt));
+  --pfs-chrome:  calc(18.5 * var(--ppt));
   --pfs-mono:    calc(18 * var(--ppt));
   --pfs-stat:    calc(54 * var(--ppt));
   --pfs-mega:    calc(76 * var(--ppt));
@@ -123,8 +124,7 @@
 
 /* Deep pole register (navy masthead / footer / dark band) */
 .poster-head,
-.poster-foot.navy,
-.poster-band.navy {
+.poster-foot.navy {
   --ond-text:     var(--paper);
   --ond-quiet:    color-mix(in oklch, var(--paper), transparent 16%);
   --ond-chrome:   color-mix(in oklch, var(--paper), transparent 24%);
@@ -135,8 +135,7 @@
 }
 
 /* Bright dark register (green footer / green band): Paper only, weight separates tiers */
-.poster-foot.green,
-.poster-band.green {
+.poster-foot.green {
   --ond-text:     var(--paper);
   --ond-quiet:    color-mix(in oklch, var(--paper), transparent 5%);
   --ond-chrome:   var(--paper);

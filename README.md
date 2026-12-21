@@ -183,7 +183,8 @@ the repo to other devices on the network (a phone checking the narrow layout).
 
 **Keyboard:** `←/→` navigate · `G` jump to slide (type a number, Enter) · `T` table of
 contents · `O` overview · `F` fullscreen · `S` speaker notes · `Ctrl/Cmd+Shift+F` search
-across slides · `Esc` close overlays. On-screen ‹ › buttons and a **Contents** button
+across slides · `?` help · `Esc` close overlays. `Page Up`/`Page Down` (a presenter
+remote) close an open overlay and move on. On-screen ‹ › buttons and a **Contents** button
 sit in the footer.
 
 **Read as a page:** append `?view=scroll` to a talk's URL for reveal's scroll view — the

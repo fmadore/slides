@@ -1,8 +1,8 @@
   /* ---- image lightbox: view a figure/screenshot full-screen ----------------
      Fully keyboard-operable: every zoomable image is a focusable control that
      opens with Enter/Space; the dialog focuses its close button, traps Tab,
-     navigates with the arrow keys, closes with Escape, and returns focus to
-     the originating image. hidden/inert state mirrors the visual state. ------ */
+     navigates with the arrow keys or its previous/next buttons, closes with
+     Escape, and returns focus to the originating image. hidden/inert state mirrors the visual state. ------ */
   /* Reveal 5.2+ ships a lightbox of its own, opened by data-preview-image /
      -video / -link on any element inside .slides — the way to show a screencast
      or an on-demand live site, which this viewer (images, one <img src>) cannot.
@@ -32,6 +32,10 @@
     lightbox = elem(
       '<div class="deck-lightbox" role="dialog" aria-modal="true" aria-label="' + STR.imageViewer + '">' +
         '<button class="lightbox-close" aria-label="' + STR.imageClose + '">' + ICON.close + "</button>" +
+        (list.length > 1
+          ? '<button class="lightbox-prev" aria-label="' + STR.imagePrev + '" title="' + STR.imagePrev + ' (←)">' + ICON.prev + "</button>" +
+            '<button class="lightbox-next" aria-label="' + STR.imageNext + '" title="' + STR.imageNext + ' (→)">' + ICON.next + "</button>"
+          : "") +
         '<figure class="lightbox-figure"><img alt=""><figcaption></figcaption></figure>' +
       "</div>"
     );
@@ -40,6 +44,11 @@
     lbImg = lightbox.querySelector("img");
     var lbCap = lightbox.querySelector("figcaption");
     var lbClose = lightbox.querySelector(".lightbox-close");
+    var lbControls = Array.from(lightbox.querySelectorAll("button"));
+    [[".lightbox-prev", -1], [".lightbox-next", 1]].forEach(function (pair) {
+      var button = lightbox.querySelector(pair[0]);
+      if (button) button.addEventListener("click", function (e) { e.stopPropagation(); showAt(curIdx + pair[1]); });
+    });
     var curIdx = -1, lbLastFocus = null, request = 0;
     lbCap.setAttribute("aria-live", "polite");
     function showAt(i) {
@@ -102,9 +111,11 @@
       // Tab stays available so the dialog is keyboard-traversable — trap it inside.
       if (e.key === "Tab") {
         e.preventDefault(); e.stopPropagation();
-        lbClose.focus();
+        var at = lbControls.indexOf(document.activeElement);
+        lbControls[(at + (e.shiftKey ? -1 : 1) + lbControls.length) % lbControls.length].focus();
         return;
       }
+      if (remoteKey(e, closeLightbox)) return;
       e.stopPropagation(); // never drive the deck behind the lightbox
       if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); showAt(curIdx + 1); }

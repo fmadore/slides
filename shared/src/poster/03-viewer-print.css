@@ -179,8 +179,22 @@
     padding: 0.5rem 0.75rem;
     gap: 0.45rem;
   }
-  .poster-toolbar-title {
+  .poster-toolbar-title,
+  .poster-toolbar-badge,
+  .poster-tb-btn[data-poster-print] {
     display: none;
+  }
+  /* Reading comes first on a phone: the sheet itself is far too small there. */
+  .poster-tb-link.read {
+    order: -1;
+    background: var(--green-deep);
+    border-color: var(--green-deep);
+    color: var(--paper);
+  }
+  .poster-tb-link.primary:not(:hover) {
+    background: transparent;
+    border-color: var(--line-strong);
+    color: var(--ink);
   }
   .poster-viewport {
     padding: 0.75rem;

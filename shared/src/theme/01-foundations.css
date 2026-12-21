@@ -40,7 +40,10 @@
   --sky:    #44b8f2;   /* Hellblau                             */
   --navy:   #00268a;   /* Dunkelblau · structural deep colour  */
 
-  /* derived, perceptually in OKLCH so the steps look even */
+  /* derived, perceptually in OKLCH so the steps look even. The washes mix in
+     OKLAB instead: OKLCH interpolates hue as an angle, and paper carries a
+     nominal 250°, so a 90% paper mix turned the green and the amber wash the
+     same pale blue. */
   --green-deep:   color-mix(in oklch, var(--green), #06140d 26%); /* AA green for text/links on light */
   --green-field:  color-mix(in oklch, var(--green), #04140d 14%); /* the saturated green plane         */
   --green-bright: color-mix(in oklch, var(--green), white 8%);
@@ -48,9 +51,9 @@
   --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
   --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%); /* AA brown for small text on light  */
   --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);   /* AA gold on dark fields            */
-  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
-  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
-  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --green-wash:   color-mix(in oklab, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklab, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklab, var(--amber), var(--paper) 88%);
   --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%); /* the warm "stakes" field    */
   --duo-ground:   #04140d;                                        /* duotone plate backing      */
 
@@ -394,7 +397,8 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal h4 { font-size: var(--fs-lead); }
 
 /* The standard slide title — gothic, with the signature heavy green marker
-   above it. (.no-rule kept as a harmless no-op so existing decks stay valid.) */
+   above it. .no-rule drops the marker; .wide drops the 22ch cap for a title that
+   reads better on one line. */
 .reveal .slide-title {
   position: relative;
   margin-bottom: var(--space-lg); max-width: 22ch;
@@ -405,6 +409,7 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
   width: 2.6rem; height: var(--bar); border-radius: 1px;
   background: var(--green);
 }
+.reveal .slide-title.wide { max-width: none; }
 .reveal .slide-title.no-rule::before { display: none; }
 .reveal .slide-title.no-rule { padding-top: 0; }
 
