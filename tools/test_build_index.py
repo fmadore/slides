@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import tempfile
 import unittest
 from unittest import mock
@@ -92,7 +93,23 @@ class BuildBlock(unittest.TestCase):
     def test_list_sits_under_an_h2_so_the_outline_skips_no_level(self):
         block = build_index.build_block({"talks": [talk()]})
         self.assertIn('<h2 class="label">The talks</h2>', block)
-        self.assertIn('<h3 class="talk-title">', block)
+        self.assertIn('<h3 class="year">2026</h3>', block)
+        self.assertIn('<h4 class="talk-title">', block)
+
+    def test_each_year_has_its_own_heading_and_list(self):
+        block = build_index.build_block({"talks": [
+            talk(slug="2025-01-01-a", date="2025-01-01"), talk(slug="2026-05-05-c", date="2026-05-05"),
+            talk(slug="2026-01-01-b", date="2026-01-01")]})
+        self.assertEqual(re.findall(r'<h3 class="year"[^>]*>(\d+)<|href="(talks/[^"]+)/" data-no="(\d+)"', block),
+                         [("2026", "", ""), ("", "talks/2026-05-05-c", "03"), ("", "talks/2026-01-01-b", "02"),
+                          ("2025", "", ""), ("", "talks/2025-01-01-a", "01")])
+        self.assertEqual(block.count('<ol class="talks">'), 2)
+
+    def test_no_row_says_whether_it_is_upcoming(self):
+        """That depends on the day the page is read; the page works it out."""
+        block = build_index.build_block({"talks": [talk(slug="2099-01-01-far", date="2099-01-01")]})
+        self.assertIn('<time datetime="2099-01-01">01 Jan 2099</time>', block)
+        self.assertNotIn("pcoming", block)
 
     def test_talks_are_newest_first_and_counted(self):
         block = build_index.build_block({"talks": [

@@ -224,6 +224,26 @@ class PosterLandingRenderingTests(unittest.TestCase):
         self.assertIn('href="posters/2027-01-21-hong-kong-demo/poster.pdf">PDF</a>', block)
         self.assertIn('href="talks/2027-01-21-hong-kong-demo/">Slides</a>', block)
 
+    def test_a_poster_made_for_a_listed_talk_is_a_link_on_its_row(self):
+        slug = "2027-01-21-hong-kong-demo"
+        shared = {key: value for key, value in poster_row().items() if key not in {"size", "orientation"}}
+        talks = {"talks": [shared | {"slug": slug, "title": "A talk", "tags": ["OCR"]}]}
+        posters = {"posters": [poster_row(slidesSlug=slug, posterTitle="Uncommon words"),
+                               poster_row(slug="2026-05-05-alone", date="2026-05-05", title="Alone")]}
+        talk_row = build_index.build_block(talks, posters)
+        self.assertIn(f'<a href="posters/{slug}/">Poster</a>', talk_row)
+        self.assertIn('data-tags="OCR|AMIRA|AI"', talk_row)
+        search = talk_row.split('data-search="', 1)[1].split('"', 1)[0]
+        self.assertIn("poster defining its own terms uncommon words", search)
+        section = build_index.build_posters_block(posters, talks)
+        self.assertNotIn(slug, section)
+        self.assertIn('href="posters/2026-05-05-alone/" data-no="P01"', section)
+        self.assertIn('data-total="1">01 poster<', section)
+        only = {"posters": posters["posters"][:1]}
+        self.assertNotIn("<section", build_index.build_posters_block(only, talks))
+
+    def test_sitemap_lists_posters(self):
+        posters_manifest = {"posters": [poster_row()]}
         sitemap = build_index.build_sitemap({"site": "https://slides.example.test", "talks": []}, posters_manifest)
         self.assertIn("<loc>https://slides.example.test/posters/2027-01-21-hong-kong-demo/</loc>", sitemap)
         self.assertIn("<loc>https://slides.example.test/posters/2027-01-21-hong-kong-demo/read.html</loc>", sitemap)
