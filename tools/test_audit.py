@@ -188,6 +188,22 @@ class HtmlChecks(AuditCase):
         for reference in ("one.png", "two.png", "poster.jpg", "file.pdf"):
             self.assertReports(reference)
 
+    def test_slide_backgrounds_are_references(self):
+        self.audit('<section data-background-image="assets/one.png, assets/two.png"></section>'
+                   '<section data-background-video="talk.mp4" data-background-color="#fff"></section>'
+                   '<section data-background="three.jpg"></section><section data-background="navy"></section>'
+                   '<section data-background-iframe="four.html"></section>')
+        for reference in ("one.png", "two.png", "talk.mp4", "three.jpg", "four.html"):
+            self.assertReports(reference)
+        self.assertEqual(len(self.rep.errors), 5)
+
+    def test_an_image_used_only_as_a_background_is_no_orphan(self):
+        self.make_repo()
+        self.write("talks/2026-01-01-demo/assets/bg.png", b"\x89PNG")
+        self.write("talks/2026-01-01-demo/index.html", '<section data-background-image="assets/bg.png"></section>')
+        audit.audit_assets(self.rep)
+        self.assertSilent("warnings")
+
     def test_missing_inline_css_url(self):
         self.audit('<style>.cover{background:url("assets/missing.jpg")}</style>')
         self.assertReports("missing local inline CSS reference")

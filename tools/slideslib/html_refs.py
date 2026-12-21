@@ -14,6 +14,10 @@ SMIL_TAGS = {"animate": "animate", "animatemotion": "animateMotion",
              "animatetransform": "animateTransform", "animatecolor": "animateColor",
              "set": "set"}
 
+# When reveal takes a bare data-background for a picture, not a colour.
+BACKGROUND_IMAGE_RE = re.compile(r"^(?:https?:|//)|\.(?:svg|png|jpe?g|gif|bmp|webp)(?:[?#\s]|$)", re.I)
+
+
 class DeckParser(HTMLParser):
     """Collect the references and structures the audit cares about."""
 
@@ -83,6 +87,14 @@ class DeckParser(HTMLParser):
                 self.frame_open_same_tab.append(a["href"])
         elif tag == "aside" and "notes" in (a.get("class") or "").split():
             self.notes += 1
+        # Reveal paints these itself, so nothing else in the markup names them.
+        for key, kind in (("data-background-image", "background"), ("data-background-video", "background"),
+                          ("data-background-iframe", "iframe")):
+            for url in (a.get(key) or "").split(","):
+                if url.strip():
+                    self.refs.append((kind, url.strip()))
+        if BACKGROUND_IMAGE_RE.search(a.get("data-background") or ""):
+            self.refs.append(("background", a["data-background"].strip()))
         for key in ("data-skill-src", "data-embed-src"):
             if a.get(key):
                 self.refs.append(("embed", a[key]))
