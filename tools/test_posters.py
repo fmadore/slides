@@ -17,12 +17,12 @@ from slideslib.manifest import (
     parse_poster_manifest,
     manifest_text,
 )
-from slideslib.poster_metadata import (
+from slideslib.metadata import (
     POSTER_CONFIG_END,
     POSTER_CONFIG_START,
     POSTER_HEAD_END,
     POSTER_HEAD_START,
-    sync_poster_html,
+    sync_html,
 )
 from slideslib.reader import render_poster_reader
 
@@ -122,7 +122,7 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
             "site": "https://slides.example.test",
             "posters": [poster_row(slidesSlug="2027-01-21-hong-kong-demo")],
         }).posters[0]
-        synced = sync_poster_html(self.SAMPLE_HTML, poster, "https://slides.example.test")
+        synced = sync_html(self.SAMPLE_HTML, poster, "https://slides.example.test")
         self.assertIn('<html lang="en">', synced)
         self.assertIn('"@type": "Poster"', synced)
         self.assertIn('citation_pdf_url" content="https://slides.example.test/posters/2027-01-21-hong-kong-demo/poster.pdf"', synced)
@@ -132,7 +132,7 @@ class PosterMetadataAndReaderTests(unittest.TestCase):
         poster = parse_poster_manifest({"site": "https://example.org", "posters": [
             poster_row(size="a1", orientation="landscape", pdf="downloads/sheet.pdf")
         ]}).posters[0]
-        page = sync_poster_html(self.SAMPLE_HTML, poster, "https://example.org")
+        page = sync_html(self.SAMPLE_HTML, poster, "https://example.org")
         self.assertIn('data-size="a1" data-orientation="landscape"', page)
         self.assertIn('pdfUrl: "../../downloads/sheet.pdf"', page)
         reader, _ = render_poster_reader(page, poster, "https://example.org")

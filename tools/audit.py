@@ -46,9 +46,9 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
-from slideslib.deck_metadata import CONFIG_START, HEAD_START, sync_deck_html
 from slideslib.manifest import ManifestValidationError, load_manifest, load_poster_manifest
-from slideslib.poster_metadata import POSTER_CONFIG_START, POSTER_HEAD_START, sync_poster_html
+from slideslib.metadata import (CONFIG_START, HEAD_START, POSTER_CONFIG_START, POSTER_HEAD_START,
+                                sync_html)
 from slideslib.publication import reference_errors
 from slideslib.notes import remaining_notes
 from slideslib.reader import Tree, text_blocks
@@ -198,7 +198,7 @@ def audit_manifest(rep):
             source = handle.read()
         if HEAD_START in source or CONFIG_START in source:
             try:
-                expected = sync_deck_html(source, talk, manifest.site)
+                expected = sync_html(source, talk, manifest.site)
             except ValueError as exc:
                 rep.error(os.path.relpath(deck, ROOT), f"generated metadata markers are incomplete: {exc}")
             else:
@@ -249,7 +249,7 @@ def audit_poster_manifest(rep):
             source = handle.read()
         if POSTER_HEAD_START in source or POSTER_CONFIG_START in source:
             try:
-                expected = sync_poster_html(source, poster, manifest.site)
+                expected = sync_html(source, poster, manifest.site)
             except ValueError as exc:
                 rep.error(os.path.relpath(page, ROOT), f"generated poster metadata markers are incomplete: {exc}")
             else:

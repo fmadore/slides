@@ -37,7 +37,7 @@ from slideslib.manifest import (
     ManifestValidationError,
     manifest_text,
 )
-from slideslib.poster_metadata import sync_poster_html
+from slideslib.metadata import sync_html
 
 # Reuse helpers from new-talk.py without duplicating logic.
 import importlib.util
@@ -177,7 +177,7 @@ def main(argv=None):
         else:
             _new_talk.write_qr(stage / "assets" / "qr-poster.png", url)
 
-        source = sync_poster_html(source, poster, manifest.site)
+        source = sync_html(source, poster, manifest.site)
         index.write_text(source, encoding="utf-8")
 
         if args.dry_run:

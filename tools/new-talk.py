@@ -31,9 +31,9 @@ TOOLS = Path(__file__).resolve().parent
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
-from slideslib.deck_metadata import sync_deck_html
 from slideslib.files import atomic_write
 from slideslib.manifest import Talk, load_manifest, manifest_text
+from slideslib.metadata import sync_html
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "talks" / "_template"
@@ -198,7 +198,7 @@ def main(argv=None):
             f'      <div class="byline">\n        <span class="name">{escaped_presenter}</span>',
             "cover presenter",
         )
-        source = sync_deck_html(source, talk, manifest.site)
+        source = sync_html(source, talk, manifest.site)
         if args.no_qr:
             source = omit_qr_markup(source)
             (staged / "assets" / "qr-slides.png").unlink(missing_ok=True)

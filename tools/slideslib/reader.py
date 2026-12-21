@@ -11,9 +11,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from .deck_metadata import render_citation
+from .metadata import pdf_href, render_citation
 from .notes import strip_html_notes
-from .poster_metadata import poster_pdf_href, render_poster_citation
 from .publication import is_excluded
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -318,9 +317,7 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
 </section>''')
         contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
     canonical = talk.canonical_url(site) + "read.html"
-    pdf = talk.optional.get("pdf", "slides.pdf")
-    if "pdf" in talk.optional and not urlsplit(pdf).scheme:
-        pdf = "../../" + pdf.lstrip("/")
+    pdf = pdf_href(talk)
     duration = getattr(talk, "duration_minutes", None)
     metadata = f"{len(slides)} {labels['slides'].lower()}" + (f" · {duration} min" if duration else "")
     result = f'''<!DOCTYPE html>
@@ -450,7 +447,7 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
             contents.append(f'<li><a href="#takeaway">{takeaway_title}</a></li>')
 
     canonical = poster.canonical_url(site) + "read.html"
-    pdf = poster_pdf_href(poster)
+    pdf = pdf_href(poster)
     slides_slug = poster.optional.get("slidesSlug")
     slides_link = f'<a href="../../talks/{escape(slides_slug, quote=True)}/">{labels["slides"]}</a>' if slides_slug else ""
     size_label = f"{poster.size.upper()} {poster.orientation}"
@@ -461,7 +458,7 @@ def render_poster_reader(source, poster, site, source_dir=None, root_dir=None):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{escape(poster.title)} — {labels['read']}</title>
   <meta name="description" content="{escape(poster.description, quote=True)}">
-{chr(10).join(render_poster_citation(poster, site))}
+{chr(10).join(render_citation(poster, site))}
   <link rel="canonical" href="{escape(canonical, quote=True)}">
   <link rel="icon" href="../../shared/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../shared/fonts/fonts.css">

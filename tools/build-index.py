@@ -26,14 +26,13 @@ TOOLS = os.path.dirname(os.path.abspath(__file__))
 if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
-from slideslib.deck_metadata import sync_deck_html
 from slideslib.files import atomic_write
 from slideslib.manifest import (
     ManifestValidationError,
     load_manifest,
     load_poster_manifest,
 )
-from slideslib.poster_metadata import sync_poster_html
+from slideslib.metadata import sync_html
 from slideslib.reader import render_poster_reader, render_reader
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -236,7 +235,7 @@ def main(argv=None):
         with open(path, encoding="utf-8") as fh:
             original = fh.read()
         try:
-            rendered = sync_deck_html(original, talk, manifest_model.site, adopt_legacy=True)
+            rendered = sync_html(original, talk, manifest_model.site)
             reader, slide_count = render_reader(rendered, talk, manifest_model.site,
                                                source_dir=os.path.dirname(path), root_dir=ROOT)
         except ValueError as exc:
@@ -261,7 +260,7 @@ def main(argv=None):
             with open(path, encoding="utf-8") as fh:
                 original = fh.read()
             try:
-                rendered = sync_poster_html(original, poster, poster_model.site)
+                rendered = sync_html(original, poster, poster_model.site)
                 reader, _ = render_poster_reader(rendered, poster, poster_model.site,
                                                  source_dir=os.path.dirname(path), root_dir=ROOT)
             except ValueError as exc:
