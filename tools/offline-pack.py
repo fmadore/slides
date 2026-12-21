@@ -12,6 +12,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 
 from slideslib.manifest import load_manifest, load_poster_manifest
+from slideslib.metadata import pdf_href, pdf_url
 from slideslib.publication import generated_export, reference_errors
 from slideslib.publisher import BUILD_MARKER, build
 from slideslib.html_refs import is_local, local_path
@@ -77,6 +78,31 @@ def redirect_unbundled_exports(site, canonical):
         if parser.spans:
             path.write_text(source, encoding='utf-8')
 
+
+def redirect_poster_pdf(site, poster, canonical):
+    """The poster's own PDF button reads POSTER_CONFIG, not a link."""
+    page = site / 'posters' / poster.slug / 'index.html'
+    href = pdf_href(poster)
+    if not is_local(href) or Path(local_path(str(page.parent), href, str(site))).exists():
+        return
+    source = page.read_text(encoding='utf-8')
+    page.write_text(source.replace(f'pdfUrl: {json.dumps(href, ensure_ascii=False)}',
+                                   f'pdfUrl: {json.dumps(pdf_url(poster, canonical), ensure_ascii=False)}', 1),
+                    encoding='utf-8')
+
+
+def catalogue(site, heading, entries):
+    """One list of the pages in this archive, for its own index.html."""
+    if not entries:
+        return ''
+    rows = []
+    for entry in entries:
+        href = f'{entry.COLLECTION}/{entry.slug}/'
+        reading = f' · <a href="{href}read.html">Read</a>' if (site / href / 'read.html').is_file() else ''
+        rows.append(f'<li><a href="{href}">{html.escape(entry.title)}</a>{reading}</li>')
+    return f'<h2>{heading}</h2><ul>' + ''.join(rows) + '</ul>'
+
+
 def pack(source, output, wanted=None):
     source, output = Path(source).resolve(), Path(output).resolve()
     if output.suffix.lower() != '.zip':
@@ -99,35 +125,33 @@ def pack(source, output, wanted=None):
         for deck in (site / 'talks').iterdir():
             if deck.is_dir() and deck.name not in selected_slugs:
                 shutil.rmtree(deck)
-        if wanted is not None and (site / 'posters').is_dir():
-            manifest_path = source / 'posters' / 'posters.json'
-            companions = {p.slug for p in load_poster_manifest(manifest_path).posters
-                          if p.optional.get('slidesSlug') in selected_slugs}
+        posters = []
+        if (site / 'posters').is_dir():
+            listed = load_poster_manifest(source / 'posters' / 'posters.json').posters
+            posters = [poster for poster in listed if (site / 'posters' / poster.slug).is_dir()
+                       and (wanted is None or poster.optional.get('slidesSlug') in selected_slugs)]
             for poster in (site / 'posters').iterdir():
-                if poster.is_dir() and poster.name not in companions:
+                if poster.is_dir() and poster.name not in {item.slug for item in posters}:
                     shutil.rmtree(poster)
         for name in (BUILD_MARKER, 'CNAME', 'sitemap.xml', 'robots.txt', '404.html'):
             (site / name).unlink(missing_ok=True)
-        links = []
-        for talk in selected:
-            title = html.escape(talk.title)
-            href = f'talks/{talk.slug}/'
-            reading = (f' · <a href="{href}read.html">Read</a>'
-                       if (site / href / 'read.html').is_file() else '')
-            links.append(f'<li><a href="{href}">{title}</a>{reading}</li>')
         (site / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<title>Offline rehearsal</title><h1>Offline rehearsal</h1>'
             '<p>Static assets and authored fallbacks are included. Live demos and external links require a network.</p>'
-            '<ul>' + ''.join(links) + '</ul><p>See START.txt for instructions.</p></html>', encoding='utf-8')
+            + catalogue(site, 'Talks', selected) + catalogue(site, 'Posters', posters)
+            + '<p>See START.txt for instructions.</p></html>', encoding='utf-8')
         (site / 'START.txt').write_text(START, encoding='utf-8')
         (site / 'serve.py').write_text(SERVER, encoding='utf-8')
         (site / 'offline-manifest.json').write_text(json.dumps({
             'formatVersion': 1, 'notesIncluded': False,
             'talks': [talk.slug for talk in selected],
+            'posters': [poster.slug for poster in posters],
             'networkRehearsalVerified': False,
         }, indent=2) + '\n', encoding='utf-8')
         redirect_unbundled_exports(site, manifest.site)
+        for poster in posters:
+            redirect_poster_pdf(site, poster, manifest.site)
         broken = list(reference_errors(site))
         if broken:
             raise ValueError('offline references failed (include linked decks): ' + '; '.join(
@@ -141,7 +165,7 @@ def pack(source, output, wanted=None):
                     info.external_attr = 0o644 << 16
                     zipped.writestr(info, path.read_bytes())
         os.replace(archive, output)
-    return selected_slugs
+    return selected, posters
 
 
 def main():
@@ -151,10 +175,10 @@ def main():
     args = parser.parse_args()
     wanted = {slug.strip() for slug in args.decks.split(',') if slug.strip()} if args.decks else None
     try:
-        selected = pack(ROOT, args.output, wanted)
+        talks, posters = pack(ROOT, args.output, wanted)
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
-    print(f'Created {args.output}: {len(selected)} talk(s), shared runtime and authored fallbacks; no speaker notes.')
+    print(f'Created {args.output}: {len(talks)} talk(s), {len(posters)} poster(s), shared runtime and authored fallbacks; no speaker notes.')
 
 
 if __name__ == '__main__':
