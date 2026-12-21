@@ -2,18 +2,22 @@
 /** Hermetic browser fixtures for export failures; no third-party requests. */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
-import { launchChromium, watchPage } from './lib/runtime.mjs';
+import { checkArgs } from './lib/args.mjs';
+import { posterDownloadProblems, socialCardProblems } from './lib/downloads.mjs';
+import { launchChromium, startStaticServer, watchPage } from './lib/runtime.mjs';
 import { captureLiveFrames, installPrintFrameSnapshots } from './lib/pdf-frames.mjs';
 import { printGeometry } from './lib/slides.mjs';
 import { exportDeck } from './lib/export-deck.mjs';
+import { PAPER_MM, exportPoster } from './lib/export-poster.mjs';
 import { reusableEvidence } from './lib/export-cache.mjs';
 
+checkArgs(process.argv.slice(2));
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = mkdtempSync(join(tmpdir(), 'slides-export-browser-'));
 const deckDir = join(root, 'talks', 'demo');
@@ -59,6 +63,14 @@ const server = createServer((request, response) => {
 });
 let browser, failures = 0;
 const quiet = { log() {}, warn() {} };
+
+/** The real browser, except that every screenshot fails. */
+const failingScreenshots = { version: () => browser.version(), async newContext(options) {
+  const context = await browser.newContext(options);
+  const original = context.newPage.bind(context);
+  context.newPage = async () => { const page = await original(); page.screenshot = async () => { throw new Error('simulated screenshot failure'); }; return page; };
+  return context;
+} };
 
 async function check(name, action) {
   try { await action(); console.log(`ok    ${name}`); }
@@ -207,17 +219,78 @@ try {
   });
   await check('social-card failure preserves previous PDF/card/evidence/hash and closes context', async () => {
     const before = new Map(readdirSync(deckDir).map(name => [name, readFileSync(join(deckDir, name))]));
-    const failingBrowser = { version: () => browser.version(), async newContext(options) {
-      const context = await browser.newContext(options);
-      const original = context.newPage.bind(context);
-      context.newPage = async () => { const page = await original(); page.screenshot = async () => { throw new Error('simulated screenshot failure'); }; return page; };
-      return context;
-    } };
-    await assert.rejects(exportDeck({ browser: failingBrowser, root, repo, base, slug: 'demo', force: true, log: quiet }), /screenshot failure/);
+    await assert.rejects(exportDeck({ browser: failingScreenshots, root, repo, base, slug: 'demo', force: true, log: quiet }), /screenshot failure/);
     for (const [name, bytes] of before) assert.deepEqual(readFileSync(join(deckDir, name)), bytes);
     assert.equal(browser.contexts().length, 0);
     assert.equal(readdirSync(deckDir).some(name => name.startsWith('.export-stage-')), false);
   });
+
+  // Posters: the real engine, stylesheet and starter, at every sheet size.
+  const posterSite = await startStaticServer(root);
+  try {
+    cpSync(join(repo, 'shared'), join(root, 'shared'), { recursive: true });
+    const starter = readFileSync(join(repo, 'posters/_template/index.html'), 'utf8');
+    const poster = (slug, html) => {
+      cpSync(join(repo, 'posters/_template/assets'), join(root, 'posters', slug, 'assets'), { recursive: true });
+      writeFileSync(join(root, 'posters', slug, 'index.html'), html);
+      return { browser, root, repo, base: posterSite.base, slug, log: quiet };
+    };
+    const sized = sizeKey => {
+      const [size, orientation] = sizeKey.split('-');
+      const html = starter.replace('data-size="a0" data-orientation="portrait"', `data-size="${size}" data-orientation="${orientation}"`);
+      assert.ok(html.includes(`data-size="${size}" data-orientation="${orientation}"`), 'the starter no longer declares its size');
+      return html;
+    };
+    for (const sizeKey of Object.keys(PAPER_MM)) {
+      await check(`the poster starter exports as one full-size ${sizeKey} sheet, and is then reused`, async () => {
+        const options = poster(sizeKey, sized(sizeKey));
+        const first = await exportPoster(options);
+        assert.deepEqual([first.cached, first.evidence.size, first.evidence.pages], [false, sizeKey, 1]);
+        const files = name => readFileSync(join(root, 'posters', sizeKey, name));
+        assert.deepEqual(posterDownloadProblems(files('poster.pdf'), sizeKey), []);
+        assert.deepEqual(socialCardProblems(files('social-card.png')), []);
+        assert.equal((await exportPoster(options)).cached, true);
+        assert.equal(browser.contexts().length, 0);
+      });
+    }
+    await check('A1 sheets are set in A1 type: 1/√2 of the A0 size', async () => {
+      const context = await browser.newContext();
+      try {
+        const page = await context.newPage();
+        const size = async slug => {
+          await page.goto(`${posterSite.base}/posters/${slug}/`);
+          return page.evaluate(() => ['h1', '.poster-section h2', '.poster-section li'].map(selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize)));
+        };
+        const a0 = await size('a0-portrait'), a1 = await size('a1-portrait');
+        a1.forEach((px, i) => assert.ok(Math.abs(px / a0[i] - Math.SQRT1_2) < 0.01, `${px}px on A1, ${a0[i]}px on A0`));
+      } finally { await context.close(); }
+    });
+    await check('a poster that cannot be exported whole fails and keeps its previous files', async () => {
+      const options = poster('fault', sized('a0-portrait'));
+      await exportPoster(options);
+      const kept = ['poster.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
+      const read = () => kept.map(name => readFileSync(join(root, 'posters/fault', name)));
+      const before = read();
+      const faults = [
+        [/image failed: assets\/qr-poster\.png/, () => writeFileSync(join(root, 'posters/fault/assets/qr-poster.png'), 'not an image')],
+        [/overflows its a0-portrait sheet in screen/, () => poster('fault', starter.replace('<div class="poster-body">', '<div class="poster-body"><div style="height:1200mm;grid-column:1/-1"></div>'))],
+        [/overflows its a0-portrait sheet in print/, () => poster('fault', starter.replace('</head>', '<style>@media print{.poster-body>*{min-height:900mm}}</style></head>'))],
+        [/emitted 2 pages/, () => poster('fault', starter.replace('</head>', '<style>@media print{html{height:1300mm!important}}</style></head>'))],
+        [/printed at \d+% of its size/, () => poster('fault', starter.replace('</head>', '<style>@media print{html{width:1200mm!important}}</style></head>'))],
+        [/does not track \/posters\/a0-portrait\/assets\/qr-poster\.png/, () => poster('fault', starter.replace('assets/qr-poster.png', '../a0-portrait/assets/qr-poster.png'))],
+      ];
+      for (const [message, inject] of faults) {
+        poster('fault', sized('a0-portrait'));
+        inject();
+        await assert.rejects(exportPoster(options), message);
+      }
+      poster('fault', sized('a0-portrait'));
+      await assert.rejects(exportPoster({ ...options, browser: failingScreenshots, force: true }), /screenshot failure/);
+      assert.deepEqual(read(), before);
+      assert.equal(browser.contexts().length, 0);
+      assert.equal((await exportPoster(options)).cached, true, 'restored source reuses the kept files');
+    });
+  } finally { await posterSite.close(); }
 } finally {
   try { await browser?.close(); }
   finally { await new Promise(resolveClose => { server.closeAllConnections(); server.close(resolveClose); }); rmSync(root, { recursive: true, force: true }); }
