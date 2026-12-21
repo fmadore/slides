@@ -17,8 +17,8 @@ Secondary: readers who later browse the published archive at
 slides.frederickmadore.com or its exported PDFs — colleagues following up,
 people citing a deck.
 
-Operator: Frédérick Madore, historian of Islam in francophone West Africa and
-data curator at the Africa Multiple Cluster of Excellence (University of
+Operator: Frédérick Madore, historian of Islam in francophone West Africa,
+researcher and data curator at the Africa Multiple Cluster of Excellence (University of
 Bayreuth). He authors, presents and maintains every deck himself.
 
 ## Product Purpose

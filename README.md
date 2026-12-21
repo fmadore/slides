@@ -1,7 +1,7 @@
 # Slides — Frédérick Madore
 
 Conference talks, lectures and keynotes by **[Frédérick Madore](https://www.frederickmadore.com/)** —
-historian of Islam in West Africa and data curator at the [Africa Multiple Cluster of
+historian of Islam in West Africa, researcher and data curator at the [Africa Multiple Cluster of
 Excellence](https://www.africamultiple.uni-bayreuth.de/en/index.html), University of Bayreuth.
 The decks range across Islam in West Africa, digital humanities, artificial intelligence, and
 the **[Islam West Africa Collection (IWAC)](https://islam.zmo.de/s/westafrica/)**.
@@ -148,6 +148,24 @@ Doing it by hand instead: copy `talks/_template`, add an entry to
 DECK_CONFIG metadata blocks are generated from the manifest; use optional
 `deckTitle` when the in-deck title should be longer than the landing-page title.
 Edit slide content outside those generated markers.
+
+### Add a poster
+
+`tools/new-poster.py` does the same for an A0 or A1 conference poster:
+
+```bash
+python3 tools/new-poster.py \
+  --date 2026-09-01 --place bayreuth --title "My poster" \
+  --size a0 --orientation portrait --slides-slug 2026-09-01-bayreuth-my-talk
+```
+
+It copies `posters/_template`, registers the poster in
+[`posters/posters.json`](posters/posters.json) and writes its QR code. With
+`--slides-slug` the landing page shows it as a **Poster** link on that talk's row;
+without one it gets its own entry. The QR code opens the poster page, so **do not
+change the slug once the sheet is printed**. Print from the exported `poster.pdf`
+(`node tools/export-pdf.mjs --posters <slug>`), which is checked to be one page at
+the exact paper size.
 
 **Citation metadata.** The same generated block makes every deck citable by
 machine as well as by eye. Highwire `citation_*` tags (title, each presenter,
