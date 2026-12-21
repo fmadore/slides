@@ -210,7 +210,7 @@ def main(argv=None):
             print(f"validated talks/{slug}/ (dry run; no files changed)\n  canonical URL: {url}")
             return 0
 
-        updated_manifest = manifest.with_talk(talk)
+        updated_manifest = manifest.with_entry(talk)
         generated = (
             ROOT / "index.html",
             ROOT / "sitemap.xml",

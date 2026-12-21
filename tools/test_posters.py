@@ -15,7 +15,7 @@ from slideslib.manifest import (
     ManifestValidationError,
     load_poster_manifest,
     parse_poster_manifest,
-    poster_manifest_text,
+    manifest_text,
 )
 from slideslib.poster_metadata import (
     POSTER_CONFIG_END,
@@ -62,7 +62,7 @@ class PosterManifestTests(unittest.TestCase):
         self.assertEqual(parsed.posters[0].size, "a0")
         self.assertEqual(parsed.posters[0].orientation, "portrait")
         self.assertEqual(
-            json.loads(poster_manifest_text(parsed)),
+            json.loads(manifest_text(parsed)),
             raw | {"site": "https://slides.example.test"},
         )
 

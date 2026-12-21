@@ -35,7 +35,7 @@ from slideslib.manifest import (
     load_poster_manifest,
     parse_poster_manifest,
     ManifestValidationError,
-    poster_manifest_text,
+    manifest_text,
 )
 from slideslib.poster_metadata import sync_poster_html
 
@@ -130,7 +130,7 @@ def main(argv=None):
         orientation=args.orientation,
         optional=optional,
     )
-    updated = manifest.with_poster(poster)
+    updated = manifest.with_entry(poster)
     try:
         parse_poster_manifest(updated.to_dict())
     except ManifestValidationError as exc:
@@ -191,7 +191,7 @@ def main(argv=None):
         backups = {path: path.read_bytes() if path.exists() else None for path in generated}
         stage.rename(dest)
         try:
-            atomic_write(MANIFEST, poster_manifest_text(updated))
+            atomic_write(MANIFEST, manifest_text(updated))
             subprocess.run([sys.executable, str(ROOT / "tools" / "build-index.py")], cwd=ROOT, check=True)
         except BaseException:
             for path, before in backups.items():
