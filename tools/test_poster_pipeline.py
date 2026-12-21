@@ -151,7 +151,7 @@ class CatalogueBuild(PosterRepository):
         self.edit_manifest(title="Renamed poster", shortTitle="Renamed")
         status, out = self.build("--check")
         self.assertEqual(status, 1)
-        for path in ("index.html/sitemap.xml", f"posters/{SLUG}/index.html", f"posters/{SLUG}/read.html"):
+        for path in ("  index.html\n", f"posters/{SLUG}/index.html", f"posters/{SLUG}/read.html"):
             self.assertIn(path, out)
         self.assertEqual(self.build()[0], 0)
         for path in (self.root / "index.html", self.poster / "index.html", self.poster / "read.html"):

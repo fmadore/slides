@@ -62,79 +62,76 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 
-def render_talk(t, number=1):
-    """One row. `number` is the talk's place in the archive counted from the
-    first talk, so it stays the talk's own when later talks are added or the
-    list is filtered — a number that identifies, not a position."""
-    slug = esc(t["slug"])
-    topic_tags = list(dict.fromkeys("AI" if tag.upper() in {"AI", "IA"} else tag for tag in t.get("tags", [])))
-    tags = "|".join(topic_tags)
-    # Everything a reader might remember a talk by: the fuller in-deck title,
-    # the venue line and the topic tags as well as what the row shows.
-    search = " ".join([t.get("title", ""), t.get("deckTitle", ""), t.get("event", ""),
-                       t.get("venue", ""), t.get("description", ""),
-                       " ".join(t.get("presenters", [])), " ".join(t.get("tags", [])),
-                       "AI IA artificial intelligence intelligence artificielle" if "AI" in topic_tags else ""]).lower()
-    lang_label = {"en": "English", "fr": "Français"}.get(t["language"], t["language"])
-    extras = [f'<span class="talk-presenters">{esc(" · ".join(t.get("presenters", [])))}</span>',
-              f'<span class="talk-lang" title="{esc(lang_label)}">{esc(t["language"].upper())}</span>',
-              f'<a href="talks/{slug}/read.html">Read</a>',
-              f'<a href="{esc(t.get("pdf") or "talks/" + t["slug"] + "/slides.pdf")}">PDF</a>']
-    if t.get("slideCount") is not None:
-        extras.insert(2, f'<span class="talk-length">{t["slideCount"]} slide{"s" if t["slideCount"] != 1 else ""}</span>')
-    if t.get("durationMinutes"):
-        extras.insert(2, f'<span class="talk-duration">{t["durationMinutes"]} min</span>')
-    if t.get("video"):
-        extras.append(f'<a href="{esc(t["video"])}" target="_blank" rel="noopener">Video</a>')
-    if t.get("eventUrl"):
-        extras.append(f'<a href="{esc(t["eventUrl"])}" target="_blank" rel="noopener">Event</a>')
-    return f"""      <li class="talk" data-lang="{esc(t['language'])}" data-year="{t['date'][:4]}" data-tags="{esc(tags)}" data-search="{esc(search)}">
-        <a class="talk-row" href="talks/{slug}/" data-no="{number:02d}">
-          <p class="talk-event">{esc(t['event'])}</p>
-          <span class="talk-date">{fmt_date(t['date'])}</span>
-          <h3 class="talk-title">{esc(t['title'])}</h3>
+LANGUAGES = {"en": "English", "fr": "Français"}
+
+
+def topic_tags(row):
+    return list(dict.fromkeys("AI" if tag.upper() in {"AI", "IA"} else tag for tag in row.get("tags", [])))
+
+
+def outside_link(href, label):
+    return f'<a href="{esc(href)}" target="_blank" rel="noopener">{label}</a>'
+
+
+def render_row(row, *, collection, number, own_title, pdf, facts=(), links=(), also_search=(), css="talk"):
+    """One row of the catalogue. `number` is the entry's place in the archive
+    counted from the first, so it stays its own when later ones are added or
+    the list is filtered — a number that identifies, not a position."""
+    slug = esc(row["slug"])
+    tags = topic_tags(row)
+    # Everything a reader might remember it by: the fuller title on the page
+    # itself, the venue line and the topic tags as well as what the row shows.
+    search = " ".join([row.get("title", ""), row.get(own_title, ""), row.get("event", ""),
+                       row.get("venue", ""), row.get("description", ""),
+                       " ".join(row.get("presenters", [])), " ".join(row.get("tags", [])), *also_search,
+                       "AI IA artificial intelligence intelligence artificielle" if "AI" in tags else ""]).lower()
+    language = row["language"]
+    extras = [f'<span class="talk-presenters">{esc(" · ".join(row.get("presenters", [])))}</span>',
+              f'<span class="talk-lang" title="{esc(LANGUAGES.get(language, language))}">{esc(language.upper())}</span>',
+              *facts,
+              f'<a href="{collection}/{slug}/read.html">Read</a>',
+              f'<a href="{esc(row.get("pdf") or "/".join((collection, row["slug"], pdf)))}">PDF</a>',
+              *links]
+    if row.get("eventUrl"):
+        extras.append(outside_link(row["eventUrl"], "Event"))
+    return f"""      <li class="{css}" data-lang="{esc(language)}" data-year="{row['date'][:4]}" data-tags="{esc('|'.join(tags))}" data-search="{esc(search)}">
+        <a class="talk-row" href="{collection}/{slug}/" data-no="{number}">
+          <p class="talk-event">{esc(row['event'])}</p>
+          <span class="talk-date">{fmt_date(row['date'])}</span>
+          <h3 class="talk-title">{esc(row['title'])}</h3>
           <span class="talk-go">Open {ARROW}</span>
-          <p class="talk-desc">{esc(t['description'])}</p>
+          <p class="talk-desc">{esc(row['description'])}</p>
         </a>
         <p class="talk-extras">{' · '.join(extras)}</p>
       </li>"""
+
+
+def render_talk(t, number=1):
+    facts, links = [], []
+    if t.get("durationMinutes"):
+        facts.append(f'<span class="talk-duration">{t["durationMinutes"]} min</span>')
+    if t.get("slideCount") is not None:
+        facts.append(f'<span class="talk-length">{t["slideCount"]} slide{"s" if t["slideCount"] != 1 else ""}</span>')
+    if t.get("video"):
+        links.append(outside_link(t["video"], "Video"))
+    return render_row(t, collection="talks", number=f"{number:02d}", own_title="deckTitle", pdf="slides.pdf",
+                      facts=facts, links=links)
 
 
 def render_poster(p, number=1):
-    """One poster row on the landing page, matching talk rows."""
-    slug = esc(p["slug"])
-    topic_tags = list(dict.fromkeys("AI" if tag.upper() in {"AI", "IA"} else tag for tag in p.get("tags", [])))
-    tags = "|".join(topic_tags)
-    search = " ".join([p.get("title", ""), p.get("posterTitle", ""), p.get("event", ""),
-                       p.get("venue", ""), p.get("description", ""),
-                       " ".join(p.get("presenters", [])), " ".join(p.get("tags", [])),
-                       "poster", p.get("size", "a0"), p.get("orientation", "portrait"),
-                       "AI IA artificial intelligence intelligence artificielle" if "AI" in topic_tags else ""]).lower()
-    lang_label = {"en": "English", "fr": "Français"}.get(p["language"], p["language"])
-    size_label = f'{p.get("size", "a0").upper()} {p.get("orientation", "portrait")}'
-    extras = [f'<span class="talk-presenters">{esc(" · ".join(p.get("presenters", [])))}</span>',
-              f'<span class="talk-lang" title="{esc(lang_label)}">{esc(p["language"].upper())}</span>',
-              f'<span class="talk-length">{esc(size_label)}</span>',
-              f'<a href="posters/{slug}/read.html">Read</a>',
-              f'<a href="{esc(p.get("pdf") or "posters/" + p["slug"] + "/poster.pdf")}">PDF</a>']
-    if p.get("slidesSlug"):
-        extras.append(f'<a href="talks/{esc(p["slidesSlug"])}/">Slides</a>')
-    if p.get("eventUrl"):
-        extras.append(f'<a href="{esc(p["eventUrl"])}" target="_blank" rel="noopener">Event</a>')
-    return f"""      <li class="talk poster-item" data-lang="{esc(p['language'])}" data-year="{p['date'][:4]}" data-tags="{esc(tags)}" data-search="{esc(search)}">
-        <a class="talk-row" href="posters/{slug}/" data-no="P{number:02d}">
-          <p class="talk-event">{esc(p['event'])}</p>
-          <span class="talk-date">{fmt_date(p['date'])}</span>
-          <h3 class="talk-title">{esc(p['title'])}</h3>
-          <span class="talk-go">Open {ARROW}</span>
-          <p class="talk-desc">{esc(p['description'])}</p>
-        </a>
-        <p class="talk-extras">{' · '.join(extras)}</p>
-      </li>"""
+    size, orientation = p.get("size", "a0"), p.get("orientation", "portrait")
+    links = [f'<a href="talks/{esc(p["slidesSlug"])}/">Slides</a>'] if p.get("slidesSlug") else []
+    return render_row(p, collection="posters", number=f"P{number:02d}", own_title="posterTitle", pdf="poster.pdf",
+                      facts=[f'<span class="talk-length">{esc(f"{size.upper()} {orientation}")}</span>'],
+                      links=links, also_search=("poster", size, orientation), css="talk poster-item")
+
+
+def newest_first(rows):
+    return sorted(rows, key=lambda row: row["date"], reverse=True)
 
 
 def build_posters_block(poster_manifest):
-    posters = sorted(poster_manifest.get("posters", []), key=lambda p: p["date"], reverse=True)
+    posters = newest_first(poster_manifest.get("posters", []))
     n = len(posters)
     if not n:
         return f"""{POSTERS_START}
@@ -154,7 +151,7 @@ def build_posters_block(poster_manifest):
 
 
 def build_block(manifest):
-    talks = sorted(manifest["talks"], key=lambda t: t["date"], reverse=True)
+    talks = newest_first(manifest["talks"])
     n = len(talks)
     rows = "\n".join(render_talk(t, n - i) for i, t in enumerate(talks))
     return f"""{START}
@@ -171,22 +168,80 @@ def build_block(manifest):
 
 def build_sitemap(manifest, poster_manifest=None):
     site = manifest.get("site", "https://slides.frederickmadore.com").rstrip("/")
-    talks = sorted(manifest["talks"], key=lambda t: t["date"], reverse=True)
-    posters = sorted((poster_manifest or {}).get("posters", []), key=lambda p: p["date"], reverse=True)
-    all_dates = [t["date"] for t in talks] + [p["date"] for p in posters]
-    newest = f"<lastmod>{max(all_dates)}</lastmod>" if all_dates else ""
-    urls = [f"  <url><loc>{site}/</loc>{newest}</url>"]
-    urls += [f"  <url><loc>{site}/talks/{esc(t['slug'])}/</loc><lastmod>{t['date']}</lastmod></url>"
-             for t in talks]
-    urls += [f"  <url><loc>{site}/talks/{esc(t['slug'])}/read.html</loc><lastmod>{t['date']}</lastmod></url>"
-             for t in talks]
-    urls += [f"  <url><loc>{site}/posters/{esc(p['slug'])}/</loc><lastmod>{p['date']}</lastmod></url>"
-             for p in posters]
-    urls += [f"  <url><loc>{site}/posters/{esc(p['slug'])}/read.html</loc><lastmod>{p['date']}</lastmod></url>"
-             for p in posters]
+    collections = {"talks": newest_first(manifest["talks"]),
+                   "posters": newest_first((poster_manifest or {}).get("posters", []))}
+    dates = [row["date"] for rows in collections.values() for row in rows]
+    urls = [f"  <url><loc>{site}/</loc>" + (f"<lastmod>{max(dates)}</lastmod>" if dates else "") + "</url>"]
+    urls += [f"  <url><loc>{site}/{collection}/{esc(row['slug'])}/{page}</loc><lastmod>{row['date']}</lastmod></url>"
+             for collection, rows in collections.items() for page in ("", "read.html") for row in rows]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
             + "\n".join(urls) + "\n</urlset>\n")
+
+
+def read(path):
+    if not os.path.exists(path):
+        return ""
+    with open(path, encoding="utf-8") as handle:
+        return handle.read()
+
+
+class BuildError(Exception):
+    """What stops the build, as the lines to print; nothing has been written."""
+
+
+def load(loader, path, name):
+    try:
+        return loader(path)
+    except ManifestValidationError as exc:
+        raise BuildError("\n".join(f"error: {name}: {error}" for error in exc.errors)) from exc
+
+
+def sync_pages(model, render):
+    """({path: new text} for this collection, {slug: rendered slide or section count})."""
+    outputs, counts = {}, {}
+    for entry in model.entries:
+        folder = os.path.join(ROOT, entry.COLLECTION, entry.slug)
+        path = os.path.join(folder, "index.html")
+        if not os.path.exists(path):
+            continue  # tools/audit.py reports the missing page more precisely
+        try:
+            page = sync_html(read(path), entry, model.site)
+            reader, counts[entry.slug] = render(page, entry, model.site, source_dir=folder, root_dir=ROOT)
+        except ValueError as exc:
+            raise BuildError(f"error: {entry.COLLECTION}/{entry.slug}/index.html: {exc}") from exc
+        outputs[path] = page
+        outputs[os.path.join(folder, "read.html")] = reader
+    return outputs, counts
+
+
+def replace_block(page, start, end, block):
+    return re.sub(re.escape(start) + r".*?" + re.escape(end), lambda _: block, page, count=1, flags=re.DOTALL)
+
+
+def build():
+    """Every generated file, as {path: text}, from the manifests and the pages."""
+    talks = load(load_manifest, MANIFEST, "talks/talks.json")
+    manifest, poster_manifest = talks.to_dict(), {"posters": []}
+    outputs, counts = sync_pages(talks, render_reader)
+    for row in manifest["talks"]:
+        if row["slug"] in counts:
+            row["slideCount"] = counts[row["slug"]]
+    if os.path.exists(POSTER_MANIFEST):
+        posters = load(load_poster_manifest, POSTER_MANIFEST, "posters/posters.json")
+        if posters.site != talks.site:
+            raise BuildError(f"error: posters/posters.json: site {posters.site} differs from "
+                             f"talks/talks.json ({talks.site})")
+        poster_manifest = posters.to_dict()
+        outputs |= sync_pages(posters, render_poster_reader)[0]
+
+    page = read(INDEX)
+    if START not in page or END not in page:
+        raise BuildError(f"error: {START!r} / {END!r} markers not found in index.html")
+    page = replace_block(page, START, END, build_block(manifest))
+    if POSTERS_START in page and POSTERS_END in page:
+        page = replace_block(page, POSTERS_START, POSTERS_END, build_posters_block(poster_manifest))
+    return {INDEX: page, os.path.join(ROOT, "sitemap.xml"): build_sitemap(manifest, poster_manifest)} | outputs
 
 
 def main(argv=None):
@@ -194,128 +249,22 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true",
                     help="verify catalogue, metadata and reading editions are in sync")
     args = ap.parse_args(argv)
-
     try:
-        manifest_model = load_manifest(MANIFEST)
-    except ManifestValidationError as exc:
-        for error in exc.errors:
-            print(f"error: talks/talks.json: {error}")
+        outputs = build()
+    except BuildError as exc:
+        print(exc)
         return 2
-    manifest = manifest_model.to_dict()
-
-    poster_model = None
-    poster_manifest = {"posters": []}
-    if os.path.exists(POSTER_MANIFEST):
-        try:
-            poster_model = load_poster_manifest(POSTER_MANIFEST)
-        except ManifestValidationError as exc:
-            for error in exc.errors:
-                print(f"error: posters/posters.json: {error}")
-            return 2
-        if poster_model.site != manifest_model.site:
-            print(f"error: posters/posters.json: site {poster_model.site} differs from "
-                  f"talks/talks.json ({manifest_model.site})")
-            return 2
-        poster_manifest = poster_model.to_dict()
-
-    with open(INDEX, encoding="utf-8") as fh:
-        page = fh.read()
-
-    if START not in page or END not in page:
-        sys.exit(f"error: {START!r} / {END!r} markers not found in index.html")
-
-    sitemap = build_sitemap(manifest, poster_manifest)
-    sitemap_path = os.path.join(ROOT, "sitemap.xml")
-    old_sitemap = ""
-    if os.path.exists(sitemap_path):
-        with open(sitemap_path, encoding="utf-8") as fh:
-            old_sitemap = fh.read()
-
-    deck_updates, reader_updates = [], []
-    for talk, row in zip(manifest_model.talks, manifest["talks"]):
-        path = os.path.join(ROOT, "talks", talk.slug, "index.html")
-        if not os.path.exists(path):
-            continue  # tools/audit.py reports the missing deck more precisely
-        with open(path, encoding="utf-8") as fh:
-            original = fh.read()
-        try:
-            rendered = sync_html(original, talk, manifest_model.site)
-            reader, slide_count = render_reader(rendered, talk, manifest_model.site,
-                                               source_dir=os.path.dirname(path), root_dir=ROOT)
-        except ValueError as exc:
-            print(f"error: talks/{talk.slug}/index.html: {exc}")
-            return 2
-        if rendered != original:
-            deck_updates.append((path, rendered))
-        row["slideCount"] = slide_count
-        reader_path = os.path.join(ROOT, "talks", talk.slug, "read.html")
-        old_reader = ""
-        if os.path.exists(reader_path):
-            with open(reader_path, encoding="utf-8") as fh:
-                old_reader = fh.read()
-        if reader != old_reader:
-            reader_updates.append((reader_path, reader))
-
-    if poster_model is not None:
-        for poster in poster_model.posters:
-            path = os.path.join(ROOT, "posters", poster.slug, "index.html")
-            if not os.path.exists(path):
-                continue
-            with open(path, encoding="utf-8") as fh:
-                original = fh.read()
-            try:
-                rendered = sync_html(original, poster, poster_model.site)
-                reader, _ = render_poster_reader(rendered, poster, poster_model.site,
-                                                 source_dir=os.path.dirname(path), root_dir=ROOT)
-            except ValueError as exc:
-                print(f"error: posters/{poster.slug}/index.html: {exc}")
-                return 2
-            if rendered != original:
-                deck_updates.append((path, rendered))
-            reader_path = os.path.join(ROOT, "posters", poster.slug, "read.html")
-            old_reader = ""
-            if os.path.exists(reader_path):
-                with open(reader_path, encoding="utf-8") as fh:
-                    old_reader = fh.read()
-            if reader != old_reader:
-                reader_updates.append((reader_path, reader))
-
-    block = build_block(manifest)
-    new_page = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: block,
-                      page, count=1, flags=re.DOTALL)
-    if POSTERS_START in new_page and POSTERS_END in new_page:
-        posters_block = build_posters_block(poster_manifest)
-        new_page = re.sub(re.escape(POSTERS_START) + r".*?" + re.escape(POSTERS_END),
-                          lambda _: posters_block, new_page, count=1, flags=re.DOTALL)
-
-    if args.check:
-        if new_page != page or sitemap != old_sitemap or deck_updates or reader_updates:
-            stale = ["index.html/sitemap.xml"] if new_page != page or sitemap != old_sitemap else []
-            stale.extend(os.path.relpath(path, ROOT) for path, _ in deck_updates)
-            stale.extend(os.path.relpath(path, ROOT) for path, _ in reader_updates)
-            print("generated files OUT OF DATE — run: python3 tools/build-index.py")
-            for path in stale:
-                print(f"  {path}")
-            return 1
+    stale = {path: text for path, text in outputs.items() if text != read(path)}
+    if not stale:
         print("index.html, sitemap.xml, deck metadata and reading editions are in sync")
         return 0
-
-    if new_page != page:
-        atomic_write(INDEX, new_page)
-        print(f"index.html regenerated from {os.path.relpath(MANIFEST, ROOT)} "
-              f"({len(manifest['talks'])} talks)")
-    else:
-        print("index.html already up to date")
-    if sitemap != old_sitemap:
-        atomic_write(sitemap_path, sitemap)
-        print("sitemap.xml regenerated")
-    for path, rendered in deck_updates:
-        atomic_write(path, rendered)
-        print(f"{os.path.relpath(path, ROOT)} metadata regenerated")
-    for path, rendered in reader_updates:
-        atomic_write(path, rendered)
-        print(f"{os.path.relpath(path, ROOT)} reading edition regenerated")
-    return 0
+    if args.check:
+        print("generated files OUT OF DATE — run: python3 tools/build-index.py")
+    for path, text in stale.items():
+        if not args.check:
+            atomic_write(path, text)
+        print(f"  {os.path.relpath(path, ROOT)}" + ("" if args.check else " regenerated"))
+    return 1 if args.check else 0
 
 
 if __name__ == "__main__":
