@@ -121,6 +121,20 @@ class Scaffold(PosterRepository):
         self.assertIn("starter text remain", rep.errors[0][1])
         self.assertEqual(rep.errors[0][0], f"posters/{SLUG}/index.html")
 
+    def test_missing_qr_dependency_is_a_message_before_any_change(self):
+        with patch.dict("sys.modules", qrcode=None), contextlib.redirect_stderr(io.StringIO()) as err, \
+                self.assertRaises(SystemExit):
+            self.scaffold()
+        self.assertIn("requirements-dev.txt", err.getvalue())
+        self.assertFalse(self.poster.exists())
+        self.assertEqual(json.loads(self.posters.read_text(encoding="utf-8"))["posters"], [])
+
+    def test_the_owners_affiliation_is_not_printed_under_other_names(self):
+        self.scaffold("--no-qr", "--presenters", "A. Other, Frédérick Madore")
+        page = (self.poster / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<p class="names">A. Other, Frédérick Madore</p>', page)
+        self.assertNotIn('class="affiliation"', page)
+
     def test_the_starter_invents_no_figures(self):
         page = (REPO / "posters/_template/index.html").read_text(encoding="utf-8")
         for figure in re.findall(r'class="(?:num|poster-stat-num)">([^<]+)<', page):

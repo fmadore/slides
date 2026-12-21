@@ -340,5 +340,10 @@ def load_poster_manifest(path: str | os.PathLike[str]) -> PosterManifest:
     return _load(PosterManifest, path)
 
 
+def validate(manifest: Manifest) -> None:
+    """Raise what loading this manifest from disk would raise."""
+    _parse(type(manifest), manifest.to_dict())
+
+
 def manifest_text(manifest: Manifest) -> str:
     return json.dumps(manifest.to_dict(), ensure_ascii=False, indent=2) + "\n"
