@@ -26,11 +26,11 @@ TOOLS = Path(__file__).resolve().parent
 if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
+from slideslib.files import atomic_write
 from slideslib.manifest import (
     Poster,
     POSTER_ORIENTATIONS,
     POSTER_SIZES,
-    atomic_write,
     load_manifest,
     load_poster_manifest,
     parse_poster_manifest,

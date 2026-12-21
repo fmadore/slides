@@ -32,7 +32,8 @@ if str(TOOLS) not in sys.path:
     sys.path.insert(0, str(TOOLS))
 
 from slideslib.deck_metadata import sync_deck_html
-from slideslib.manifest import Talk, atomic_write, load_manifest, manifest_text
+from slideslib.files import atomic_write
+from slideslib.manifest import Talk, load_manifest, manifest_text
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "talks" / "_template"

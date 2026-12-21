@@ -5,9 +5,7 @@ import datetime as dt
 import json
 import os
 import re
-import tempfile
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import unquote, urlparse
 
@@ -446,19 +444,3 @@ def load_poster_manifest(path: str | os.PathLike[str]) -> PosterManifest:
 
 def poster_manifest_text(manifest: PosterManifest) -> str:
     return json.dumps(manifest.to_dict(), ensure_ascii=False, indent=2) + "\n"
-
-
-def atomic_write(path: str | os.PathLike[str], text: str) -> None:
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    fd, temporary = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
-        os.replace(temporary, target)
-    except Exception:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise

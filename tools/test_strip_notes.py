@@ -2,7 +2,6 @@
 """Tests for tools/strip-notes.py — run with:  python3 tools/test_strip_notes.py"""
 import importlib.util
 import os
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch

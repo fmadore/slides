@@ -27,9 +27,9 @@ if TOOLS not in sys.path:
     sys.path.insert(0, TOOLS)
 
 from slideslib.deck_metadata import sync_deck_html
+from slideslib.files import atomic_write
 from slideslib.manifest import (
     ManifestValidationError,
-    atomic_write,
     load_manifest,
     load_poster_manifest,
 )

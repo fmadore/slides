@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from slideslib import files
+
 
 def module(filename):
     spec = importlib.util.spec_from_file_location(filename.replace("-", "_"),
@@ -126,14 +128,14 @@ class RevealVendoring(unittest.TestCase):
         new = self.root / "new.js"
         failed = self.root / "failed.js"
         old.write_bytes(b"original")
-        real_write = vendor.atomic_write
+        real_write = files.atomic_write
 
         def fail_once(path, value):
             if path == failed:
                 raise OSError("disk full")
             real_write(path, value)
 
-        with patch.object(vendor, "atomic_write", side_effect=fail_once):
+        with patch.object(files, "atomic_write", side_effect=fail_once):
             with self.assertRaisesRegex(OSError, "disk full"):
                 vendor.install({old: b"updated", new: b"new", failed: b"unwritten"})
         self.assertEqual(old.read_bytes(), b"original")

@@ -2,7 +2,6 @@
 """Unit tests for poster manifest, metadata sync, reader generation and catalogue rendering."""
 import importlib.util
 import json
-import os
 import sys
 import tempfile
 import unittest
@@ -14,7 +13,6 @@ if str(HERE) not in sys.path:
 
 from slideslib.manifest import (
     ManifestValidationError,
-    Poster,
     load_poster_manifest,
     parse_poster_manifest,
     poster_manifest_text,
