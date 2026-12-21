@@ -2,10 +2,10 @@
 """Build a notes-free rehearsal ZIP: offline-pack.py OUTPUT.zip [--decks slug,...]."""
 import argparse
 import html
-import importlib.util
 import json
 import os
 import re
+import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -13,12 +13,10 @@ from html.parser import HTMLParser
 
 from slideslib.manifest import load_manifest, load_poster_manifest
 from slideslib.publication import generated_export, reference_errors
+from slideslib.publisher import BUILD_MARKER, build
 from slideslib.html_refs import is_local, local_path
 
 ROOT = Path(__file__).resolve().parent.parent
-spec = importlib.util.spec_from_file_location('slides_publisher', Path(__file__).with_name('strip-notes.py'))
-publisher = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(publisher)
 
 START = '''Offline rehearsal bundle
 
@@ -96,9 +94,8 @@ def pack(source, output, wanted=None):
     with tempfile.TemporaryDirectory(prefix='.slides-offline-', dir=output.parent) as directory:
         staging = Path(directory)
         site = staging / 'site'
-        publisher.build(str(source), str(site))
+        build(str(source), str(site))
         selected_slugs = {talk.slug for talk in selected}
-        import shutil
         for deck in (site / 'talks').iterdir():
             if deck.is_dir() and deck.name not in selected_slugs:
                 shutil.rmtree(deck)
@@ -109,7 +106,7 @@ def pack(source, output, wanted=None):
             for poster in (site / 'posters').iterdir():
                 if poster.is_dir() and poster.name not in companions:
                     shutil.rmtree(poster)
-        for name in (publisher.BUILD_MARKER, 'CNAME', 'sitemap.xml', 'robots.txt', '404.html'):
+        for name in (BUILD_MARKER, 'CNAME', 'sitemap.xml', 'robots.txt', '404.html'):
             (site / name).unlink(missing_ok=True)
         links = []
         for talk in selected:

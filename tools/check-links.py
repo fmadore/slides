@@ -28,7 +28,6 @@ import argparse
 import concurrent.futures
 import hashlib
 import http.client
-import importlib.util
 import json
 import os
 import socket
@@ -41,11 +40,12 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-# Reuse the audit's HTML parser so both tools agree on what counts as a
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+# The audit's own HTML parser, so both tools agree on what counts as a
 # reference (a/href, img, script, link, iframe, source, data-*-src).
-_spec = importlib.util.spec_from_file_location("audit", os.path.join(HERE, "audit.py"))
-audit = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(audit)
+from slideslib.html_refs import DeckParser, iter_html
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -75,7 +75,7 @@ class Result:
 
 def iter_published_html(root):
     """The landing page, the 404 page and every published talk and poster — not drafts."""
-    for path in audit.iter_html(root):
+    for path in iter_html(root):
         rel = os.path.relpath(path, root).replace(os.sep, "/")
         parts = rel.split("/")
         if parts[0] == "tools":
@@ -99,7 +99,7 @@ def collect(root, skip):
     found = {}
     for path, rel in iter_published_html(root):
         with open(path, encoding="utf-8") as fh:
-            parser = audit.DeckParser()
+            parser = DeckParser()
             parser.feed(fh.read())
         for _kind, url in parser.refs:
             if url.startswith("//"):
