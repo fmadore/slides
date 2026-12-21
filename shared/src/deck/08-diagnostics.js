@@ -45,6 +45,7 @@
     initToggles();
     lazifyFrames();   // live iframes load only when their slide becomes visible
 
+    recordStacks();   // before Reveal.initialize: the print view breaks stacks up
     leafSlides().forEach(function (slide, i) {
       if (slide.id) return;
       var label = slide.dataset.toc || (slide.querySelector("h1,h2") || {}).textContent || "slide";

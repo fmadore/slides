@@ -90,7 +90,11 @@ slides/
 │   ├── validate.mjs          `npm run validate`: every CI check in one command
 │   ├── export-pdf.mjs        per-deck slides.pdf + social-card.png, and the
 │   │                         landing page's own card (CI)
-│   ├── contact-sheet.mjs     `npm run sheets`: every slide on 3×3 review sheets
+│   ├── contact-sheet.mjs     `npm run sheets`: every slide on 3×3 review sheets,
+│   │                         and posters
+│   ├── capture-visual.mjs    the screenshots visual-diff.mjs compares (CI)
+│   ├── browser-check-regression.mjs  proves the browser checks fail on broken pages
+│   ├── fixtures/             the deck the engine tests drive (never published)
 │   ├── check-links.py        external links in published decks (weekly, not CI)
 │   ├── strip-notes.py        allowlisted publication build: no notes, no comments
 │   ├── fetch-highlight.py    regenerate the slim highlight.js bundle
@@ -104,7 +108,9 @@ slides/
 ├── requirements-dev.txt      pinned QR-generation dependency
 ├── serve-deck.py             ← no-cache dev server (serves the whole repo)
 ├── .github/workflows/        pages.yml — validate, build and deploy
-│                             link-check.yml — weekly link rot check
+│                             link-check.yml — weekly link rot check;
+│                             vendor-check.yml — weekly, opens a `vendor-update` issue;
+│                             browser-smoke.yml — Firefox and WebKit
 └── .nojekyll  CNAME  404.html  robots.txt  sitemap.xml  LICENSE.md
     THIRD_PARTY_NOTICES.md  CITATION.cff  PRODUCT.md  DESIGN.md  README.md
 ```
@@ -361,7 +367,8 @@ source spans, and the resulting HTML is independently checked for note forms.
 
 The exporter supports both reveal print URLs, waits for local media, checks
 painted text/images against page/footer bounds, and compares PDF page counts
-with the original leaf-slide inventory. Each deck gets `export-evidence.json`
+with the original leaf-slide inventory. Posters are checked for one page, the exact sheet size and full
+print scale. Each deck gets `export-evidence.json`
 with browser version, digest, options, page count and frame-capture outcomes.
 Output-affecting options invalidate the cache; failed captures expire after an
 hour. `--refresh-frames` retries immediately, and `--force` regenerates all
@@ -473,7 +480,7 @@ site, strict) — dead local references, duplicate ids, missing `alt`/`title`,
 stale placeholders, the landing-page/manifest sync check, the **per-deck CSS
 rules** below and the **vendored checksums** in
 [`shared/vendor-manifest.json`](shared/vendor-manifest.json) —
-and finally Playwright browser checks of every deck at 1280×720, 844×390 and
+and finally Playwright browser checks of every deck and poster at 1280×720, 844×390 and
 390×844 (console errors, auto-fit failures, footer overlap, and an
 [axe-core](https://github.com/dequelabs/axe-core) WCAG 2.2 A/AA pass over every
 slide, its footer and the open contents dialog, plus the landing and 404
@@ -484,17 +491,20 @@ the catalogue proving the motion switch still works: `.no-draw` has to zero
 `--draw-run` and reach every animated mark and every counting numeral. Pull requests
 that touch the shared engine, fonts, site pages or talk HTML also get a
 screenshot-based visual regression check. Both sides use the merge-base
-component fixture; archive, 404 and representative public decks retain their
-actual content. Intentional differences require a reviewed entry in
+component fixture; archive, 404, the posters, representative public decks and
+every deck the change touches (its cover, middle and closing slides) retain
+their actual content. Intentional differences require a reviewed entry in
 `tools/visual-approvals.json`, tied to the exact merge base and resulting image
 hash. Missing images and changed dimensions cannot be approved this way.
 Failures retain screenshots, traces and diffs as workflow artifacts.
 
-Only after validation passes does the **build** run: an allowlisted copy of
-the site with **speaker notes and authoring comments stripped**
+The **build** runs beside validation, and deployment waits for both. It makes an
+allowlisted copy of the site with **speaker notes and authoring comments stripped**
 (`tools/strip-notes.py` — the repo keeps both, the artifact carries neither,
-licence comments aside, and excludes all development files), plus a generated `slides.pdf` and `social-card.png` per deck (cached,
-regenerated when source, rendering options or browser change, or a failed capture expires).
+licence comments aside, and excludes all development files), plus a generated
+`slides.pdf` or `poster.pdf` and a `social-card.png` per talk and poster (cached,
+regenerated when the page, a shared file it names, the exporter or the browser
+changes, or a failed capture expires).
 Deployment happens only from `main`. Live at
 **<https://slides.frederickmadore.com/>**.
 
@@ -520,8 +530,9 @@ and its PDF/card links. To review a whole deck at a glance,
 slide number, annexe folio and any auto-fit scale, plus a `<slug>-info.json`;
 `--full` keeps each slide as a JPEG, `--live` lets live frames load,
 `--viewport 390x844` and `--columns N` change the grid, and omitting `--decks`
-captures every public deck. The CI browser smoke also runs Firefox and
-WebKit. Dependency freshness has its own scheduled report:
+captures every public deck. `--posters <slug>` adds posters. The CI browser smoke also runs Firefox and
+WebKit. When a newer reveal.js or highlight.js is released, a weekly check opens a
+`vendor-update` issue; to look yourself, run
 `python tools/check-vendors.py --json`; refresh reveal.js reproducibly with
 `python tools/fetch-reveal.py <exact-version>` and commit its manifest hashes.
 

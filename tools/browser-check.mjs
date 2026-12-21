@@ -237,6 +237,7 @@ if (decks.includes('_showcase')) {
   journey('barchart geometry', interactions.checkBarchartGeometry);
   journey('layout and touch regressions', regressions.checkRuntimeRegressions);
   journey('live frames', regressions.checkLiveFrames);
+  journey('numbering, remote keys, washes', regressions.checkNumberingAndRemote);
   journey('print fit', regressions.checkPrintFitRemeasure);
 }
 // The measured contrast behind every a11y pass above: prove it still bites.

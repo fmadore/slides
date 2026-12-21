@@ -220,6 +220,98 @@ export async function checkLiveFrames(browser, base, diagnostics = null) {
   }
 }
 
+/** One number per stop on the main line, on screen, in the contents and on
+ *  paper; a presenter remote that no overlay can swallow; true washes. */
+export async function checkNumberingAndRemote(browser, base, diagnostics = null) {
+  const ctx = await hermeticContext(browser, base, {
+    diagnostics, label: 'numbering-remote', viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce',
+  });
+  try {
+    const page = await ctx.newPage();
+    await openDeck(page, base, FIXTURE);
+    const live = await page.evaluate(() => {
+      const folios = {};
+      for (const slide of window.DeckRuntime.leafSlides()) {
+        const { h, v = 0 } = Reveal.getIndices(slide);
+        Reveal.slide(h, v);
+        folios[slide.id] = ['.cur', '.tot'].map(part => document.querySelector(`.counter ${part}`).textContent).join('/');
+      }
+      return folios;
+    });
+    const total = live['after-stack'].split('/')[1];
+    assert.equal(live['stack-second'], live['stack-top']);
+    assert.equal(live['stack-third'], live['stack-top']);
+    assert.equal(Number(live['after-stack'].split('/')[0]), Number(live['stack-top'].split('/')[0]) + 1);
+    const contents = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.toc-item')]
+      .map(item => [item.querySelector('.toc-label').textContent, item.querySelector('.toc-folio').textContent])));
+    assert.equal(`${contents['After the stack']}/${total}`, live['after-stack']);
+    assert.equal(contents.Annexe, 'A01');
+
+    // Page Down and Page Up are all a remote sends: over an open overlay they
+    // close it and move the deck. Space and the arrows still act on the dialog.
+    const at = () => page.evaluate(() => Reveal.getCurrentSlide().id);
+    const open = selector => page.locator(selector).evaluate(element => element.classList.contains('open'));
+    await page.evaluate(() => Reveal.slide(Reveal.getIndices(document.getElementById('tall-pair')).h));
+    await page.keyboard.press('t');
+    await page.locator('.toc-overlay').waitFor({ state: 'visible' });
+    await page.keyboard.press('ArrowDown');
+    assert.deepEqual([await at(), await open('.toc-overlay')], ['tall-pair', true]);
+    await page.keyboard.press('PageDown');
+    assert.deepEqual([await at(), await open('.toc-overlay')], ['picture-list', false]);
+
+    await page.evaluate(() => Reveal.slide(Reveal.getIndices(document.getElementById('four-views')).h));
+    const alts = await page.locator('#four-views .shot img').evaluateAll(images => images.map(image => image.alt));
+    await page.locator('#four-views .shot').first().click();
+    await page.locator('.deck-lightbox').waitFor({ state: 'visible' });
+    const shown = alt => page.waitForFunction(alt => document.querySelector('.deck-lightbox figcaption').textContent === alt, alt, { timeout: 5000 });
+    await shown(alts[0]);
+    await page.locator('.lightbox-next').click();
+    await shown(alts[1]);
+    await page.locator('.lightbox-prev').click();
+    await shown(alts[0]);
+    assert.equal(await open('.deck-lightbox'), true, 'the image buttons must not close the viewer');
+    // Tab reaches all three controls and stays inside the dialog.
+    await page.locator('.lightbox-close').focus();
+    const stops = [];
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Tab');
+      stops.push(await page.evaluate(() => document.activeElement.className));
+    }
+    assert.deepEqual(stops, ['lightbox-prev', 'lightbox-next', 'lightbox-close']);
+    await page.keyboard.press('PageUp');
+    assert.deepEqual([await at(), await open('.deck-lightbox')], ['picture-list', false]);
+
+    // A wash is a trace of its own colour: mixed in OKLCH, both came out blue.
+    const washes = await page.evaluate(() => Object.fromEntries(['green', 'amber', 'navy'].map(name => {
+      const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.color = `var(--${name}-wash)`;
+      canvas.fillStyle = getComputedStyle(probe).color;
+      probe.remove();
+      canvas.fillRect(0, 0, 1, 1);
+      return [name, [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3)];
+    })));
+    const strongest = ([r, g, b]) => ['red', 'green', 'blue'][[r, g, b].indexOf(Math.max(r, g, b))];
+    assert.deepEqual(Object.values(washes).map(strongest), ['green', 'red', 'blue'], `washes: ${JSON.stringify(washes)}`);
+
+    await openDeck(page, base, FIXTURE, { query: '?print-pdf', settle: false });
+    await page.waitForFunction(() => document.querySelector('.reveal .pdf-page #annexe-two'));
+    await page.evaluate(() => window.DeckRuntime.settle());
+    const printed = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.pdf-page')]
+      .map(sheet => [sheet.querySelector('section').id, sheet.querySelector('.pi-folio').textContent.replace(/\s/g, '')])));
+    for (const [id, folio] of Object.entries(live)) {
+      if (!id.startsWith('annexe')) assert.equal(printed[id], folio, `#${id} is ${folio} on screen and ${printed[id]} on paper`);
+    }
+    assert.deepEqual([printed['annexe-one'], printed['annexe-two']], ['A01', 'A02']);
+    return 'one number per stop on screen, in contents and on paper; remote keys over overlays; washes';
+  } catch (error) {
+    diagnostics?.capture('numbering and remote', error.stack || String(error));
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}
+
 /** Print auto-fit must judge the zoom it applied, not the layout it measured
  *  before zooming (#43). Chromium can reflow text under zoom (`ch` caps resolve
  *  from the rounded zoomed font size), so the fixture forces the same failure

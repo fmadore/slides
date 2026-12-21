@@ -81,10 +81,13 @@
   function pad2(n) { return String(n).padStart(2, "0"); }
   /* The horizontal slide a leaf belongs to: its stack, or the slide itself.
      A vertical stack is one stop on the main line, so its slides share one
-     number wherever the deck numbers itself. */
-  function mainLineSlide(sec) {
-    return (sec && sec.parentElement && sec.parentElement.closest(".slides section")) || sec;
+     number wherever the deck numbers itself. Recorded at boot, because reveal's
+     print view lifts every slide out of its stack into a page of its own. */
+  var stackOf = new Map();
+  function recordStacks() {
+    leafSlides().forEach(function (sec) { stackOf.set(sec, sec.parentElement.closest(".slides section") || sec); });
   }
+  function mainLineSlide(sec) { return stackOf.get(sec) || sec; }
   /* The counted folio at a horizontal index: {cur, total} over the counted
      slides alone. On an annexe slide cur is the last counted slide before it. */
   function countedFolio(h) {
