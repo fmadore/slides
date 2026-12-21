@@ -192,7 +192,7 @@ def main(argv=None):
         stage.rename(dest)
         try:
             atomic_write(MANIFEST, poster_manifest_text(updated))
-            subprocess.run([sys.executable, str(TOOLS / "build-index.py")], cwd=ROOT, check=True)
+            subprocess.run([sys.executable, str(ROOT / "tools" / "build-index.py")], cwd=ROOT, check=True)
         except BaseException:
             for path, before in backups.items():
                 if before is None:
