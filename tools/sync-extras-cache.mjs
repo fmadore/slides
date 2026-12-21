@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-/** Copy generated outputs only for decks present in the current publication. */
+/** Copy generated outputs only for decks and posters present in the current publication. */
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { valueArg } from './lib/runtime.mjs';
+import { checkArgs, valueArg } from './lib/args.mjs';
+import { listCollection } from './lib/runtime.mjs';
 
 const DECK_OUTPUTS = ['slides.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
 const POSTER_OUTPUTS = ['poster.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
@@ -35,10 +36,7 @@ function syncCollection({ root, cache, collection, outputs, save }) {
   const rootCol = join(root, collection);
   if (!existsSync(rootCol)) return 0;
   directory(rootCol);
-  const slugs = readdirSync(rootCol, { withFileTypes: true })
-    .filter(entry => entry.isDirectory() && !entry.name.startsWith('_'))
-    .map(entry => entry.name)
-    .filter(slug => existsSync(join(rootCol, slug, 'index.html')));
+  const slugs = listCollection(root, collection, { includeDrafts: false });
   if (!directory(cache, save)) return 0;
   if (!directory(join(cache, collection), save)) return 0;
 
@@ -88,7 +86,7 @@ export function syncExtras({ root, cache, save = false }) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
-  const args = process.argv.slice(2);
+  const args = checkArgs(process.argv.slice(2), { valued: ['--root', '--cache'], flags: ['--save', '--restore'] });
   const root = valueArg(args, '--root'), cache = valueArg(args, '--cache');
   if (!root || !cache || args.includes('--save') === args.includes('--restore')) {
     throw new Error('usage: sync-extras-cache.mjs --root SITE --cache CACHE (--restore|--save)');

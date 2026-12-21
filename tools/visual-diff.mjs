@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /* Lightweight visual regression: compare two directories of screenshots
- * (produced by `node tools/browser-check.mjs --screenshots DIR`, typically one
- * run from the merge-base and one from the head of a change to theme.css,
- * deck.js or the vendored reveal.js).
+ * (produced by tools/capture-visual.mjs, one run from the merge-base and one
+ * from the head of a change that affects appearance).
  *
  * Tolerances are deliberately loose — minor font-rendering differences must
  * not fail the build. A pair fails only when more than --max-diff-pct of
@@ -12,20 +11,25 @@
  * Usage:
  *   node tools/visual-diff.mjs --before DIR --after DIR [--out DIR]
  *                              [--max-diff-pct 1.0] [--threshold 0.12]
+ *                              [--approvals FILE --base COMMIT]
  *
  * Requires the pinned development dependencies (`npm ci`).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { valueArg } from './lib/runtime.mjs';
+import { checkArgs, valueArg } from './lib/args.mjs';
 
-const args = process.argv.slice(2);
+const args = checkArgs(process.argv.slice(2), {
+  valued: ['--before', '--after', '--out', '--max-diff-pct', '--threshold', '--approvals', '--base'],
+});
 const BEFORE = valueArg(args, '--before');
 const AFTER = valueArg(args, '--after');
 const OUT = valueArg(args, '--out', 'visual-diff');
-const MAX_PCT = parseFloat(valueArg(args, '--max-diff-pct', '1.0'));
-const THRESHOLD = parseFloat(valueArg(args, '--threshold', '0.12'));
+const MAX_PCT = Number(valueArg(args, '--max-diff-pct', '1.0'));
+const THRESHOLD = Number(valueArg(args, '--threshold', '0.12'));
+// NaN compares false with everything: an unreadable limit would pass every pair.
+if (!(MAX_PCT >= 0 && THRESHOLD >= 0)) throw new Error('--max-diff-pct and --threshold must be numbers');
 const APPROVALS = valueArg(args, '--approvals', null);
 const BASE = valueArg(args, '--base', null);
 let approved = {};

@@ -1,36 +1,33 @@
-import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { deckExtrasHash, reusableEvidence } from './export-cache.mjs';
+import { extrasHash, reusableExtras, trackInputs } from './export-cache.mjs';
 import { publishArtifacts } from './export-artifacts.mjs';
 import { captureLiveFrames, installPrintFrameSnapshots } from './pdf-frames.mjs';
+import { pdfPageCount } from './pdf.mjs';
 import { slideInventory, settlePrint, printGeometry } from './slides.mjs';
 
+// Every module this one reaches (tools/test-export-cache.mjs checks the list).
 export const CACHE_DEPENDENCIES = [
-  'package-lock.json', 'tools/export-pdf.mjs', 'tools/lib/export-cache.mjs',
-  'tools/lib/export-deck.mjs', 'tools/lib/export-artifacts.mjs',
-  'tools/lib/pdf-frames.mjs', 'tools/lib/runtime.mjs', 'tools/lib/slides.mjs',
+  'tools/export-pdf.mjs', 'tools/lib/export-artifacts.mjs', 'tools/lib/export-cache.mjs',
+  'tools/lib/export-deck.mjs', 'tools/lib/pages.mjs', 'tools/lib/pdf-frames.mjs',
+  'tools/lib/pdf.mjs', 'tools/lib/runtime.mjs', 'tools/lib/slides.mjs',
 ];
 
 /** Generate and validate one deck in isolation; failure preserves prior outputs. */
-export async function exportDeck({ browser, root, repo, base, slug, sharedDigest,
+export async function exportDeck({ browser, root, repo, base, slug,
   force = false, refreshFrames = false, frameSnapshots = true, frameTimeoutMs = 12000,
   log = console, publish = publishArtifacts }) {
   const deckDir = join(root, 'talks', slug);
-  const hash = deckExtrasHash({ root, repo, slug, sharedDigest, dependencyFiles: CACHE_DEPENDENCIES,
+  const hash = extrasHash({ collection: 'talks', root, repo, slug, dependencyFiles: CACHE_DEPENDENCIES,
     options: { frameSnapshots, frameTimeoutMs, browser: browser.version() } });
-  const hashFile = join(deckDir, '.extras-hash');
-  const evidenceFile = join(deckDir, 'export-evidence.json');
-  let previous;
-  try { previous = JSON.parse(readFileSync(evidenceFile, 'utf8')); } catch { /* rebuild incomplete caches */ }
-  if (!force && !refreshFrames && reusableEvidence(previous) && existsSync(hashFile) &&
-      readFileSync(hashFile, 'utf8') === hash && previous.sourceDigest === hash &&
-      existsSync(join(deckDir, 'slides.pdf')) && existsSync(join(deckDir, 'social-card.png'))) {
+  const previous = force || refreshFrames ? null : reusableExtras(deckDir, hash, ['slides.pdf', 'social-card.png']);
+  if (previous) {
     log.log(`ok    ${slug}: unchanged — reusing cached slides.pdf + social-card.png`);
     return { cached: true, evidence: previous };
   }
 
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   try {
+    const checkInputs = trackInputs(context, { base, root, collection: 'talks', slug });
     const page = await context.newPage();
     const deckUrl = `${base}/talks/${slug}/`;
     await page.goto(deckUrl, { waitUntil: 'load', timeout: 60000 });
@@ -66,7 +63,7 @@ export async function exportDeck({ browser, root, repo, base, slug, sharedDigest
     if (geometryErrors.length) throw new Error(geometryErrors.join('\n'));
     const slideCount = await page.evaluate(() => document.querySelectorAll('.reveal .pdf-page').length);
     const pdf = await page.pdf({ printBackground: true, preferCSSPageSize: true });
-    const pageCount = (pdf.toString('latin1').match(/\/Type[\s]*\/Page[^s]/g) || []).length;
+    const pageCount = pdfPageCount(pdf);
     if (pageCount !== slideCount || slideCount !== expectedSlides.length) {
       throw new Error(`PDF has ${pageCount} pages / ${slideCount} print slides for ${expectedSlides.length} source slides`);
     }
@@ -82,6 +79,7 @@ export async function exportDeck({ browser, root, repo, base, slug, sharedDigest
       .every(el => !el._countRAF && (!el.hasAttribute('data-count-text') || el.textContent === el.getAttribute('data-count-text'))),
     null, { timeout: 5000 }).catch(() => { throw new Error('social card: a [data-count] numeral was still rolling'); });
     const socialCard = await page.screenshot({ animations: 'disabled' });
+    checkInputs();
     const evidence = { version: 1, createdAt: new Date().toISOString(), sourceDigest: hash,
       browser: browser.version(), pages: pageCount, options: { frameSnapshots, frameTimeoutMs },
       frames: frameSnapshots ? (captures.length ? captures.map(({ title, url, dataUrl, error, status, finalUrl, captureMode }) =>

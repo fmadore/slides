@@ -1,12 +1,12 @@
 name: Validate and deploy
 
-# Validation runs on every pull request and push to main; deployment happens
-# only from main, and only after validation succeeds.
+# Validation and the build run side by side on every pull request and push to
+# main; deployment happens only from main, and only after both succeed.
 #
 # build publishes an ALLOWLISTED, notes-free copy of the site (see
-# tools/strip-notes.py) plus generated extras: a slides.pdf and a
-# social-card.png per deck. PDFs/cards are cached and regenerated only when
-# the deck or the shared engine changed (content-hash check inside
+# tools/strip-notes.py) plus generated extras: a slides.pdf or poster.pdf and a
+# social-card.png per talk and poster. These are cached and regenerated only
+# when the page, or a shared file it uses, changed (content-hash check inside
 # tools/export-pdf.mjs).
 #
 # All actions use verified immutable commit pins with version comments;
@@ -74,6 +74,10 @@ jobs:
       - name: Browser checks (1280×720, 844×390, 390×844)
         run: node tools/browser-check.mjs --artifacts browser-artifacts/source
 
+      # That the checks above catch what they claim to, on deliberately broken pages.
+      - name: Browser-check regressions
+        run: node tools/browser-check-regression.mjs
+
       - name: Publication browser smoke
         run: node tools/browser-smoke.mjs --root /tmp/site-check --publication --artifacts browser-artifacts/publication
 
@@ -113,10 +117,11 @@ jobs:
         run: |
           BASE=$(git merge-base "origin/$BASE_REF" HEAD)
           CHANGED=$(git diff --name-only "$BASE" HEAD)
+          echo "$CHANGED" > /tmp/changed.txt
           # The browser build (package-lock.json, setup-playwright) and the
-          # capture's own helpers (settleAnimations, the static server) change
-          # pixels as surely as the theme does.
-          if grep -qE '^(shared/|talks/|posters/|index\.html|404\.html|package-lock\.json|\.github/actions/setup-playwright/|tools/(build-|capture-visual|visual-|lib/(browser|a11y|runtime)))' <<< "$CHANGED"; then
+          # capture's own helpers (settleAnimations, page opening, the static
+          # server) change pixels as surely as the theme does.
+          if grep -qE '^(shared/|talks/|posters/|index\.html|404\.html|package-lock\.json|\.github/actions/setup-playwright/|tools/(build-|capture-visual|visual-|lib/(browser|a11y|pages|runtime)))' <<< "$CHANGED"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -136,14 +141,36 @@ jobs:
       - uses: ./.github/actions/setup-playwright
         if: steps.engine.outputs.changed == 'true'
 
-      - name: Capture merge-base and proposed appearance
+      # Both captures use this change's capture code, so the names and settings
+      # of the shots agree. The packages are each tree's own: a Playwright bump
+      # is then compared with the browser it replaces, not with itself.
+      - name: Prepare the merge-base tree
         if: steps.engine.outputs.changed == 'true'
         env:
           BASE: ${{ steps.engine.outputs.base }}
         run: |
           git worktree add /tmp/base-tree "$BASE"
-          node tools/capture-visual.mjs --root /tmp/base-tree --fixtures /tmp/base-tree --out /tmp/shots-base
-          node tools/capture-visual.mjs --root . --fixtures /tmp/base-tree --out /tmp/shots-head
+          rm -rf /tmp/base-tree/tools
+          cp -r tools /tmp/base-tree/tools
+          if cmp -s package-lock.json /tmp/base-tree/package-lock.json; then
+            ln -s "$PWD/node_modules" /tmp/base-tree/node_modules
+          else
+            cd /tmp/base-tree
+            npm ci
+            npx playwright install chromium
+          fi
+
+      - name: Capture merge-base and proposed appearance
+        if: steps.engine.outputs.changed == 'true'
+        run: |
+          node /tmp/base-tree/tools/capture-visual.mjs --root /tmp/base-tree --fixtures /tmp/base-tree --changed /tmp/changed.txt --out /tmp/shots-base &
+          base=$!
+          node tools/capture-visual.mjs --root . --fixtures /tmp/base-tree --changed /tmp/changed.txt --out /tmp/shots-head &
+          head=$!
+          status=0
+          wait "$base" || status=1
+          wait "$head" || status=1
+          exit "$status"
 
       - name: Reject unexpected visual changes
         if: steps.engine.outputs.changed == 'true'
@@ -162,8 +189,9 @@ jobs:
             /tmp/shots-head
           if-no-files-found: ignore
 
+  # Not after validate: deploy waits for every check, so nothing unvalidated is
+  # published, and a pull request learns of an export failure as early.
   build:
-    needs: [validate, cross-browser]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -195,12 +223,16 @@ jobs:
       # once that evidence expires (an hour, tools/lib/export-cache.mjs). Without
       # the suffix the repaired export would never reach the cache, and every
       # later run would restore the failure and export that deck again.
+      # The hash only prefers the outputs of a run with the same content over the
+      # newest ones; it leaves out what no export renders.
       - name: Restore PDF/social-card cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: .extras-cache
-          key: deck-extras-${{ hashFiles('talks/**', 'posters/**', 'shared/**', 'package-lock.json', 'tools/export-pdf.mjs', 'tools/lib/*.mjs') }}-${{ github.run_id }}
-          restore-keys: deck-extras-
+          key: deck-extras-${{ hashFiles('talks/**', 'posters/**', 'shared/**', 'tools/export-pdf.mjs', 'tools/lib/*.mjs', '!talks/**/read.html', '!posters/**/read.html', '!shared/reader.css', '!shared/src/**') }}-${{ github.run_id }}
+          restore-keys: |
+            deck-extras-${{ hashFiles('talks/**', 'posters/**', 'shared/**', 'tools/export-pdf.mjs', 'tools/lib/*.mjs', '!talks/**/read.html', '!posters/**/read.html', '!shared/reader.css', '!shared/src/**') }}-
+            deck-extras-
 
       - name: Export PDFs and social cards
         run: |
@@ -229,7 +261,7 @@ jobs:
           path: _site
 
   deploy:
-    needs: build
+    needs: [validate, cross-browser, build]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict';
 import { settleAnimations } from './a11y.mjs';
 import { settlePrint, printGeometry } from './slides.mjs';
-import { checkPrintFitRemeasure, checkRuntimeRegressions } from './runtime-regressions.mjs';
+import { hermeticContext, openDeck } from './pages.mjs';
 
-async function hermeticContext(browser, base, diagnostics, label, options = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce', ...options });
-  if (diagnostics) await diagnostics.attach(ctx, label);
-  await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
-  return ctx;
-}
-
-async function openDeck(page, base, deck) {
-  await page.goto(`${base}/talks/${deck}/`);
-  await page.evaluate(() => window.DeckRuntime.ready);
-  await page.evaluate(() => window.DeckRuntime.settle());
-}
+const DESKTOP = { viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' };
+/** The deck these journeys need slides of; see tools/fixtures/engine. */
+export const FIXTURE = 'tools/fixtures/engine';
 
 /** The ZMO skin restyles chrome the Broadsheet journeys never open. On its
  *  starter deck: the contents overlay's rows must not inherit the skin's list
@@ -22,10 +13,10 @@ async function openDeck(page, base, deck) {
  *  a keyboard-focused nav control must draw a ring that shows against the
  *  skin's white pill — WCAG 2.4.7 / 1.4.11, so 3:1 against the pill. */
 export async function checkBrandChrome(browser, base, diagnostics = null, deck = '_template-zmo') {
-  const ctx = await hermeticContext(browser, base, diagnostics, 'brand-chrome');
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'brand-chrome', ...DESKTOP });
   try {
     const page = await ctx.newPage();
-    await openDeck(page, base, deck);
+    await openDeck(page, base, `talks/${deck}`);
     assert.equal(await page.evaluate(() => document.body.dataset.brand), 'zmo', `${deck} is not a ZMO-skin deck`);
 
     await page.keyboard.press('t');
@@ -83,7 +74,7 @@ export async function checkBrandChrome(browser, base, diagnostics = null, deck =
       assert.ok(ring.style !== 'none' && ring.width >= 1, `${what}: no focus outline (${ring.style} ${ring.width}px)`);
       assert.ok(ring.contrast >= 3, `${what}: focus ring ${ring.color} on pill ${ring.pill} is ${ring.contrast.toFixed(2)}:1, needs 3:1`);
     }
-    console.log(`ok    brand chrome: ${deck} contents rows unmarked and flush; nav focus ring visible on dark slide ${dark}`);
+    return `${deck} contents rows unmarked and flush; nav focus ring visible on dark slide ${dark}`;
   } catch (error) {
     diagnostics?.capture('brand chrome', error.stack || String(error));
     throw error;
@@ -98,10 +89,10 @@ export async function checkBrandChrome(browser, base, diagnostics = null, deck =
  *  chart takes; the fill is the tallest painted box inside a bar outside its
  *  value label, pseudo-elements included. */
 export async function checkBarchartGeometry(browser, base, diagnostics = null) {
-  const ctx = await hermeticContext(browser, base, diagnostics, 'barchart-geometry');
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'barchart-geometry', ...DESKTOP });
   try {
     const page = await ctx.newPage();
-    await openDeck(page, base, '_showcase');
+    await openDeck(page, base, 'talks/_showcase');
     await page.evaluate(async () => {
       const chart = document.querySelector('.barchart');
       if (!chart) throw new Error('the catalogue has no .barchart to build the fixture from');
@@ -134,7 +125,7 @@ export async function checkBarchartGeometry(browser, base, diagnostics = null) {
     assert.ok(heights['50%'] > 0, `no painted fill found in the 50% bar: ${JSON.stringify(heights)}`);
     const ratio = heights['100%'] / heights['50%'];
     assert.ok(Math.abs(ratio - 2) <= 0.04, `bars at --h 100% and 50% measure ${heights['100%'].toFixed(1)}px and ${heights['50%'].toFixed(1)}px (${ratio.toFixed(3)}:1), not 2:1`);
-    console.log(`ok    barchart geometry: --h 100% and 50% measure ${ratio.toFixed(3)}:1`);
+    return `--h 100% and 50% measure ${ratio.toFixed(3)}:1`;
   } catch (error) {
     diagnostics?.capture('barchart geometry', error.stack || String(error));
     throw error;
@@ -143,20 +134,13 @@ export async function checkBarchartGeometry(browser, base, diagnostics = null) {
   }
 }
 
-/** Focused failure journeys, isolated from remote services. */
+/** Motion preference, the gallery, the print views and the contents dialog, on
+ *  the catalogue and the starter. */
 export async function checkInteractions(browser, base, diagnostics = null) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'interactions', ...DESKTOP });
   try {
-    if (diagnostics) await diagnostics.attach(ctx, 'interactions');
-    await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     const page = await ctx.newPage();
-    const open = async (deck, query = '') => {
-      await page.emulateMedia({ media: 'screen' });
-      await page.goto(`${base}/talks/${deck}/${query}`);
-      await page.evaluate(() => window.DeckRuntime.ready);
-      await page.evaluate(() => window.DeckRuntime.settle());
-    };
-    await open('_showcase');
+    await openDeck(page, base, 'talks/_showcase');
     assert.equal(await page.evaluate(() => Reveal.getConfig().autoAnimate), false);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.waitForFunction(() => Reveal.getConfig().autoAnimate);
@@ -179,7 +163,7 @@ export async function checkInteractions(browser, base, diagnostics = null) {
     assert.equal(await page.locator('.deck-lightbox').getAttribute('aria-hidden'), 'true');
 
     for (const query of ['?print-pdf', '?view=print']) {
-      await open('_template', query);
+      await openDeck(page, base, 'talks/_template', { query });
       await settlePrint(page);
       assert.equal(await page.locator('.pdf-page').count(), 4);
       assert.equal(await page.locator('.pdf-imprint').count(), 4);
@@ -187,47 +171,8 @@ export async function checkInteractions(browser, base, diagnostics = null) {
       // A negative control proves the geometry gate catches visible clipping.
       await page.evaluate(() => { document.querySelector('.pdf-page h1').style.transform = 'translateX(2000px)'; });
       assert.ok((await printGeometry(page)).length > 0);
+      await page.emulateMedia({ media: 'screen' });
     }
-
-    await open('2026-06-30-paris-reaf-dh-ia-afrique');
-    await page.evaluate(() => Reveal.slide(2));
-    await page.waitForFunction(() => !!document.querySelector('.present .frame-fallback:not([hidden])'));
-    await page.evaluate(() => document.querySelector('.present iframe').dispatchEvent(new Event('load')));
-    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
-    await page.evaluate(() => {
-      const frame = document.querySelector('.present iframe');
-      frame.dataset.readyMessage = 'application-ready';
-      window.dispatchEvent(new MessageEvent('message', { data: { type: 'application-ready' }, source: frame.contentWindow, origin: 'https://wrong.example' }));
-    });
-    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
-    await page.evaluate(() => {
-      const frame = document.querySelector('.present iframe');
-      window.dispatchEvent(new MessageEvent('message', { data: { type: 'application-ready' }, source: frame.contentWindow, origin: new URL(frame.dataset.src).origin }));
-    });
-    assert.equal(await page.locator('.present .frame-fallback').isVisible(), false);
-    await page.evaluate(() => { Reveal.slide(1); Reveal.slide(2); });
-    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
-
-    // A scroll panel is reachable from the keyboard: the vertical arrows
-    // scroll it in place, while a presenter remote's Page Down still advances
-    // the deck and takes focus off the panel it leaves behind.
-    await open('2026-09-17-kansas-ai-and-the-work-of');
-    const panelSlide = await page.evaluate(async () => {
-      const { h } = Reveal.getIndices(document.querySelector('.scroll-panel').closest('section'));
-      Reveal.slide(h, 0);
-      await window.DeckRuntime.settle();
-      return h;
-    });
-    const panel = page.locator('.present .scroll-panel');
-    assert.equal(await panel.getAttribute('tabindex'), '0');
-    assert.equal(await panel.getAttribute('role'), 'region');
-    await panel.focus();
-    await page.keyboard.press('ArrowDown');
-    await page.waitForFunction(() => document.querySelector('.present .scroll-panel')?.scrollTop > 0);
-    assert.equal(await page.evaluate(() => Reveal.getIndices().h), panelSlide);
-    await page.keyboard.press('PageDown');
-    await page.waitForFunction(h => Reveal.getIndices().h === h + 1, panelSlide);
-    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('scroll-panel')), false);
 
     await page.addInitScript(() => {
       let config;
@@ -236,7 +181,7 @@ export async function checkInteractions(browser, base, diagnostics = null) {
         config = value;
       } });
     });
-    await open('_template');
+    await openDeck(page, base, 'talks/_template');
     assert.equal(await page.locator('.toc-title').textContent(), 'Reading <em>literal</em> & "quoted"');
     assert.equal(await page.locator('.toc-title em').count(), 0);
     await page.keyboard.press('t');
@@ -267,41 +212,116 @@ export async function checkInteractions(browser, base, diagnostics = null) {
     assert.ok((await page.locator('.deck-status').textContent()).length > 0);
     await page.locator('.copy-link:not(.is-copied)').waitFor({ timeout: 5000 });
     assert.equal(await page.locator('.deck-status').textContent(), '');
+    return 'reduced motion, lazy gallery, print aliases/negative geometry, escaped TOC, TOC keys, copy-link feedback';
+  } catch (error) {
+    diagnostics?.capture('interactions', error.stack || String(error));
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}
 
+/** The landing page: search, topic filter, shareable URL, outline. */
+export async function checkLandingFilters(browser, base, diagnostics = null) {
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'landing-filters', ...DESKTOP });
+  try {
+    const page = await ctx.newPage();
     await page.goto(base);
-    const totalTalks = await page.locator('li.talk').count();
+    const rows = page.locator('li.talk'), shown = page.locator('li.talk:visible');
+    const total = await rows.count();
+    // Search on what some row really holds, whichever talks are published: a
+    // tag that not every row carries, and one row that does carry it.
+    const { tag, href } = await rows.evaluateAll(items => {
+      const tags = items.map(item => (item.dataset.tags || '').split('|').filter(Boolean));
+      const tag = tags.flat().find(tag => tags.some(own => !own.includes(tag)));
+      return { tag, href: items[tags.findIndex(own => own.includes(tag))]?.querySelector('a[href]').getAttribute('href') };
+    });
+    assert.ok(tag && href, 'no topic tag tells two rows apart, so filtering cannot be tested');
+    const row = page.locator(`li.talk:has(a[href="${href}"])`).first();
     await page.locator('#f-q').fill('frederick');
-    assert.ok(await page.locator('li.talk:visible').count() > 0);
+    assert.ok(await shown.count() > 0, 'an unaccented query finds accented names');
     await page.locator('#f-q').fill('no-such-talk-123456');
-    assert.equal(await page.locator('li.talk:visible').count(), 0);
+    assert.equal(await shown.count(), 0);
     await page.locator('#clear-filters').click();
-    assert.equal(await page.locator('li.talk:visible').count(), totalTalks);
+    assert.equal(await shown.count(), total);
     assert.equal(await page.locator('#f-q').inputValue(), '');
     // Topic tags are searchable, not only filterable, and the query is
     // mirrored into the URL so a filtered view can be shared.
-    const numberOf = href => page.locator(`a.talk-row[href*="${href}"]`)
-      .evaluate(a => getComputedStyle(a, '::before').content);
-    const dgaNumber = await numberOf('dga-dormant-collections');
-    await page.locator('#f-q').fill('OCR');
-    assert.equal(await page.locator('li.talk:visible a.talk-row[href*="dga-dormant-collections"]').count(), 1);
+    const numberOf = () => row.locator('a[href]').first().evaluate(link => getComputedStyle(link, '::before').content);
+    const number = await numberOf();
+    await page.locator('#f-q').fill(tag);
+    assert.ok(await row.isVisible(), `searching ${tag} hides a row tagged with it`);
+    assert.ok(await shown.count() < total, `searching ${tag} hides nothing`);
     // A talk's number is its own: filtering the list does not renumber it.
-    assert.equal(await numberOf('dga-dormant-collections'), dgaNumber);
+    assert.equal(await numberOf(), number);
     // The URL write is debounced, so wait for it, not for the keystroke.
-    await page.waitForFunction(() => new URLSearchParams(location.search).get('q') === 'OCR');
+    await page.waitForFunction(tag => new URLSearchParams(location.search).get('q') === tag, tag);
     // …and a shared filtered URL restores its state on load.
-    await page.goto(`${base}/?tag=AMIRA`);
-    assert.equal(await page.locator('#f-tag').inputValue(), 'AMIRA');
-    const tagged = await page.locator('li.talk').evaluateAll(items =>
-      items.filter(li => !li.hidden).map(li => li.dataset.tags.split('|').includes('AMIRA')));
-    assert.ok(tagged.length > 0 && tagged.every(Boolean));
+    await page.goto(`${base}/?tag=${encodeURIComponent(tag)}`);
+    assert.equal(await page.locator('#f-tag').inputValue(), tag);
+    const tagged = await rows.evaluateAll((items, tag) =>
+      items.filter(li => !li.hidden).map(li => li.dataset.tags.split('|').includes(tag)), tag);
+    assert.ok(tagged.length > 0 && tagged.length < total && tagged.every(Boolean));
     // One outline: h1 masthead, h2 sections, h3 talk titles — no skipped level.
     const levels = await page.locator('h1, h2, h3, h4, h5, h6').evaluateAll(hs => hs.map(h => +h.tagName[1]));
     assert.ok(levels.every((level, i) => i === 0 || level <= levels[i - 1] + 1), `heading levels skip: ${levels}`);
-    await checkRuntimeRegressions(browser, base, diagnostics);
-    await checkPrintFitRemeasure(browser, base, diagnostics);
-    console.log('ok    interactions: reduced motion, lazy gallery, print aliases/negative geometry, iframe lifecycle, keyboard scroll panel, escaped TOC, TOC keys, copy-link feedback, catalogue search/filters/URL state/outline');
+    return 'search, clear, tag filter, stable numbers, URL state, heading outline';
   } catch (error) {
-    diagnostics?.capture('interactions', error.stack || String(error));
+    diagnostics?.capture('landing-filters', error.stack || String(error));
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}
+
+/** Isolated from remote services: a frame shows only on its own site's readiness
+ *  message, and a scroll panel is driven from the keyboard. */
+export async function checkFrameHandshake(browser, base, diagnostics = null) {
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'frame-handshake', ...DESKTOP });
+  try {
+    const page = await ctx.newPage();
+    await openDeck(page, base, FIXTURE);
+    await page.evaluate(() => Reveal.slide(Reveal.getIndices(document.getElementById('frame-bare')).h));
+    await page.waitForFunction(() => !!document.querySelector('.present .frame-fallback:not([hidden])'));
+    await page.evaluate(() => document.querySelector('.present iframe').dispatchEvent(new Event('load')));
+    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
+    await page.evaluate(() => {
+      const frame = document.querySelector('.present iframe');
+      frame.dataset.readyMessage = 'application-ready';
+      window.dispatchEvent(new MessageEvent('message', { data: { type: 'application-ready' }, source: frame.contentWindow, origin: 'https://wrong.example' }));
+    });
+    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
+    await page.evaluate(() => {
+      const frame = document.querySelector('.present iframe');
+      window.dispatchEvent(new MessageEvent('message', { data: { type: 'application-ready' }, source: frame.contentWindow, origin: new URL(frame.dataset.src).origin }));
+    });
+    assert.equal(await page.locator('.present .frame-fallback').isVisible(), false);
+    await page.evaluate(() => { const { h } = Reveal.getIndices(); Reveal.slide(h - 1); Reveal.slide(h); });
+    assert.equal(await page.locator('.present .frame-fallback').isVisible(), true);
+
+
+    // A scroll panel is reachable from the keyboard: the vertical arrows
+    // scroll it in place, while a presenter remote's Page Down still advances
+    // the deck and takes focus off the panel it leaves behind.
+    const panelSlide = await page.evaluate(async () => {
+      const { h } = Reveal.getIndices(document.querySelector('.scroll-panel').closest('section'));
+      Reveal.slide(h, 0);
+      await window.DeckRuntime.settle();
+      return h;
+    });
+    const panel = page.locator('.present .scroll-panel');
+    assert.equal(await panel.getAttribute('tabindex'), '0');
+    assert.equal(await panel.getAttribute('role'), 'region');
+    await panel.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForFunction(() => document.querySelector('.present .scroll-panel')?.scrollTop > 0);
+    assert.equal(await page.evaluate(() => Reveal.getIndices().h), panelSlide);
+    await page.keyboard.press('PageDown');
+    await page.waitForFunction(h => Reveal.getIndices().h === h + 1, panelSlide);
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('scroll-panel')), false);
+    return 'readiness message, origin check, reset on return; keyboard scroll panel';
+  } catch (error) {
+    diagnostics?.capture('frame-handshake', error.stack || String(error));
     throw error;
   } finally {
     await ctx.close();
