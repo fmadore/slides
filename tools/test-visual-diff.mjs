@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { PNG } from 'pngjs';
 import { createHash } from 'node:crypto';
+import { sampleDecks } from './capture-visual.mjs';
 
 test('visual comparisons reject empty or incomplete baselines', t => {
   const root = mkdtempSync(join(tmpdir(), 'slides-visual-'));
@@ -44,4 +45,19 @@ test('a visual approval is bound to the merge base and exact reviewed pixels', t
   b.data.fill(127);
   writeFileSync(join(after, 'slide.png'), PNG.sync.write(b));
   assert.equal(run(document.base).status, 1, 'an additional unreviewed change must fail');
+});
+
+test('an unreadable tolerance is refused instead of passing every pair', () => {
+  const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('./visual-diff.mjs', import.meta.url)), '--before', '.', '--after', '.', ...args], { encoding: 'utf8' });
+  assert.match(run('--max-diff-pct', 'one').stderr, /must be numbers/);
+  assert.match(run('--threshold', 'x').stderr, /must be numbers/);
+});
+
+test('the visual check photographs three sampled decks and every one a change touches', () => {
+  const decks = ['a', 'b', 'c', 'd', 'e', 'f'];
+  assert.deepEqual(sampleDecks(decks), ['a', 'd', 'f']);
+  assert.deepEqual(sampleDecks(decks, ['talks/b/index.html', 'talks/b/assets/x.png', 'talks/f/read.html', 'talks/new/index.html',
+    'talks/_showcase/index.html', 'talks/talks.json', 'shared/theme.css', 'posters/c/index.html']), ['a', 'b', 'd', 'f']);
+  assert.deepEqual(sampleDecks(['a']), ['a']);
+  assert.deepEqual(sampleDecks([]), []);
 });
