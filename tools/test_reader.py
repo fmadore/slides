@@ -1,4 +1,5 @@
 """Regression coverage for the public, static reading edition."""
+import re
 import unittest
 import tempfile
 from html.parser import HTMLParser
@@ -92,6 +93,26 @@ class Reader(unittest.TestCase):
         self.assertIn('id="slide-cover"', page)
         self.assertIn('id="slide-4-title"', page)
         self.assertIn('aria-labelledby="slide-4-title"', page)
+
+    def test_folios_follow_the_deck_a_stack_counts_once_and_annexes_take_an_a_series(self):
+        page, count = render('''<section><h1>Cover</h1></section>
+          <section data-visibility="hidden"><h2>Draft</h2></section>
+          <section><section><h2>First</h2></section><section data-visibility="hidden"><h2>Cut</h2></section>
+            <section><h2>Second</h2></section></section>
+          <section><p>No heading</p></section>
+          <section data-visibility="uncounted"><section><p>Backup</p></section><section><h2>More</h2></section></section>
+          <section data-visibility="uncounted"><h2>Last</h2></section>''')
+        self.assertEqual(count, 7)
+        self.assertEqual(re.findall(r'reader-folio"><a href="([^"]+)">([^<]+)<', page), [
+            ("index.html#/0", "Slide 1"),
+            ("index.html#/1/0", "Slide 2"), ("index.html#/1/1", "Slide 2"),
+            ("index.html#/2", "Slide 3"),
+            ("index.html#/3/0", "Slide A01"), ("index.html#/3/1", "Slide A01"),
+            ("index.html#/4", "Slide A02")])
+        # The ids keep counting leaves, so links into older editions hold.
+        self.assertEqual(re.findall(r'<section class="reader-slide" id="([^"]+)"', page),
+                         [f"slide-{index}" for index in range(1, 8)])
+        self.assertIn('>Slide 3</h2>', page)
 
     def test_scripts_styles_event_handlers_and_executable_urls_do_not_leak(self):
         page, _ = render('''<section style="height:720px"><h2>Test</h2>

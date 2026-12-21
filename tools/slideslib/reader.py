@@ -190,13 +190,19 @@ def load_text_asset(url, source_dir, root_dir):
 
 
 def public_slides(source):
+    """Every public leaf slide as (section, reveal hash position, folio).
+
+    The folio is the number the deck shows for it (shared/src/deck/02-chrome.js):
+    a vertical stack is one stop on the main line, so its slides share a number,
+    and data-visibility="uncounted" slides take an A-series of their own.
+    """
     counts = {"aside": 0, "attr": 0, "note": 0, "plugin": 0}
     tree = Tree(strip_html_notes(source, counts))
     container = next((node for node in walk(tree.root) if "slides" in node.classes), None)
     if container is None:
         raise ValueError("reading edition requires a .slides container")
     slides = []
-    horizontal = 0
+    horizontal = counted = annexe = 0
     for section in container.children:
         if not isinstance(section, Element) or section.tag != "section" or excluded(section):
             continue
@@ -204,10 +210,16 @@ def public_slides(source):
         vertical = [child for child in children if not excluded(child)]
         if children and not vertical:
             continue
-        if children:
-            slides.extend((child, f"{horizontal}/{index}") for index, child in enumerate(vertical))
+        if section.attrs.get("data-visibility") == "uncounted":
+            annexe += 1
+            folio = f"A{annexe:02d}"
         else:
-            slides.append((section, str(horizontal)))
+            counted += 1
+            folio = str(counted)
+        if children:
+            slides.extend((child, f"{horizontal}/{index}", folio) for index, child in enumerate(vertical))
+        else:
+            slides.append((section, str(horizontal), folio))
         horizontal += 1
     return slides
 
@@ -223,13 +235,13 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
     french = talk.language.startswith("fr")
     labels = ({"read": "Lecture", "slides": "Diapositives", "contents": "Sommaire", "slide": "Diapositive", "open": "Ouvrir la ressource interactive", "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu", "table": "Tableau"}
               if french else {"read": "Reading edition", "slides": "Slides", "contents": "Contents", "slide": "Slide", "open": "Open interactive resource", "back": "All talks", "top": "Back to top", "skip": "Skip to content", "table": "Table"})
-    anchors = ["slide-" + (node.attrs.get("id") or str(index)) for index, (node, _) in enumerate(slides, 1)]
+    anchors = ["slide-" + (node.attrs.get("id") or str(index)) for index, (node, *_) in enumerate(slides, 1)]
     ids = {node.attrs["id"]: f"{anchor}--{node.attrs['id']}"
-           for (slide, _), anchor in zip(slides, anchors) for node in public_walk(slide) if node.attrs.get("id")}
-    for (slide, _), anchor in zip(slides, anchors):
+           for (slide, *_), anchor in zip(slides, anchors) for node in public_walk(slide) if node.attrs.get("id")}
+    for (slide, *_), anchor in zip(slides, anchors):
         if slide.attrs.get("id"):
             ids[slide.attrs["id"]] = anchor
-    headings = [next((child for child in public_walk(slide) if child.tag in {"h1", "h2"}), None) for slide, _ in slides]
+    headings = [next((child for child in public_walk(slide) if child.tag in {"h1", "h2"}), None) for slide, *_ in slides]
     # Resolve all heading targets before rendering: a citation may point to a
     # heading on a later slide, whose reader outline uses a normalized ID.
     for heading, anchor in zip(headings, anchors):
@@ -292,16 +304,16 @@ def render_reader(source, talk, site, *, source_dir=None, root_dir=None):
         return result
 
     articles, contents = [], []
-    for index, ((slide, position), anchor) in enumerate(zip(slides, anchors), 1):
+    for index, ((slide, position, folio), anchor) in enumerate(zip(slides, anchors), 1):
         heading = headings[index - 1]
-        title = " ".join(public_text(heading).split()) if heading else (slide.attrs.get("data-toc") or f'{labels["slide"]} {index}')
+        title = " ".join(public_text(heading).split()) if heading else (slide.attrs.get("data-toc") or f'{labels["slide"]} {folio}')
         heading_id = anchor + "-title"
         content = render_children(slide, heading, heading_id)
         if heading is None:
             content = f'<h2 id="{escape(heading_id)}" class="reader-fallback-title">{escape(title)}</h2>' + content
         source_hash = slide.attrs.get("id") or position
         articles.append(f'''<section class="reader-slide" id="{escape(anchor)}" aria-labelledby="{escape(heading_id)}">
-<p class="reader-folio"><a href="index.html#/{escape(source_hash, quote=True)}">{labels['slide']} {index}</a></p>
+<p class="reader-folio"><a href="index.html#/{escape(source_hash, quote=True)}">{labels['slide']} {folio}</a></p>
 {content.strip()}
 </section>''')
         contents.append(f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>')
