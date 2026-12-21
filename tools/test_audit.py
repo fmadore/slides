@@ -278,7 +278,25 @@ class HtmlChecks(AuditCase):
     def test_frame_open_link_in_the_same_tab(self):
         self.audit('<a class="site-frame-open" href="https://example.org/" '
                    'data-preview-link="https://example.org/">Open</a>')
-        self.assertReports('frame Open link without target="_blank"')
+        self.assertReports('link without target="_blank"')
+
+    def test_external_link_in_a_slide_opens_a_new_tab(self):
+        for href in ("https://example.org/", "HTTP://example.org/", "//example.org/"):
+            self.rep.errors.clear()
+            self.audit(f'<section><section><p>1</p></section><a href="{href}">out</a></section>')
+            self.assertReports('link without target="_blank"')
+
+    def test_links_that_stay_in_the_deck_or_open_over_it_are_silent(self):
+        self.audit('<section><a href="#s-map">Map</a><a href="mailto:a@example.org">Mail</a>'
+                   '<a href="https://example.org/" data-preview-link>Preview</a>'
+                   '<a href="https://example.org/" target="_blank" rel="noopener">out</a></section>'
+                   '<a href="https://example.org/">outside the slides</a>')
+        self.assertSilent()
+
+    def test_the_reading_edition_opens_links_in_place(self):
+        self.audit('<section><a href="https://example.org/">out</a></section>',
+                   rel="talks/2026-01-01-x/read.html")
+        self.assertSilent()
 
     def test_frame_open_link_in_a_new_tab_is_silent(self):
         self.audit('<a class="site-frame-open" href="https://example.org/" '

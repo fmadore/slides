@@ -138,8 +138,8 @@ def audit_html(path, rep, published_deck):
     # The reading edition is a plain document with no presentation to leave;
     # its builder opens every link in place on purpose.
     if os.path.basename(path) != "read.html":
-        for href in p.frame_open_same_tab:
-            rep.error(rel, f'frame Open link without target="_blank" (it would leave the deck): {href}')
+        for href in p.external_same_tab:
+            rep.error(rel, f'link without target="_blank" (it would leave the deck): {href}')
 
     if published_deck:
         # Comments may legitimately say TODO in the template; a published talk

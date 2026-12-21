@@ -28,7 +28,8 @@ class DeckParser(HTMLParser):
         self.imgs_without_alt = []
         self.iframes_without_title = []
         self.blank_without_noopener = []
-        self.frame_open_same_tab = []
+        self.external_same_tab = []
+        self._sections = 0
         self.fit_allow_without_reason = []
         self.notes = 0
         self.styles = []        # (css source, first line)  per-deck <style> blocks
@@ -81,10 +82,16 @@ class DeckParser(HTMLParser):
             self.refs.append(("a", a["href"]))
             if a.get("target") == "_blank" and "noopener" not in (a.get("rel") or ""):
                 self.blank_without_noopener.append(a["href"])
-            # A frame's Open link leaves the deck: in the same tab it would
-            # navigate the presenter away from the talk.
-            if "site-frame-open" in (a.get("class") or "").split() and a.get("target") != "_blank":
-                self.frame_open_same_tab.append(a["href"])
+            # In the same tab, a link out of a slide navigates the presenter
+            # away from the talk. data-preview-link opens over the slide, but
+            # a frame's Open link is there to leave it.
+            frame_open = "site-frame-open" in (a.get("class") or "").split()
+            external = re.match(r"(?:https?:)?//", a["href"].strip(), re.I)
+            if a.get("target") != "_blank" and (
+                    frame_open or (self._sections and external and "data-preview-link" not in a)):
+                self.external_same_tab.append(a["href"])
+        elif tag == "section":
+            self._sections += 1
         elif tag == "aside" and "notes" in (a.get("class") or "").split():
             self.notes += 1
         # Reveal paints these itself, so nothing else in the markup names them.
@@ -102,6 +109,8 @@ class DeckParser(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "style":
             self._in_style = False
+        elif tag == "section" and self._sections:
+            self._sections -= 1
         if self._svg:
             # Inside SVG every element is closed (or self-closed), so the
             # stack unwinds to the matching tag.
