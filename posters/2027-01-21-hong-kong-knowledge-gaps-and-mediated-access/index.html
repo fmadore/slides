@@ -43,14 +43,17 @@
   <style>
     /* Airy, visual A0 broadsheet layout for HKADH 2027 */
     .hk-body {
-      row-gap: calc(21 * var(--pmm));
-      padding: var(--ps-lg) var(--ps-2xl) var(--ps-lg);
+      row-gap: calc(18 * var(--pmm));
+      padding: calc(20 * var(--pmm)) var(--ps-2xl) calc(18 * var(--pmm));
     }
+
+    .poster-head { padding-block: var(--ps-lg) var(--ps-md); }
+    .poster-foot { padding-block: var(--ps-md); }
 
     /* Pipeline visual centrepiece — big, scannable from 2 metres */
     .hk-pipeline {
       display: grid;
-      grid-template-columns: 20fr calc(8 * var(--pmm)) 36fr calc(8 * var(--pmm)) 26fr calc(8 * var(--pmm)) 18fr;
+      grid-template-columns: 20fr calc(10 * var(--pmm)) 36fr calc(10 * var(--pmm)) 26fr calc(10 * var(--pmm)) 18fr;
       column-gap: calc(4 * var(--pmm));
       align-items: start;
       margin-top: var(--ps-xs);
@@ -76,7 +79,7 @@
       text-align: center;
       font-family: var(--font-display);
       font-weight: 700;
-      font-size: calc(32 * var(--ppt));
+      font-size: calc(28 * var(--ppt));
       line-height: 1;
       color: var(--green-deep);
       padding-top: calc(12 * var(--pmm));
@@ -89,7 +92,7 @@
 
     .hk-record .id {
       font-family: var(--font-mono);
-      font-size: calc(15.5 * var(--ppt));
+      font-size: calc(18 * var(--ppt));
       color: var(--ink-faint);
     }
 
@@ -104,7 +107,7 @@
 
     .hk-record .meta {
       font-family: var(--font-label);
-      font-size: calc(18 * var(--ppt));
+      font-size: calc(20 * var(--ppt));
       color: var(--ink-soft);
       margin: 0 0 var(--ps-xs);
     }
@@ -114,7 +117,7 @@
       border: calc(0.9 * var(--pmm)) dashed var(--gold);
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(18.5 * var(--ppt));
+      font-size: calc(20.5 * var(--ppt));
       color: var(--ink-bold);
     }
 
@@ -142,14 +145,14 @@
     .hk-route .r-h {
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(19 * var(--ppt));
+      font-size: calc(21 * var(--ppt));
       color: var(--ink-bold);
       margin: 0;
     }
 
     .hk-route .r-p {
       font-family: var(--font-serif);
-      font-size: calc(18.5 * var(--ppt));
+      font-size: calc(20.5 * var(--ppt));
       line-height: 1.22;
       color: var(--ink-soft);
       margin: calc(1 * var(--pmm)) 0 0;
@@ -175,7 +178,7 @@
       margin-top: calc(3.5 * var(--pmm));
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(16.5 * var(--ppt));
+      font-size: calc(18.5 * var(--ppt));
       color: var(--paper);
     }
 
@@ -204,12 +207,12 @@
       padding: calc(5.5 * var(--pmm)) calc(8 * var(--pmm));
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(18 * var(--ppt));
+      font-size: calc(20 * var(--ppt));
     }
 
     .hk-server small {
       font-weight: 500;
-      font-size: calc(16.5 * var(--ppt));
+      font-size: calc(18.5 * var(--ppt));
       color: color-mix(in oklch, var(--paper), transparent 14%);
     }
 
@@ -221,7 +224,7 @@
     .hk-result .meta {
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(17.5 * var(--ppt));
+      font-size: calc(19.5 * var(--ppt));
       color: var(--ink-soft);
       margin-bottom: var(--ps-2xs);
     }
@@ -240,7 +243,7 @@
       padding: calc(3.5 * var(--pmm)) calc(6 * var(--pmm));
       font-family: var(--font-label);
       font-weight: 600;
-      font-size: calc(17 * var(--ppt));
+      font-size: calc(19 * var(--ppt));
       color: var(--ink-soft);
     }
 
@@ -263,7 +266,7 @@
       padding-top: var(--ps-2xs);
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(17.5 * var(--ppt));
+      font-size: calc(19.5 * var(--ppt));
       line-height: 1.24;
       color: var(--green-deep);
     }
@@ -281,7 +284,7 @@
     .hk-review-item b {
       display: block;
       font-family: var(--font-label);
-      font-size: calc(18.5 * var(--ppt));
+      font-size: calc(20.5 * var(--ppt));
       color: var(--ink-bold);
       margin-bottom: calc(1.5 * var(--pmm));
     }
@@ -289,7 +292,7 @@
     .hk-review-item span {
       display: block;
       font-family: var(--font-serif);
-      font-size: calc(18.5 * var(--ppt));
+      font-size: calc(20.5 * var(--ppt));
       line-height: 1.26;
       color: var(--ink-soft);
     }
@@ -310,7 +313,7 @@
     .hk-drum-name {
       font-family: var(--font-label);
       font-weight: 700;
-      font-size: calc(18.5 * var(--ppt));
+      font-size: calc(20.5 * var(--ppt));
       color: var(--ink-bold);
       margin: 0 0 calc(2 * var(--pmm));
     }
@@ -327,13 +330,13 @@
     .hk-drum-u {
       font-family: var(--font-label);
       font-weight: 600;
-      font-size: calc(16 * var(--ppt));
+      font-size: calc(18.5 * var(--ppt));
       color: var(--ink-soft);
       margin-left: 0.25em;
     }
 
     .hk-drum p {
-      font-size: calc(18 * var(--ppt));
+      font-size: calc(20 * var(--ppt));
       line-height: 1.26;
       color: var(--ink-soft);
       margin: calc(2.5 * var(--pmm)) 0 0;
@@ -397,13 +400,13 @@
       <div class="poster-kpi-strip" style="--kpis: 4">
         <div class="poster-kpi">
           <span class="kpi-num">16 vs 2</span>
-          <span class="kpi-label">Less-known concepts won</span>
-          <span class="kpi-sub">Reading AMIRA vs model alone on 5 concepts with little on Wikipedia</span>
+          <span class="kpi-label">Pairs on 5 less-known concepts</span>
+          <span class="kpi-sub">Won by reading AMIRA vs by the model alone; 11 of the 29 went to neither</span>
         </div>
         <div class="poster-kpi navy">
           <span class="kpi-num">23 vs 13</span>
           <span class="kpi-label">All 45 blind pairs</span>
-          <span class="kpi-sub">Four flagship judges, leaving out the judge from each author’s own maker</span>
+          <span class="kpi-sub">Same comparison; the judge from each author’s own maker is left out</span>
         </div>
         <div class="poster-kpi">
           <span class="kpi-num">935</span>
@@ -538,10 +541,11 @@
         </div>
       </div>
 
-      <div class="poster-bars" aria-label="Drums kept apart by three open judges">
+      <div class="poster-bars" role="group" aria-label="Drums kept apart by three open judges">
         <div class="poster-bar-group">
           <div class="poster-bar-head">
             <span class="poster-bar-title">Verdicts rating the three drums distinct (of 9)</span>
+            <span class="poster-bar-note">17 Nov, 3 models</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Reading full texts</span>
@@ -572,55 +576,55 @@
         <h2><span class="sec-n">5</span>Blind panel &amp; Wikidata comparison</h2>
       </div>
 
-      <div class="poster-bars" aria-label="Blind panel preference across 45 pairs">
+      <div class="poster-bars" role="group" aria-label="Blind panel preference across 45 pairs">
         <div class="poster-bar-group">
           <div class="poster-bar-head">
-            <span class="poster-bar-title">5 concepts with little on Wikipedia (all four judges)</span>
+            <span class="poster-bar-title">5 concepts with little on Wikipedia: 29 pairs</span>
             <span class="poster-bar-note">11 neither</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Reading AMIRA</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 70%"></div></div>
-            <span class="poster-bar-val green">16</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 55.2%"></div></div>
+            <span class="poster-bar-val green">16 / 29</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Model alone</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 9%"></div></div>
-            <span class="poster-bar-val">2</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 6.9%"></div></div>
+            <span class="poster-bar-val">2 / 29</span>
           </div>
         </div>
 
         <div class="poster-bar-group">
           <div class="poster-bar-head">
-            <span class="poster-bar-title">3 well covered: highlife, timbila, talking drum (all four judges)</span>
+            <span class="poster-bar-title">Highlife, timbila, talking drum: 16 pairs</span>
             <span class="poster-bar-note">4 neither</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Reading AMIRA</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 22%"></div></div>
-            <span class="poster-bar-val green">5</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 31.3%"></div></div>
+            <span class="poster-bar-val green">5 / 16</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Model alone</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 30%"></div></div>
-            <span class="poster-bar-val">7</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 43.8%"></div></div>
+            <span class="poster-bar-val">7 / 16</span>
           </div>
         </div>
 
         <div class="poster-bar-group">
           <div class="poster-bar-head">
-            <span class="poster-bar-title">All 45 pairs, without the judge of the author’s maker</span>
-            <span class="poster-bar-note">9 neither</span>
+            <span class="poster-bar-title">All 45 pairs, author’s own maker not judging</span>
+            <span class="poster-bar-note">9 neither (all four judges: 21 vs 9)</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Reading AMIRA</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 100%"></div></div>
-            <span class="poster-bar-val green">23</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill" style="--w: 51.1%"></div></div>
+            <span class="poster-bar-val green">23 / 45</span>
           </div>
           <div class="poster-bar-row">
             <span class="poster-bar-lbl">Model alone</span>
-            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 56.5%"></div></div>
-            <span class="poster-bar-val">13</span>
+            <div class="poster-bar-track"><div class="poster-bar-fill muted" style="--w: 28.9%"></div></div>
+            <span class="poster-bar-val">13 / 45</span>
           </div>
         </div>
       </div>
@@ -636,11 +640,11 @@
       <div class="hk-strip-3">
         <div>
           <h2>Context &amp; cost</h2>
-          <p>Full-text runs peak at <strong>50k tokens</strong> (only 2/16 fit 32k). Unbudgeted passages halve peak context to <strong>20k</strong> (12/16 fit 32k, <strong>$0.14</strong> for 16 runs) while keeping drums apart (9/12). Over-tight truncation (14k) merged <em>dondo</em> with Yoruba “dondon”.</p>
+          <p>A full-text run’s largest call takes a median <strong>50k tokens</strong> (2 of 16 fit 32k). Passages without a budget need <strong>20k</strong> (12 of 16 fit; <strong>$0.14</strong> for 16 runs), and in this second run, on 24 November with four models, kept the drums apart in 9 of 12 verdicts (full texts: 8). A tight budget (14k) made two of four models merge <em>dondo</em> with Yoruba “dondon”: 4 of 12.</p>
         </div>
         <div>
           <h2>Three limits</h2>
-          <p><strong>Uncalibrated judges</strong> share route C’s training bias. <strong>Keyword search</strong> misses spelling and language variants. <strong>Older sources carry older terms:</strong> “tribal” drops from 6–7 per 10k words (1957–62) to &lt; 1 since 2007. All results are one run per cell.</p>
+          <p><strong>Uncalibrated judges</strong> share route C’s training bias. <strong>Keyword search</strong> misses spelling and language variants. <strong>Older sources carry older terms:</strong> “tribal” drops from 6–7 per 10k words in 1957 and 1962 to &lt;&nbsp;1 since 2007, one sparse year aside. All results are one run per cell.</p>
         </div>
         <div>
           <h2>Next steps</h2>

@@ -51,37 +51,15 @@
     .reveal section.closing .byline .authors-list { font-weight: 500; max-width: none; }
     .reveal section.closing .byline .authors-list { max-width: 40ch; }
 
-    /* The gap: the live subject record beside the two facts that matter. */
-    /* The title fills the shared 22ch cap to within a fraction of a pixel, and
-       under the print auto-fit's zoom Chromium 159 resolves ch from the rounded
-       zoomed font, so 22ch shrinks and the title wrapped onto a second line,
-       pushing the callout past the imprint. 24ch keeps it on one line. */
-    .reveal section.gap-slide .slide-title { max-width: 24ch; }
-    .reveal section.gap-slide .cols { align-items: stretch; }
-    .reveal section.gap-slide .site-frame { height: 100%; min-height: 0; }
-    .reveal section.gap-slide .site-frame-view > iframe { width: 160%; height: 160%; transform: scale(0.625); transform-origin: top left; }
-
     /* AMIRA: the figures beside the live home page. */
-    .reveal section.amira-slide .cols { align-items: stretch; }
     .reveal section.ilam-slide .ilam-uses { margin-top: var(--space-md); }
     .reveal section.amira-slide .stat-grid { gap: 0 var(--space-xl); }
-    .reveal section.amira-slide .site-frame { height: 100%; min-height: 0; }
-    /* Zoomed out, so the half-width column shows the home page's desktop
-       layout rather than its phone one (as in the Kansas deck). */
-    .reveal section.amira-slide .site-frame-view > iframe { width: 160%; height: 160%; transform: scale(0.625); transform-origin: top left; }
-    /* The saved views (taken at the frames' own zoomed-out viewport) fill
-       their frame from the top left, as the live page does. */
-    .reveal :is(section.amira-slide, section.gap-slide) .frame-fallback { padding: 0; }
-    .reveal :is(section.amira-slide, section.gap-slide) .frame-fallback img { width: 100%; height: 100%; object-fit: cover; object-position: top left; margin: 0; }
-
-    /* Closing: the line is a sentence, set at headline size so it clears
-       the corner QR (as in the Rhodes deck's closing). */
-    .reveal section.closing h2 { font-size: var(--fs-h2); max-width: 24ch; }
+    .reveal section.ilam-slide .stat-num { white-space: nowrap; }
 
     /* Pipeline: the figure is native slide markup, laid out on a 1280 x 720
        stage cropped to 1216 x 576 and scaled to the column (script below sets
-       --pl-scale). Each fragment shows its next stage. The reading edition
-       shows assets/pipeline.png instead. */
+       --pl-scale). The engine's data-stepper builds it stage by stage. The
+       reading edition shows assets/pipeline.png instead. */
     .reveal .pl { --pl-paper: oklch(0.991 0.001 250);
       --pl-panel: oklch(0.972 0.002 250);
       --pl-sunken: oklch(0.945 0.004 250);
@@ -91,8 +69,7 @@
       --pl-ink-soft: oklch(0.405 0.018 258);
       --pl-ink-faint: oklch(0.530 0.016 256);
       --pl-green: var(--green);
-      --pl-green-deep: color-mix(in oklch, var(--green), #06140d 26%);
-      --pl-green-wash: color-mix(in oklch, var(--green), oklch(0.991 0.001 250) 90%);
+      --pl-green-deep: var(--green-deep);
       --pl-navy: var(--navy);
       --pl-gold: var(--gold);
       --pl-on-field: #ffffff;
@@ -103,10 +80,6 @@
     .reveal .pl .pl-stage { position: absolute; left: -32px; top: -112px; width: 1280px; height: 720px; color: var(--pl-ink); font-family: var(--pl-font-body); text-align: left; }
     .reveal .pl .pl-stage * { box-sizing: border-box; }
     .reveal .pl .abs { position: absolute; }
-    /* The PNG is for the reading edition only. The theme's `.reveal img
-       { display: block }` beats the browser's own [hidden] rule, which would
-       paint the complete figure under the stepped one. */
-    .reveal .pl > img.viz-fallback[hidden] { display: none; }
   .reveal .pl .col-head { border-top: 4px solid var(--pl-rule); padding-top: 9px; font: 700 18px/1.2 var(--font-label); }
   .reveal .pl .col-head b { color: var(--pl-green-deep); margin-right: 6px; }
 
@@ -162,16 +135,14 @@
   .reveal .pl .pulse { fill: var(--pl-green-deep); }
   .reveal .pl .pulse.light { fill: var(--pl-gold); }
 
-  /* stepping: a part appears when the stage reaches its step */
-  .reveal .pl [data-step] { transition: opacity 0.55s var(--pl-ease), transform 0.55s var(--pl-ease); }
-  .reveal .pl .pl-stage.instant [data-step], .reveal .pl .pl-stage.instant .wire, .reveal .pl .pl-stage.instant .tick path, .reveal .pl .pl-stage.instant .verdict { transition: none !important; }
-  .reveal .pl [data-step].off { opacity: 0; transform: translateY(10px); }
-  .reveal .pl svg [data-step].off { transform: none; }
-  .reveal .pl .wire[data-step] { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.8s var(--pl-ease), opacity 0.2s; }
-  .reveal .pl .wire[data-step].off { stroke-dashoffset: 1; opacity: 1; }
-  .reveal .pl .ticked .tick path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.45s var(--pl-ease); transition-delay: calc(var(--i) * 0.16s + 0.5s); }
+  /* stepping: the wires draw instead of fading, and the ticks and verdict
+     arrive with the definition (step 4) */
+  .reveal .pl .wire[data-step] { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.8s var(--pl-ease); }
+  .reveal .pl .wire[data-step].step-off { stroke-dashoffset: 1; opacity: 1; visibility: visible; }
+  .reveal .pl.stepper-instant :is(.wire, .tick path, .verdict) { transition: none !important; }
+  .reveal .pl:is([data-at="4"], [data-at="5"]) .tick path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.45s var(--pl-ease); transition-delay: calc(var(--i) * 0.16s + 0.5s); }
   .reveal .pl .verdict { opacity: 0; transition: opacity 0.5s var(--pl-ease) 1.3s; }
-  .reveal .pl .ticked .verdict { opacity: 1; }
+  .reveal .pl:is([data-at="4"], [data-at="5"]) .verdict { opacity: 1; }
 
 
  @media (prefers-reduced-motion: reduce) {
@@ -182,12 +153,6 @@
      wherever the deck is stilled (.no-draw, print, the ?print-pdf export). */
   .reveal.no-draw .pl .pulse, .reveal section.no-draw .pl .pulse, html.reveal-print .reveal .pl .pulse { display: none; }
   @media print { .reveal .pl .pulse { display: none; } }
-
-    /* The vocabularies slide: concept, then what each vocabulary says. */
-    .reveal .vocab { margin: 0; }
-    .reveal .vocab dt { font-family: var(--font-label); font-weight: 700; font-size: var(--fs-label); letter-spacing: var(--track-case); color: var(--ink-bold); }
-    .reveal .vocab dd { margin: var(--space-2xs) 0 var(--space-md); font-family: var(--font-serif); font-size: var(--fs-body); line-height: 1.3; }
-    .reveal .vocab dd .none { color: var(--ink-faint); font-style: italic; }
 
     /* The definition slide: the opening of the definition in the serif voice. */
     .reveal section.definition-slide blockquote { font-size: var(--fs-body); max-width: none; margin: 0 0 var(--space-sm); }
@@ -202,9 +167,6 @@
     /* The blind panel: each group's total reads as a total. */
     .reveal section.panel-slide tr.sum td { font-weight: 700; color: var(--ink-bold); }
     .reveal section.panel-slide table { margin-top: 0; }
-
-    /* Full-width notes under full-width blocks, so their rules line up. */
-    .reveal .callout.wide { max-width: none; }
 
     /* Limits: air between a figure's label and the sentence under it. */
     .reveal .limits .stat + p { margin-top: var(--space-sm); }
@@ -256,7 +218,7 @@
       </aside>
     </section>
 
-    <section class="question-slide" data-toc="The question">
+    <section data-toc="The question">
       <h2 class="slide-title">A catalogue should define its own terms</h2>
       <div class="cols ratio-3-2">
         <div class="col">
@@ -285,7 +247,7 @@
 
     <section class="amira-slide" data-toc="AMIRA">
       <h2 class="slide-title">A catalogue of research data held elsewhere</h2>
-      <div class="cols">
+      <div class="cols same-height">
         <div>
           <p>The Africa Multiple Interactive Research Atlas (AMIRA) is the research-data platform of the Africa Multiple Cluster of Excellence, University of Bayreuth (Germany). The material usually stays with the researchers, archives and libraries that hold it; the metadata is shared.</p>
           <div class="stat-grid">
@@ -298,16 +260,16 @@
           </div>
           <p class="source">AMIRA MCP server, 16 November 2026; items include private records</p>
         </div>
-        <figure class="site-frame">
+        <figure class="site-frame fill">
           <div class="site-frame-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="site-frame-url">data.africamultiple.uni-bayreuth.de</span>
             <a class="site-frame-open" href="https://data.africamultiple.uni-bayreuth.de/s/amira/page/home" target="_blank" rel="noopener">Open AMIRA ↗</a>
           </div>
-          <div class="site-frame-view">
+          <div class="site-frame-view zoomed">
             <iframe data-frame-trusted="https://slides.frederickmadore.com" data-src="https://data.africamultiple.uni-bayreuth.de/s/amira/page/home" title="AMIRA — Africa Multiple Interactive Research Atlas (home page)" allowfullscreen allow="fullscreen" loading="lazy"></iframe>
-            <div class="frame-fallback" hidden>
-              <img src="assets/amira-home.png" alt="Saved view of the AMIRA home page, 25 November 2026: the title Africa Multiple Interactive Research Atlas, a search box, and 3,800 research items in the collection.">
+            <div class="frame-fallback bleed" hidden>
+              <img data-src="assets/amira-home.png" alt="Saved view of the AMIRA home page, 25 November 2026: the title Africa Multiple Interactive Research Atlas, a search box, and 3,800 research items in the collection.">
             </div>
           </div>
         </figure>
@@ -318,7 +280,7 @@
       </aside>
     </section>
 
-    <section class="mcp-why-slide" data-toc="Why MCP">
+    <section data-toc="Why MCP">
       <h2 class="slide-title">Why an MCP server, not just an API</h2>
       <div class="cols">
         <div class="col">
@@ -370,7 +332,7 @@
           </ul>
           <div class="slides-qr">
             <img src="assets/qr-amira-mcp.png" alt="QR code linking to the AMIRA MCP server repository on GitHub" width="492" height="492">
-            <span class="qr-label"><b>Code on GitHub</b><span class="qr-url">github.com/AM-Digital-Research-Environment/<wbr>amira-mcp-server</span></span>
+            <span class="qr-label"><b>Code on GitHub</b><a class="qr-url" href="https://github.com/AM-Digital-Research-Environment/amira-mcp-server" target="_blank" rel="noopener">github.com/AM-Digital-Research-Environment/<wbr>amira-mcp-server</a></span>
           </div>
         </div>
       </div>
@@ -380,19 +342,19 @@
       </aside>
     </section>
 
-    <section class="gap-slide" data-toc="The gap">
-      <h2 class="slide-title">A label and a list, but no definition</h2>
-      <div class="cols ratio-3-2">
-        <figure class="site-frame">
+    <section data-toc="The gap">
+      <h2 class="slide-title wide">A label and a list, but no definition</h2>
+      <div class="cols ratio-3-2 same-height">
+        <figure class="site-frame fill">
           <div class="site-frame-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="site-frame-url">data.africamultiple.uni-bayreuth.de/s/amira/item/2412</span>
             <a class="site-frame-open" href="https://data.africamultiple.uni-bayreuth.de/s/amira/item/2412" target="_blank" rel="noopener">Open record ↗</a>
           </div>
-          <div class="site-frame-view">
+          <div class="site-frame-view zoomed">
             <iframe data-frame-trusted="https://slides.frederickmadore.com" data-src="https://data.africamultiple.uni-bayreuth.de/s/amira/item/2412" title="AMIRA subject record Highlife (Music): its label, Library of Congress heading and linked records, with no definition" allowfullscreen allow="fullscreen" loading="lazy"></iframe>
-            <div class="frame-fallback" hidden>
-              <img src="assets/amira-item-2412.png" alt="Saved view of AMIRA subject record 2412, 25 November 2026: Highlife (Music), alternative title Highlife music, type Library of Congress Subject Headings, identifier sh90004527, and no definition.">
+            <div class="frame-fallback bleed" hidden>
+              <img data-src="assets/amira-item-2412.png" alt="Saved view of AMIRA subject record 2412, 25 November 2026: Highlife (Music), alternative title Highlife music, type Library of Congress Subject Headings, identifier sh90004527, and no definition.">
             </div>
           </div>
         </figure>
@@ -419,27 +381,27 @@
       <div class="cols" style="--cols:3">
         <div class="col">
           <div class="col-head">Library of Congress</div>
-          <dl class="vocab">
-            <dt>Highlife (Music)</dt><dd><span class="none">No scope note</span></dd>
-            <dt>Mbira music</dt><dd>A cataloguing instruction: “Here are entered compositions not in a specific form or of a specific type for solo mbira…”</dd>
+          <dl class="ledger stacked">
+            <div><dt>Highlife (Music)</dt><dd><span class="none">No scope note</span></dd></div>
+            <div><dt>Mbira music</dt><dd>A cataloguing instruction: “Here are entered compositions not in a specific form or of a specific type for solo mbira…”</dd></div>
           </dl>
         </div>
         <div class="col">
           <div class="col-head">Wikidata</div>
-          <dl class="vocab">
-            <dt>highlife</dt><dd>“musical genre originating in Ghana”</dd>
-            <dt>timbila, a xylophone</dt><dd>Listed with the alias “thumb pianos”</dd>
+          <dl class="ledger stacked">
+            <div><dt>highlife</dt><dd>“musical genre originating in Ghana”</dd></div>
+            <div><dt>timbila, a xylophone</dt><dd>Listed with the alias “thumb pianos”</dd></div>
           </dl>
         </div>
         <div class="col">
           <div class="col-head alt">Wikipedia, in English</div>
-          <dl class="vocab">
-            <dt>Highlife</dt><dd>A full article, with editions in 24 languages</dd>
-            <dt>Dondo, an Akan drum</dt><dd><span class="none">No article.</span> “Donno” redirects to “Talking drum”</dd>
+          <dl class="ledger stacked">
+            <div><dt>Highlife</dt><dd>A full article, with editions in 24 languages</dd></div>
+            <div><dt>Dondo, an Akan drum</dt><dd><span class="none">No article.</span> “Donno” redirects to “Talking drum”</dd></div>
           </dl>
         </div>
       </div>
-      <p class="source">id.loc.gov and wikidata.org, read 16 and 17 November 2026; en.wikipedia.org, 24 November 2026</p>
+      <p class="source wide">id.loc.gov and wikidata.org, read 16 and 17 November 2026; en.wikipedia.org, 24 November 2026</p>
       <aside class="notes">
         <p>The obvious move is to borrow a definition. For highlife, the Library of Congress heading has no scope note at all. Where a note does exist, as for mbira music, it tells cataloguers what to file under the heading and says nothing about the music.</p>
         <p>Wikidata gives highlife one line: 'musical genre originating in Ghana'. Its entries can also mislead: timbila, a xylophone, carries the alias 'thumb pianos'. Both vocabularies were built to identify concepts, and they describe them from outside the research we catalogue.</p>
@@ -449,7 +411,7 @@
 
     <section class="amira-slide ilam-slide" data-toc="ILAM">
       <h2 class="slide-title">The sources: ILAM’s journal <em>African Music</em></h2>
-      <div class="cols">
+      <div class="cols same-height">
         <div>
           <p>The International Library of African Music (ILAM), at Rhodes University (South Africa), holds recordings, journals and photographs of music from across Africa.</p>
           <div class="stat-grid">
@@ -465,16 +427,16 @@
           </ul>
           <p class="source">AMIRA, ILAM collection page and full-text map, 16 November 2026. The full text is private.</p>
         </div>
-        <figure class="site-frame">
+        <figure class="site-frame fill">
           <div class="site-frame-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="site-frame-url">data.africamultiple.uni-bayreuth.de</span>
             <a class="site-frame-open" href="https://data.africamultiple.uni-bayreuth.de/s/amira/page/international-library-of-african-music-ilam" target="_blank" rel="noopener">Open the collection ↗</a>
           </div>
-          <div class="site-frame-view">
+          <div class="site-frame-view zoomed">
             <iframe data-frame-trusted="https://slides.frederickmadore.com" data-src="https://data.africamultiple.uni-bayreuth.de/s/amira/page/international-library-of-african-music-ilam" title="ILAM, the International Library of African Music: its collection page in AMIRA" allowfullscreen allow="fullscreen" loading="lazy"></iframe>
-            <div class="frame-fallback" hidden>
-              <img src="assets/amira-ilam.png" alt="Saved view of the ILAM collection page in AMIRA, 25 November 2026: its description, published in collaboration with Rhodes University, 45 issues and 1,032 articles shown as a grid of African Music journal covers.">
+            <div class="frame-fallback bleed" hidden>
+              <img data-src="assets/amira-ilam.png" alt="Saved view of the ILAM collection page in AMIRA, 25 November 2026: its description, published in collaboration with Rhodes University, 45 issues and 1,032 articles shown as a grid of African Music journal covers.">
             </div>
           </div>
         </figure>
@@ -486,7 +448,7 @@
     </section>
 
     <section class="pipeline-slide" data-toc="The pipeline">
-      <div class="pl" role="img" aria-label="Pipeline: an AMIRA subject record with no definition is defined four ways (Library of Congress heading, Wikidata, a model alone, the same model reading AMIRA through its MCP server). The route D result is a definition record whose quotes are checked by code against the text the model read. A blind panel of four larger models chooses between definitions; review by researchers is planned.">
+      <div class="pl" data-stepper role="img" aria-label="Pipeline: an AMIRA subject record with no definition is defined four ways (Library of Congress heading, Wikidata, a model alone, the same model reading AMIRA through its MCP server). The route D result is a definition record whose quotes are checked by code against the text the model read. A blind panel of four larger models chooses between definitions; review by researchers is planned.">
         <div class="pl-fit" aria-hidden="true"><div class="pl-stage">
         <!-- column heads -->
         <div class="col-head abs" data-step="0" style="left:48px;  top:128px; width:232px;"><b>1</b>The gap</div>
@@ -551,7 +513,7 @@
         </div>
 
         <!-- 3 -->
-        <div class="result abs" data-step="4" data-pl-result style="left:778px; top:176px; width:262px;">
+        <div class="result abs" data-step="4" style="left:778px; top:176px; width:262px;">
         <div class="meta">Claude Haiku 5.5<br>95 words · 7 claims</div>
         <div class="quote">Highlife is a popular dance music of urban West Africa, above all Ghana and Nigeria, that fuses African and Western musical styles…</div>
         <div class="claims">
@@ -574,20 +536,15 @@
         <div class="r-h">Researchers (planned)</div><div class="r-p">Would you put this on the record?</div>
         </div>
         </div></div>
-        <img class="viz-fallback" hidden src="assets/pipeline.png" alt="Pipeline in four columns. The gap: the AMIRA subject Highlife (Music) is the heading of 55 records and has no definition. Four ways to fill it: A, the Library of Congress heading, with no scope note; B, Wikidata, 'musical genre originating in Ghana'; C, a model alone; D, the same model reading AMIRA through its MCP server. Only route D leads to a cited definition: Claude Haiku 5.5, 95 words, 7 claims, each with a quote found in the text the model read, from four sources. Review: by code, then by a blind panel of four larger models; review by researchers is planned.">
+        <img class="viz-fallback" hidden data-src="assets/pipeline.png" alt="Pipeline in four columns. The gap: the AMIRA subject Highlife (Music) is the heading of 55 records and has no definition. Four ways to fill it: A, the Library of Congress heading, with no scope note; B, Wikidata, 'musical genre originating in Ghana'; C, a model alone; D, the same model reading AMIRA through its MCP server. Only route D leads to a cited definition: Claude Haiku 5.5, 95 words, 7 claims, each with a quote found in the text the model read, from four sources. Review: by code, then by a blind panel of four larger models; review by researchers is planned.">
       </div>
-      <span class="fragment" data-pipeline-step aria-hidden="true"></span>
-      <span class="fragment" data-pipeline-step aria-hidden="true"></span>
-      <span class="fragment" data-pipeline-step aria-hidden="true"></span>
-      <span class="fragment" data-pipeline-step aria-hidden="true"></span>
-      <span class="fragment" data-pipeline-step aria-hidden="true"></span>
       <aside class="notes">
         <p>[on arrival: the gap] The pilot starts from the gap: the highlife record, with no definition. Its links to the Library of Congress and Wikidata rest on Jiayu Yang's work upstream, disambiguating our keywords and reconciling them with Wikidata.</p>
         <p>[→ four ways: A and B] Routes A and B are the baselines I have just shown.</p>
         <p>[→ route C] Route C is a language model on its own, with no tools. It writes from memory and cites nothing.</p>
         <p>[→ route D] Route D is the same model reading AMIRA through the MCP server: it searches, reads full texts and quotes them. ILAM's text is private, so you will only see short quotes from it.</p>
         <p>[→ the cited definition] The answer comes back as a record: a definition of at most 120 words, and claims, each with a short quote of about twenty-five words at most and its source. Code checks every quote against the cited record's own text.</p>
-        <p>[→ review] Review has three layers. Code checks the quotes. A blind panel of four flagship models, larger than the six small ones that write, chooses between two definitions. Review by researchers is still to come.</p>
+        <p>[→ review] Review has three layers. Code checks the quotes. A blind panel of four flagship models, larger than the six that write, chooses between two definitions. Review by researchers is still to come.</p>
       </aside>
     </section>
 
@@ -608,7 +565,7 @@
         </tbody>
       </table>
       <p class="tally"><strong>7 of 7 claims carry a quote found in the text the model read.</strong></p>
-      <p class="source">Claude Haiku 5.5, route D, run of 16 November 2026. Sources: articles in <em>African Music</em> (ILAM), linked to their AMIRA records. Two more definitions below (↓): dondo and multiplicity.</p>
+      <p class="source wide">Claude Haiku 5.5, route D, run of 16 November 2026. Sources: articles in <em>African Music</em> (ILAM), linked to their AMIRA records. Two more definitions below (↓): dondo and multiplicity.</p>
       <aside class="notes">
         <p>This is the definition Claude Haiku 5.5 wrote for highlife through route D, in a run on 16 November 2026. It has 95 words and seven claims, and every claim carries a quote found in the text the model read. Three of them are on the slide. Two come from Edna Smith's article of 1962: highlife as a compromise between African traditional forms and Western music, and highlife sung in the various vernaculars. The third, that it emerged in the 1950s as a national rather than ethnic music, comes from Austin Emielu, in 2013.</p>
         <p>The model supplies only the record identifier and the quote. Title, author, year and link are filled in from AMIRA's own metadata, so a reader can follow each claim to its record. The model also noted where its sources disagree about origins.</p>
@@ -630,7 +587,7 @@
         </tbody>
       </table>
       <p class="tally"><strong>7 of 7 claims carry a quote found in the text the model read.</strong></p>
-      <p class="source">Claude Haiku 5.5, route D, run of 17 November 2026. Sources: articles in <em>African Music</em> (ILAM). This drum has no Wikipedia article and no Wikidata item.</p>
+      <p class="source wide">Claude Haiku 5.5, route D, run of 17 November 2026. Sources: articles in <em>African Music</em> (ILAM). This drum has no Wikipedia article and no Wikidata item.</p>
       <aside class="notes">
         <p>The dondo is the drum with no Wikipedia article and no Wikidata item. This is Claude Haiku 5.5 again, reading AMIRA, on 17 November: 96 words and seven claims, each with a quote found in the text it read. It places the drum in Ghana, in the Akan adowa and Kete ensembles, as a support drum pitched below the lead drum. The line on women comes from J. H. Nketia, writing in 1954.</p>
         <p>The model also reported that its sources, from 1954 to 2019, describe the drum differently, and that it left out a Yoruba ‘dondon’ from a 1959 article because the archive does not show whether that is the same instrument.</p>
@@ -651,7 +608,7 @@
         </tbody>
       </table>
       <p class="tally"><strong>3 of 3 claims carry a quote found in the text the model read;</strong> one of its six quotes was not found.</p>
-      <p class="source">GPT-6 Luna, route D, run of 16 November 2026. Sources: the Cluster’s working papers and articles in <em>African Music</em> (ILAM).</p>
+      <p class="source wide">GPT-6 Luna, route D, run of 16 November 2026. Sources: the Cluster’s working papers and articles in <em>African Music</em> (ILAM).</p>
       <aside class="notes">
         <p>Multiplicity is one of the Cluster's three concepts, and the nearest Wikidata entry carries another sense of the word. This is GPT-6 Luna reading AMIRA on 16 November. The whole definition is on the slide: 62 words and three claims. Two of the quotes come from Rüdiger Seesemann's working paper of 2020. The second comes from an article in African Music on Dagara women musicians in Ghana, by Sidra Lawrence, in 2011.</p>
         <p>All three claims carry a quote found in the text the model read. One of its six quotes was not found, and the check reports that too.</p>
@@ -672,14 +629,14 @@
           <tr><td>Mistral Small 4</td><td>Local forms with ballroom, brass band and Latin American music</td><td class="num">1 of 5</td><td class="num">0.029</td></tr>
         </tbody>
       </table>
-      <p class="source">Route D, one run per model, 16 November 2026. Costs estimated from list prices. Tool calls and what each definition adds: annexe.</p>
+      <p class="source wide">Route D, one run per model, 16 November 2026. Costs estimated from list prices. Tool calls and what each definition adds: appendix.</p>
       <aside class="notes">
         <p>We gave the same prompt to four hosted models. All four agree on the core: an urban popular music of West Africa, chiefly Ghana and Nigeria, mixing African and Western forms. They diverge on origins. Only Haiku reports that the origin is debated, citing Konkomba singing bands and several streams of highlife.</p>
         <p>Code found a quote for every claim from three of the models. Mistral Small 4 made five claims, but three of its quotes ran past the twenty-five-word limit and one could not be found in the text it read, so only one of its five claims passed the automated check. Each run cost under three US cents. One run per model, so the table does not rank them.</p>
       </aside>
     </section>
 
-    <section class="drums-slide" data-toc="Talking drums">
+    <section data-toc="Talking drums">
       <h2 class="slide-title">One English name, three drums</h2>
       <div class="cols" style="--cols:3">
         <div class="col">
@@ -700,9 +657,9 @@
       </div>
       <div class="callout wide">
         <span class="callout-label">Does one model keep the three drums apart?</span>
-        Verdicts “distinct”: model alone 3 of 9; reading full texts 6 of 9; passages only 0 of 9, all flagging dondo merged with a Yoruba drum.
+        Verdicts “distinct”: model alone 3 of 9; reading full texts 6 of 9; passages only 0 of 9, all flagging dondo merged with a Yoruba drum. A second run, on 24 November, is under Context and cost.
       </div>
-      <p class="source">Articles: full-text matches in <em>African Music</em> (ILAM). Wikidata, definitions (four models, one run per cell) and open verdicts (no answer key: Claude Opus 5.5, GPT-6 Astra, Gemini 4 Argon; uncalibrated; unanimous), 17 November 2026. Claude Haiku 5.5 left out: no usable grounded talking-drum definition.</p>
+      <p class="source wide">Articles: full-text matches in <em>African Music</em> (ILAM). Wikidata, definitions (four models, one run per cell) and open verdicts (no answer key: Claude Opus 5.5, GPT-6 Astra, Gemini 4 Argon; uncalibrated; unanimous), 17 November 2026. Claude Haiku 5.5 left out: no usable grounded talking-drum definition.</p>
       <aside class="notes">
         <p>A co-author suggested this test. 'Talking drum' is the generic term, with fifty-seven articles in the journal. The Yoruba dùndún of Nigeria has twenty-six. The Akan donno of Ghana, also spelled dondo, has nine under the first spelling. Wikidata has an item for the talking drum only, and the Yoruba label 'Dundun' sits on the item for the Mande dunun, a different drum.</p>
         <p>AMIRA has one Library of Congress heading here, Talking drum, on seven records. The archive keeps the two drums related to it apart, mostly on records without that heading: twenty-three of the twenty-six on dùndún, eight of the nine on donno.</p>
@@ -719,7 +676,7 @@
               <tr><th>45 pairs, by majority</th><th class="num">Reading AMIRA</th><th class="num">Model alone</th><th class="num">Neither</th></tr>
             </thead>
             <tbody>
-              <tr class="sum"><td>Without the judge of the author’s family</td><td class="num">23</td><td class="num">13</td><td class="num">9</td></tr>
+              <tr class="sum"><td>Without the judge from the author’s own maker</td><td class="num">23</td><td class="num">13</td><td class="num">9</td></tr>
               <tr><td>All four judges</td><td class="num">21</td><td class="num">9</td><td class="num">15</td></tr>
               <tr><td>of which 5 concepts with little on Wikipedia</td><td class="num">16</td><td class="num">2</td><td class="num">11</td></tr>
               <tr><td>of which 3 well covered: highlife, timbila, talking drum</td><td class="num">5</td><td class="num">7</td><td class="num">4</td></tr>
@@ -743,7 +700,7 @@
       </aside>
     </section>
 
-    <section class="wd-slide" data-toc="Beside Wikidata">
+    <section data-toc="Beside Wikidata">
       <h2 class="slide-title">Wikidata, extended but never contradicted</h2>
       <div class="cols">
         <div class="col">
@@ -759,14 +716,14 @@
         <span class="callout-label">57 verdicts by three judges, four authors</span>
         The grounded text extends or nuances Wikidata in every verdict; it never contradicts it, and never simply agrees. Multiplicity: another sense in 12 of 12. Talking drum: a category, not one hourglass drum, in 9 of 9.
       </div>
-      <p class="source">Wikidata Q3860307, read 17 November 2026. Route D definition, 16 November 2026. Open comparison by the three judges, 17 November 2026; one run per cell.</p>
+      <p class="source wide">Wikidata Q3860307, read 17 November 2026. Route D definition, 16 November 2026. Open comparison by the three judges, 17 November 2026; one run per cell.</p>
       <aside class="notes">
         <p>How does the grounded text compare with Wikidata? On 17 November we asked three judges, openly. Across 57 verdicts, they never judged a grounded definition to contradict Wikidata, and never to simply agree with it; in every case it extends or nuances the entry. For highlife, the grounded texts widen the origin to West Africa or report it as debated. For the talking drum, all nine verdicts say the grounded texts treat it as a category, where Wikidata names one hourglass drum.</p>
         <p>For multiplicity, the two are about different things in all twelve verdicts: Wikidata has the philosophical sense, from Husserl, Bergson and Deleuze; the Cluster uses the word for African and diasporic life-worlds. Only for timbila did a few verdicts, three of twelve, find Wikidata enough by itself. The grounded definitions add to these vocabularies; they do not replace them.</p>
       </aside>
     </section>
 
-    <section class="tokens-slide" data-toc="Context and cost">
+    <section data-toc="Context and cost">
       <h2 class="slide-title">Passages fit a small window; a tight budget cost quality</h2>
       <table>
         <thead>
@@ -784,7 +741,7 @@
         <span class="callout-label">The price was the budget</span>
         Six records per search, truncated results, twelve tool calls: two of four models then merged the Akan dondo with a Yoruba “dondon”.
       </div>
-      <p class="source">Highlife and three drums, one run per cell, 24 November 2026; provider token counts; panel in both orders, uncalibrated.</p>
+      <p class="source wide">Highlife and three drums, one run per cell, 24 November 2026; provider token counts; panel in both orders, uncalibrated.</p>
       <aside class="notes">
         <p>A co-author raised a fair concern: about two hundred thousand tokens for one definition is far too much for an open-weight model. That figure is the sum over a loop of tool calls, and each call resends the conversation. What a context window must hold is the largest single call. With full texts, the median is about fifty thousand tokens, and only two of sixteen runs fit a 32k window.</p>
         <p>So we tried reading passages only, no whole texts, in two ways: with a tight budget of six records per search, truncated results and twelve tool calls, and without it. With the budget every run fits 32k, but two of four models merged the Ghanaian drum with a Yoruba drum of a similar name, and the panel preferred full texts in twelve of sixteen pairs. Without the budget, passages cost the same, twelve of sixteen runs still fit 32k, and the drums stayed apart as often as with full texts. Full texts still won eight of fifteen pairs, against four for passages. We have not yet run this on an open-weight model.</p>
@@ -808,7 +765,7 @@
           <p>Under 1 from 2007 to 2023, apart from one sparse year. Spellings date too.</p>
         </div>
       </div>
-      <p class="source">“Tribal”: AMIRA MCP server, full-text map of 657 <em>African Music</em> articles, 16 November 2026. Every result in this talk: one run per cell.</p>
+      <p class="source wide">“Tribal”: AMIRA MCP server, full-text map of 657 <em>African Music</em> articles, 16 November 2026. Every result in this talk: one run per cell.</p>
       <aside class="notes">
         <p>Three limits. First, uncalibrated judges: they draw on the same training data as the unassisted models. And our aim is not the best possible definition, but how this archive defines the concept; on that reading, the model alone winning on highlife is not a failure. Second, keyword search misses other languages and spellings unless the record carries them.</p>
         <p>Third, older sources use older vocabulary and spellings. 'Tribal' appears six to seven times per ten thousand words in 1957 and 1962, and less than once from 2007 to 2023. Grounding a definition in AMIRA does not by itself make it a view from Africa. And every result I have shown comes from one run per cell.</p>
@@ -849,7 +806,7 @@
       </aside>
     </section>
 
-    <section class="closing" data-footer="dark">
+    <section class="closing thesis" data-footer="dark">
       <p class="kicker">Thank you</p>
       <h2>Reading the archive helped most where the models knew least.</h2>
       <div class="byline"><span class="name authors-list">Frédérick Madore, Jiayu Yang, Oliver Baumann, Neeraj Thandayan Viswajith, Durgesh Nandini and Mirco Schönfeld</span></div>
@@ -869,7 +826,7 @@
       <p class="sec-sub">Held back for questions.</p>
     </section>
 
-    <section class="mcp-slide" data-toc="How MCP works" data-visibility="uncounted">
+    <section data-toc="How MCP works" data-visibility="uncounted">
       <h2 class="slide-title">What happens when someone asks</h2>
       <div class="flow">
         <div class="flow-step">
@@ -919,7 +876,7 @@
         <span class="callout-label">Read with care</span>
         One run per model: anecdotes, not measurements.
       </div>
-      <p class="source">Route D, one run per model, 16 November 2026. Definitions of 80 to 102 words. Origins, quotes found and costs: main slide.</p>
+      <p class="source wide">Route D, one run per model, 16 November 2026. Definitions of 80 to 102 words. Origins, quotes found and costs: main slide.</p>
       <aside class="notes">
         <p>This adds to the main table what each model did and what its definition contributes. All four opened private full texts, between three and six of them, in six to eighteen tool calls, and all four judged the evidence sufficient.</p>
         <p>Each adds something of its own: Haiku the vernaculars and weekend gatherings, GPT-6 Luna the variation by place and period, Gemini themes of love and social commentary, Mistral harmony in thirds or sixths. Two date highlife, two do not.</p>
@@ -937,45 +894,15 @@
 <script src="../../shared/reveal/plugin/search.js"></script>
 <script src="../../shared/deck.js"></script>
 <script>
-  /* The pipeline steps with the deck: each fragment shows the figure's next
-     stage. Print and scroll views show it complete. */
+  /* Scale the pipeline figure to its column (the stage is 1216 px wide). The
+     print view lays the page out after `ready`, so the column changes width
+     with no reveal event: watch the figure itself (#40's bounds check). */
   (function () {
-    var sec = document.querySelector("section.pipeline-slide");
-    var pl = sec && sec.querySelector(".pl");
-    if (!pl || !window.Reveal) return;
-    var stage = pl.querySelector(".pl-stage");
-    var parts = Array.prototype.slice.call(stage.querySelectorAll("[data-step]"));
-    var result = stage.querySelector("[data-pl-result]");
-    /* at starts two steps away, so the first call counts as a jump and the
-       later stages are hidden without a visible fade-out on load. */
-    var LAST = 5, at = -2;
-    var params = new URLSearchParams(location.search);
-    var WHOLE = params.has("print-pdf") || /^(print|scroll|reader)$/.test(params.get("view") || "");
+    var pl = document.querySelector("section.pipeline-slide .pl");
+    if (!pl) return;
     function fit() { if (pl.clientWidth) pl.style.setProperty("--pl-scale", pl.clientWidth / 1216); }
-    function show(step) {
-      var jump = Math.abs(step - at) > 1;
-      at = step;
-      if (jump) stage.classList.add("instant");
-      parts.forEach(function (part) { part.classList.toggle("off", Number(part.dataset.step) > at); });
-      result.classList.toggle("ticked", at >= 4);
-      if (jump) { void stage.offsetHeight; requestAnimationFrame(function () { stage.classList.remove("instant"); }); }
-    }
-    function sync() {
-      /* Read the URL, as the engine does, not the page classes: reveal adds
-         `reveal-print` only after an animation frame, and `ready` can fire
-         before it. Reveal's own isPrintView() is not there before init. */
-      var whole = WHOLE || (typeof Reveal.isScrollView === "function" && Reveal.isScrollView()) ||
-        document.querySelector(".reveal-scroll");
-      show(whole ? LAST : sec.querySelectorAll("[data-pipeline-step].visible").length);
-    }
-    ["ready", "pdf-ready", "slidechanged", "fragmentshown", "fragmenthidden"].forEach(function (e) { Reveal.on(e, sync); });
-    ["ready", "resize", "slidechanged"].forEach(function (e) { Reveal.on(e, fit); });
-    /* The print view lays the page out after `ready`, so the column the figure
-       fills changes width with no reveal event; without this the PDF kept a
-       ×1.05 scale and cut off the fourth column (#40's bounds check). */
     if (window.ResizeObserver) new ResizeObserver(fit).observe(pl);
     fit();
-    sync();
   })();
 
   /* The definitions under slide 10 are optional. Reveal's "next" (Space, N,
