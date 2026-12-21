@@ -220,6 +220,18 @@ class BuildTree(unittest.TestCase):
             with open(os.path.join(dest, "shared/deck.js")) as fh:
                 self.assertEqual(fh.read(), "run();\n")
 
+    def test_a_posters_rehearsal_script_is_private_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.make_repo(tmp)
+            poster = os.path.join(src, "posters", "2026-01-01-demo")
+            os.makedirs(poster)
+            for name in ("index.html", "speaker-notes.md"):
+                with open(os.path.join(poster, name), "w") as fh:
+                    fh.write("poster")
+            dest = os.path.join(tmp, "site")
+            strip_notes.build(src, dest)
+            self.assertEqual(os.listdir(os.path.join(dest, "posters", "2026-01-01-demo")), ["index.html"])
+
     def test_talk_src_assets_and_app_notes_js_are_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)

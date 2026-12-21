@@ -34,6 +34,7 @@ debug.log
 
 # Rehearsal scripts: the delivery notes ship inline in each deck instead
 talks/*/speaker-notes.md
+posters/*/speaker-notes.md
 
 # Locally generated deck & poster extras (CI builds these into _site)
 talks/*/slides.pdf
