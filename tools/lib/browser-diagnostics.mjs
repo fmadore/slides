@@ -1,15 +1,17 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Retain screenshots and a trace only for contexts involved in a failure. */
-export function browserDiagnostics(directory) {
+/** Retain screenshots and a trace only for contexts involved in a failure:
+ *  every context open in the same scope when it is captured. Checks that run at
+ *  the same time each take a scope(), so one failure does not implicate all. */
+export function browserDiagnostics(directory, counter = { value: 0 }) {
   const contexts = new Set();
-  let sequence = 0;
   return {
+    scope: () => browserDiagnostics(directory, counter),
     async attach(context, label = 'browser') {
       if (!directory) return context;
       mkdirSync(directory, { recursive: true });
-      const id = `${++sequence}-${label.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0,100)}`;
+      const id = `${++counter.value}-${label.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0,100)}`;
       const entry = { context, id, failed: false, pending: [] };
       contexts.add(entry);
       await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
@@ -26,7 +28,7 @@ export function browserDiagnostics(directory) {
       if (!directory) return;
       for (const entry of contexts) {
         entry.failed = true;
-        const suffix = `${entry.id}-${++sequence}`;
+        const suffix = `${entry.id}-${++counter.value}`;
         writeFileSync(join(directory, `${suffix}.txt`), `${label}\n${message}\n`);
         entry.pending.push(Promise.allSettled(entry.context.pages().map((page, i) =>
           page.screenshot({ path: join(directory, `${suffix}-${i}.png`), timeout: 5000 }))));

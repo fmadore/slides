@@ -36,14 +36,21 @@ export async function injectAxe(page) {
   }
 }
 
-/** Wait until every finite animation and transition on the page has run. */
+/** Put the page in its final state now: every finite animation and transition
+ *  jumps to its end, including the ones that ending another one starts. A
+ *  counting numeral runs on requestAnimationFrame, which nothing can finish
+ *  early, so it is waited for (there is none under reduced motion). */
 export async function settleAnimations(page) {
   await page.evaluate(async () => {
-    const finite = document.getAnimations().filter(animation => {
-      const timing = animation.effect && animation.effect.getComputedTiming();
-      return timing && Number.isFinite(timing.endTime);
-    });
-    await Promise.all(finite.map(animation => animation.finished.catch(() => {})));
+    const frame = () => new Promise(requestAnimationFrame);
+    for (let pass = 0; pass < 20; pass++) {
+      const finite = document.getAnimations().filter(animation => animation.playState !== 'finished' &&
+        Number.isFinite(animation.effect?.getComputedTiming().endTime));
+      if (!finite.length) break;
+      finite.forEach(animation => animation.finish());
+      await frame();
+    }
+    while ([...document.querySelectorAll('[data-count]')].some(numeral => numeral._countRAF)) await frame();
   });
 }
 
@@ -97,14 +104,40 @@ async function screenshot(page) {
   return PNG.sync.read(await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' }));
 }
 
-/** Photograph the page with the undecided texts painted and again with them
- *  made transparent. The pixels that change are the glyphs (and their
- *  underlines); the second shot holds the ground each one actually stands on.
- *  Decoration inside the text's box that is not text (a numbered badge, a
- *  rule, an icon) does not change, so it is never mistaken for the ground. */
+/** Measure every undecided text, bringing the ones outside the viewport (or
+ *  scrolled out of their panel) into view first, a screenful at a time. */
 export async function measureContrast(page, review) {
-  if (!review.length) return [];
-  const boxes = await page.evaluate(review => review.map(({ target }, index) => {
+  const findings = [];
+  let remaining = review;
+  try {
+    for (let scrolled = false; remaining.length; scrolled = true) {
+      const target = scrolled ? remaining[0].target : null;
+      const boxes = await page.evaluate(locateTexts, { targets: remaining.map(node => node.target), scrollTo: target });
+      const visible = remaining.map((node, i) => ({ node, box: boxes[i] }))
+        // Once scrolled to, a text is measured as far as it can be seen.
+        .filter(({ box }, i) => box && box.right - box.left >= 2 && box.bottom - box.top >= 2 && (box.whole || (scrolled && i === 0)));
+      findings.push(...await measureVisible(page, visible));
+      const done = new Set(visible.map(({ node }) => node));
+      if (scrolled) done.add(remaining[0]);
+      remaining = remaining.filter((node, i) => !done.has(node) && boxes[i]);
+    }
+  } finally {
+    if (review.length) await page.evaluate(restoreScroll);
+  }
+  return findings;
+}
+
+/** In the page: where each target can be seen, after scrolling to one of them. */
+function locateTexts({ targets, scrollTo }) {
+  if (scrollTo) {
+    const element = document.querySelector(scrollTo);
+    window.__axeScroll ||= new Map();
+    for (let el = element?.parentElement; el; el = el.parentElement) {
+      if (!window.__axeScroll.has(el)) window.__axeScroll.set(el, [el.scrollLeft, el.scrollTop]);
+    }
+    element?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+  }
+  return targets.map(target => {
     const element = document.querySelector(target);
     if (!element) return null;
     // The text's own colour, with its alpha and every ancestor's opacity
@@ -114,12 +147,38 @@ export async function measureContrast(page, review) {
     const [r, g, b, a = 1] = rgba[1].split(/[\s,\/]+/).filter(Boolean).map(Number);
     let alpha = a;
     for (let el = element; el; el = el.parentElement) alpha *= parseFloat(getComputedStyle(el).opacity);
-    element.setAttribute('data-axe-probe', String(index));
     const rect = element.getBoundingClientRect();
-    const left = Math.max(0, rect.left), top = Math.max(0, rect.top);
-    const right = Math.min(innerWidth, rect.right), bottom = Math.min(innerHeight, rect.bottom);
-    return right - left >= 2 && bottom - top >= 2 ? { left, top, right, bottom, fg: [r, g, b, alpha] } : null;
-  }), review);
+    const box = { left: Math.max(0, rect.left), top: Math.max(0, rect.top),
+      right: Math.min(innerWidth, rect.right), bottom: Math.min(innerHeight, rect.bottom) };
+    let position = getComputedStyle(element).position;
+    for (let el = element.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      if (position === 'fixed') break;   // only the viewport clips it
+      const style = getComputedStyle(el);
+      if (position === 'absolute' && style.position === 'static') continue;
+      position = style.position;
+      if (style.overflow === 'visible') continue;
+      const clip = el.getBoundingClientRect();
+      box.left = Math.max(box.left, clip.left); box.top = Math.max(box.top, clip.top);
+      box.right = Math.min(box.right, clip.right); box.bottom = Math.min(box.bottom, clip.bottom);
+    }
+    const whole = box.left <= rect.left + 1 && box.top <= rect.top + 1 && box.right >= rect.right - 1 && box.bottom >= rect.bottom - 1;
+    return { ...box, whole, fg: [r, g, b, alpha] };
+  });
+}
+function restoreScroll() {
+  for (const [el, [left, top]] of window.__axeScroll || []) el.scrollTo({ left, top, behavior: 'instant' });
+  delete window.__axeScroll;
+}
+
+/** Photograph the page with the undecided texts painted and again with them
+ *  made transparent. The pixels that change are the glyphs (and their
+ *  underlines); the second shot holds the ground each one actually stands on.
+ *  Decoration inside the text's box that is not text (a numbered badge, a
+ *  rule, an icon) does not change, so it is never mistaken for the ground. */
+async function measureVisible(page, texts) {
+  if (!texts.length) return [];
+  await page.evaluate(targets => targets.forEach(target =>
+    document.querySelector(target)?.setAttribute('data-axe-probe', '')), texts.map(({ node }) => node.target));
   let painted, ground;
   try {
     // Generated content (a numbered badge, an icon glyph) is not the text axe
@@ -149,9 +208,7 @@ export async function measureContrast(page, review) {
     });
   }
   const findings = [];
-  review.forEach((node, i) => {
-    const box = boxes[i];
-    if (!box) return;
+  texts.forEach(({ node, box }) => {
     const [fr, fg, fb, fa] = box.fg;
     if (fa <= 0) return;   // transparent text paints nothing to read
     const ratios = [];
@@ -180,19 +237,13 @@ export async function measureContrast(page, review) {
 }
 
 /** Every leaf slide of a deck, fragments shown, with the footer over it; then
- *  the contents dialog, open. Returns [label, finding] pairs. */
-export async function auditDeck(page) {
+ *  the contents dialog, open. `visit(index)` shows a slide and returns its
+ *  label. Returns [label, finding] pairs. */
+export async function auditDeck(page, visit) {
   const findings = [];
   const count = await page.evaluate(() => window.DeckRuntime.leafSlides().length);
   for (let i = 0; i < count; i++) {
-    const label = await page.evaluate(async index => {
-      const leaf = window.DeckRuntime.leafSlides()[index];
-      const { h, v = 0 } = Reveal.getIndices(leaf);
-      Reveal.slide(h, v);
-      await window.DeckRuntime.settle();
-      while (Reveal.nextFragment()) { /* the slide as it finally stands */ }
-      return `#${h + 1}.${v}`;
-    }, i);
+    const label = await visit(i);
     for (const finding of await axeFindings(page, ['.reveal .slides section.present', '.deck-footer'])) {
       findings.push([label, finding]);
     }
@@ -207,7 +258,8 @@ export async function auditDeck(page) {
 
 /** The measured contrast check must still catch text it should and pass text
  *  it should: a pale grey over a mid-grey gradient fails, white over a dark
- *  one passes, and a numbered badge inside a passing label stays out of it. */
+ *  one passes, a numbered badge inside a passing label stays out of it, and
+ *  text below the fold or scrolled out of its panel is measured all the same. */
 export async function checkContrastProbe(browser) {
   const ctx = await browser.newContext({ viewport: { width: 800, height: 400 } });
   try {
@@ -217,12 +269,21 @@ export async function checkContrastProbe(browser) {
       <p id="good" style="background:linear-gradient(90deg,#000,#222);color:#fff;padding:20px;font:16px sans-serif">White text over a dark gradient</p>
       <style>#badge::before{content:"1";display:inline-block;width:40px;background:#cf7239;color:#fff;margin-right:12px}</style>
       <p id="badge" style="background:linear-gradient(#fff,#fff);color:#8a4a20;padding:20px;font:700 24px sans-serif">Labelled row</p>
+      <div id="panel" tabindex="0" style="height:60px;overflow:auto"><div style="height:300px"></div>
+        <p id="scrolled" style="background:linear-gradient(90deg,#777,#888);color:#999;padding:4px;font:16px sans-serif">Pale text far down a scroll panel</p></div>
+      <div style="height:3000px"></div>
+      <p id="below" style="background:linear-gradient(90deg,#777,#888);color:#999;padding:20px;font:16px sans-serif">Pale text below the fold</p>
+      <p id="fine" style="background:linear-gradient(90deg,#000,#222);color:#fff;padding:20px;font:16px sans-serif">White text below the fold</p>
     </main></html>`);
     const findings = await axeFindings(page);
     const flagged = id => findings.some(finding => finding.includes(`#${id} `));
-    if (!flagged('bad')) throw new Error(`measured contrast missed pale text over a gradient: ${JSON.stringify(findings)}`);
-    if (flagged('good')) throw new Error(`measured contrast failed white text over a dark gradient: ${JSON.stringify(findings)}`);
+    for (const id of ['bad', 'below', 'scrolled']) {
+      if (!flagged(id)) throw new Error(`measured contrast missed pale text over a gradient (#${id}): ${JSON.stringify(findings)}`);
+    }
+    if (await page.evaluate(() => scrollY || document.getElementById('panel').scrollTop)) throw new Error('measured contrast left the page scrolled');
+    if (flagged('good') || flagged('fine')) throw new Error(`measured contrast failed white text over a dark gradient: ${JSON.stringify(findings)}`);
     if (flagged('badge')) throw new Error(`measured contrast read a generated badge as the ground: ${JSON.stringify(findings)}`);
+    return 'undecided contrast is measured, below the fold and in scrolled panels too: failing fixtures fail, passing ones pass';
   } finally {
     await ctx.close();
   }

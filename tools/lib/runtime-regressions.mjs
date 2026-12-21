@@ -1,22 +1,14 @@
 import assert from 'node:assert/strict';
+import { FIXTURE } from './interactions.mjs';
+import { blockExternal, hermeticContext, openDeck } from './pages.mjs';
+
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' };
 
 /** Exercise changes of state that a settled screenshot cannot cover. */
 export async function checkRuntimeRegressions(browser, base, diagnostics = null) {
-  const ctx = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-    reducedMotion: 'reduce',
-  });
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'runtime-regressions', ...PHONE });
   try {
-    if (diagnostics) await diagnostics.attach(ctx, 'runtime-regressions');
-    await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
     const page = await ctx.newPage();
-    const open = async deck => {
-      await page.goto(`${base}/talks/${deck}/`);
-      await page.evaluate(() => window.DeckRuntime.ready);
-      await page.evaluate(() => window.DeckRuntime.settle());
-    };
     const select = async id => page.evaluate(id => {
       const { h, v } = Reveal.getIndices(document.getElementById(id));
       Reveal.slide(h, v);
@@ -34,28 +26,32 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
       return children.length > 0 && children.every(child => child.getBoundingClientRect().bottom <= bottom + 2) &&
         (!fit || Math.abs(parseFloat(fit.style.left) - parseFloat(css.paddingLeft)) < 1);
     };
-    await open('2026-05-06-dga-dormant-collections');
+    await openDeck(page, base, FIXTURE);
 
     // Populate the ordinary fit cache at the narrow breakpoint. The second
     // slide fits there without a wrapper, but needs fitting on desktop.
-    await select('s-scan');
+    await select('tall-pair');
     await page.evaluate(() => window.DeckRuntime.settle());
-    await select('s-nb');
+    await select('picture-list');
     await page.evaluate(() => window.DeckRuntime.settle());
+    const fitted = id => page.evaluate(id => !!document.querySelector(`#${id} > .fit`), id);
+    assert.deepEqual([await fitted('tall-pair'), await fitted('picture-list')], [true, false],
+      'the fixture must need fitting at 390px on its first slide only');
     await page.setViewportSize({ width: 1280, height: 720 });
     // Do not call settle() after resizing or revisiting a cached slide: that
     // helper forces a refit and used to hide the runtime's missing invalidation.
     await page.waitForFunction(fitsSafeArea, null, { timeout: 5000 });
-    await select('s-scan');
+    assert.equal(await fitted('picture-list'), true, 'the fixture must need fitting at 1280px');
+    await select('tall-pair');
     await page.waitForFunction(fitsSafeArea, null, { timeout: 5000 });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForFunction(fitsSafeArea, null, { timeout: 5000 });
 
-    // .shot frames can wrap an image. Each real published example must expose
-    // the image's description, display its pixels, and restore its trigger.
-    await select('s-kb');
+    // .shot frames can wrap an image. Each one must expose the image's
+    // description, display its pixels, and restore its trigger.
+    await select('four-views');
     await page.evaluate(() => window.DeckRuntime.settle());
-    const shots = page.locator('#s-kb .shot');
+    const shots = page.locator('#four-views .shot');
     assert.equal(await shots.count(), 4);
     for (let i = 0; i < 4; i++) {
       const trigger = shots.nth(i);
@@ -115,7 +111,20 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
       const css = getComputedStyle(element);
       return document.activeElement === element && css.outlineStyle !== 'none' && parseFloat(css.outlineWidth) >= 2;
     }), true);
+    return 'resize and cached slides, wrapped gallery, native touch dialog, footer link';
+  } catch (error) {
+    diagnostics?.capture('runtime regressions', error.stack || String(error));
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}
 
+/** Which of a frame, its saved view and the engine's notice the room sees. */
+export async function checkLiveFrames(browser, base, diagnostics = null) {
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'live-frames', ...PHONE });
+  try {
+    const page = await ctx.newPage();
     // A live frame shows directly, with no opt-in control. What decides is
     // reachability: the engine probes the frame's URL with a no-cors fetch.
     // Recording that probe lets each check wait for the engine's own verdict
@@ -141,10 +150,10 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
 
     // An author's saved view survives an unreachable site, a load event (which
     // blocked and error documents also fire) and the fallback timer.
-    await open('2026-09-17-kansas-ai-and-the-work-of');
+    await openDeck(page, base, FIXTURE);
     await recordProbe();
     assert.equal(await page.locator('.frame-show').count(), 0);
-    const trustedAny = 'iframe[data-frame-trusted=""]';
+    const trustedAny = '#frame-any iframe';
     await visit(trustedAny);
     await page.evaluate(() => window.DeckRuntime.settle());
     const fallback = page.locator('.present .frame-fallback');
@@ -156,8 +165,7 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
     assert.equal(await fallback.isVisible(), true);
     // Once the site answers, a trust declaration for any origin, or for this
     // page's origin, lets the saved view give way to the live frame.
-    const sentiment = new URL(await page.locator(trustedAny).getAttribute('data-src')).origin;
-    await reachable(sentiment);
+    await reachable('https://live-any.example');
     await visit(trustedAny);
     assert.equal(await probed(), true);
     assert.equal(await fallback.isVisible(), false);
@@ -172,21 +180,21 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
     assert.equal(await frameShown(), true);
     // Reachable is not enough when the declaration names another origin: the
     // published-site declaration does not cover this local page.
-    const elsewhere = 'iframe[data-frame-trusted^="https://"]';
-    await reachable(new URL(await page.locator(elsewhere).getAttribute('data-src')).origin);
+    const elsewhere = '#frame-elsewhere iframe';
+    await reachable('https://live-elsewhere.example');
     await visit(elsewhere);
     assert.equal(await probed(), true);
     assert.equal(await fallback.isVisible(), true);
     assert.equal(await frameShown(), false);
     await ctx.unrouteAll();
-    await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+    await blockExternal(ctx, base);
 
     // A frame with no saved view gets the engine's notice: loading while the
     // probe is pending, then a readable unavailable notice with a persistent
     // Open link; once the site answers, the notice gives way to the frame.
-    await open('2026-06-29-erlangen-islam-peripheries');
+    await openDeck(page, base, FIXTURE);
     await recordProbe();
-    const bare = 'iframe[src*="islam.zmo.de"], iframe[data-src*="islam.zmo.de"]';
+    const bare = '#frame-bare iframe';
     assert.equal(await visit(bare), 'Loading the site…');
     assert.equal(await probed(), false);
     const notice = page.locator('.present [data-frame-notice]');
@@ -197,15 +205,15 @@ export async function checkRuntimeRegressions(browser, base, diagnostics = null)
     assert.equal(await openSite.getAttribute('target'), '_blank');
     assert.equal(await openSite.getAttribute('href'), await page.locator('.present .site-frame-open').getAttribute('href'));
     assert.equal(await page.locator('.frame-show').count(), 0);
-    await reachable('https://islam.zmo.de');
+    await reachable('https://live-bare.example');
     await visit(bare);
     assert.equal(await probed(), true);
     assert.equal(await notice.isVisible(), false);
     assert.equal(await frameShown(), true);
     assert.equal(await page.locator('.present iframe').isVisible(), true);
-    console.log('ok    runtime regressions: resize and cached slides, wrapped gallery, native touch dialog, footer link, live frames (saved view, trust, notice, reachability)');
+    return 'saved view, trust, notice, reachability';
   } catch (error) {
-    diagnostics?.capture('runtime regressions', error.stack || String(error));
+    diagnostics?.capture('live frames', error.stack || String(error));
     throw error;
   } finally {
     await ctx.close();
@@ -236,7 +244,7 @@ export async function checkPrintFitRemeasure(browser, base, diagnostics = null) 
         .replace('</style>', '.grow{height:0}.fit[style*="zoom"] .grow{height:120px}</style>');
       await route.fulfill({ status: 200, contentType: 'text/html', body });
     });
-    await ctx.route('**/*', route => route.request().url().startsWith(base) ? route.fallback() : route.abort());
+    await ctx.route('**/*', route => route.request().url().startsWith(`${base}/`) ? route.fallback() : route.abort());
     const page = await ctx.newPage();
     await page.goto(`${fixture}?print-pdf`);
     await page.evaluate(() => window.DeckRuntime.ready);
@@ -265,6 +273,7 @@ export async function checkPrintFitRemeasure(browser, base, diagnostics = null) 
     assert.ok(result.fitted && result.zoom, `print fixture was not zoom-fitted: ${JSON.stringify(result)}`);
     assert.ok(result.overrun <= 3, `print fit overran the safe area by ${result.overrun.toFixed(1)}px at ×${result.dataFit} (re-measure after zoom)`);
     assert.ok(Number(result.dataFit) < 0.9, `data-fit should report the corrected scale, got ×${result.dataFit}`);
+    return `a slide that grows under zoom is measured again and kept in its page (×${result.dataFit})`;
   } finally {
     await ctx.close();
   }
