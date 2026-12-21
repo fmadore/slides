@@ -816,6 +816,11 @@ class PublicationBuild(AuditCase):
                 audit.audit_site(self.rep, self.make_site({"talks/d/index.html": markup}))
                 self.assertReports("speaker notes remain in the publication build")
 
+    def test_surviving_html_comment_is_reported(self):
+        audit.audit_site(self.rep, self.make_site({"talks/d/index.html": "<!-- for me only -->"}))
+        self.assertReports("HTML comments remain in the publication build")
+        self.assertFalse(any("speaker notes" in message for message in self.messages()))
+
     def test_notes_lookalike_aside_is_left_alone(self):
         audit.audit_site(self.rep, self.make_site(
             {"talks/d/index.html": '<aside class="notesque">keep</aside>'}))

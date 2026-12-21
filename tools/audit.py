@@ -21,7 +21,7 @@ Static checks (no browser, stdlib only):
   • orphaned assets and exact duplicate files (warnings)
   • image weight: no WebP, nothing over 1800px or 600 KB (warnings)
   • with --site DIR: the publication build carries no speaker notes, no
-    notes plugin, and none of the excluded development files
+    HTML comments, no notes plugin, and none of the excluded development files
 
 Browser checks (console errors, slide fitting/overflow at the three standard
 viewport sizes) live in tools/browser-check.mjs; pass --browser to run them
@@ -335,8 +335,11 @@ def audit_site(rep, site):
         rel = os.path.join("_site", os.path.relpath(path, site))
         with open(path, encoding="utf-8") as fh:
             html = fh.read()
-        if remaining_notes(html):
+        remaining = remaining_notes(html)
+        if remaining - {"comment"}:
             rep.error(rel, "speaker notes remain in the publication build")
+        if "comment" in remaining:
+            rep.error(rel, "HTML comments remain in the publication build")
         if "plugin/notes.js" in html:
             rep.error(rel, "reveal notes plugin still referenced in the publication build")
 

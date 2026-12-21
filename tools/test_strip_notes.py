@@ -193,6 +193,33 @@ class BuildTree(unittest.TestCase):
             self.assertEqual(counts["attr"], 1)
             self.assertEqual(counts["plugin"], 1)
 
+    def test_authoring_comments_go_and_vendored_files_are_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.make_repo(tmp)
+            vendored = "/* upstream */\n// upstream\nrun();\n"
+            for rel, content in {
+                "index.html": "<!-- LEAK 1 --><html><style>/* LEAK 2 */ .a{}</style>landing</html>",
+                "shared/theme.css": "/* LEAK 3 */\n.a{}\n",
+                "shared/deck.js": "// LEAK 4\nrun();\n",
+                "shared/vendor.js": vendored,
+                "shared/vendor-manifest.json": '{"x": {"files": ["vendor.js"]}, "y": {"file": "gone.js"}}',
+                "talks/2026-01-01-demo/index.html":
+                    '<!-- cut:\n<section><aside class="notes">LEAK 5</aside></section> --><section>slide</section>',
+            }.items():
+                with open(os.path.join(src, rel), "w") as fh:
+                    fh.write(content)
+            dest = os.path.join(tmp, "site")
+            counts = strip_notes.build(src, dest)
+            self.assertEqual(counts["comment"], 2)
+            for root, _, names in os.walk(dest):
+                for name in names:
+                    with open(os.path.join(root, name)) as fh:
+                        self.assertNotIn("LEAK", fh.read(), name)
+            with open(os.path.join(dest, "shared/vendor.js")) as fh:
+                self.assertEqual(fh.read(), vendored)
+            with open(os.path.join(dest, "shared/deck.js")) as fh:
+                self.assertEqual(fh.read(), "run();\n")
+
     def test_talk_src_assets_and_app_notes_js_are_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
