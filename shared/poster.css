@@ -1331,12 +1331,32 @@ dl.poster-ledger.split dd {
 @page poster-a1-portrait  { size: 594mm 841mm;  margin: 0; }
 @page poster-a1-landscape { size: 841mm 594mm;  margin: 0; }
 
+/* The size variants override --pmm and --ppt on <body>, but every token derived
+   from them (--pfs-*, --ps-*, --p-*) is declared, and so resolved, on the root:
+   without this an A1 sheet kept A0 type and spacing. */
+:root:has(> body[data-size="a1"]) {
+  --pmm: 0.7071mm;
+  --ppt: 0.7071pt;
+}
+
 @media print {
-  html,
+  /* --poster-w/h carry the sheet's size on <body> only; on <html> they are
+     always A0 portrait, so sizing it here shrank A1 onto a corner of its page
+     and gave every landscape sheet a blank second page. */
+  html {
+    width: auto;
+    height: auto;
+  }
+
   body,
   body.poster-page {
     width: var(--poster-w);
     height: var(--poster-h);
+  }
+
+  html,
+  body,
+  body.poster-page {
     margin: 0 !important;
     padding: 0 !important;
     background: var(--paper) !important;
