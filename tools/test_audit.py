@@ -94,6 +94,40 @@ class AuditCase(unittest.TestCase):
         self.assertEqual(self.messages(kind), [])
 
 
+class NestedCss(AuditCase):
+    """Native nesting is read as the flat rules it stands for."""
+
+    def audit(self, css):
+        self.rep = audit.Report()
+        audit.audit_deck_css(self.write("talks/2026-01-01-demo/index.html", f"<style>{css}</style>"), self.rep)
+
+    def test_the_first_declaration_of_a_nested_rule_is_held_to_the_rules(self):
+        self.audit(".reveal .x {\n  color: red;\n  &:hover { transition: all .2s; }\n}")
+        self.assertReports(".reveal .x:hover {transition: all .2s} (line 3)")
+        self.audit(".reveal .x { .y { font-size: .5rem } }")
+        self.assertReports(".reveal .x .y {font-size: .5rem}")
+        self.audit(".reveal .x { @media (min-width: 1px) { font-size: .5rem } }")
+        self.assertReports(".reveal .x {font-size: .5rem}")
+        self.audit("section.cover, .y { &.z { .w {} display: flex } }")
+        self.assertReports("hand-patches the centring of section.cover.z")
+
+    def test_every_finding_is_reported_once_and_own_declarations_survive(self):
+        self.audit(".x { transition: all 1s; & .y { color: red } box-shadow: 0 1px 2px #000 }")
+        self.assertEqual(len(self.rep.errors), 2)
+
+    def test_flat_rules_keyframes_and_strings_are_untouched(self):
+        css = '.a { content: "{"; color: red } @keyframes k { from { top: 0 } to { top: 1px } }'
+        rules = list(audit.css_audit.iter_css_rules(css))
+        self.assertEqual([rule.selector for rule in rules], [".a", "@keyframes k"])
+        self.assertIn("to { top: 1px }", rules[1].body)
+
+    def test_nested_reduced_motion_context_reaches_the_smil_rule(self):
+        rules = list(audit.css_audit.iter_css_rules(
+            ".x { top: 0; @media (prefers-reduced-motion: reduce) { display: none } }"))
+        self.assertEqual((rules[1].selector, rules[1].context),
+                         (".x", "@media (prefers-reduced-motion: reduce)"))
+
+
 class StarterText(AuditCase):
     """audit_starter_text: a page nobody has edited yet is not a talk."""
 
