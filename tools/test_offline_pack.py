@@ -68,7 +68,8 @@ class OfflineBundle(unittest.TestCase):
         row = poster_row(slidesSlug=other['slug'])
         poster = self.root / 'posters' / row['slug']
         poster.mkdir(parents=True)
-        (poster / 'index.html').write_text(f'<a href="../../talks/{other["slug"]}/">Slides</a>')
+        (poster / 'index.html').write_text(f'<a href="../../talks/{other["slug"]}/">Slides</a>'
+                                           '<script>window.POSTER_CONFIG = { pdfUrl: "poster.pdf" };</script>')
         (poster.parent / 'posters.json').write_text(json.dumps({
             'site': 'https://slides.example.test', 'posters': [row]}))
         offline.pack(self.root, self.output, {talk()['slug']})
@@ -76,7 +77,29 @@ class OfflineBundle(unittest.TestCase):
             self.assertFalse(any(name.startswith('posters/') for name in archive.namelist()))
         offline.pack(self.root, self.output, {other['slug']})
         with zipfile.ZipFile(self.output) as archive:
-            self.assertIn(f'posters/{row["slug"]}/index.html', archive.namelist())
+            page = archive.read(f'posters/{row["slug"]}/index.html').decode()
+            self.assertIn(f'pdfUrl: "https://slides.example.test/posters/{row["slug"]}/poster.pdf"', page)
+            index = archive.read('index.html').decode()
+            self.assertIn(f'<h2>Posters</h2><ul><li><a href="posters/{row["slug"]}/">', index)
+            self.assertEqual(json.loads(archive.read('offline-manifest.json'))['posters'], [row['slug']])
+
+    def test_a_full_pack_lists_a_poster_without_a_talk_and_skips_an_unregistered_folder(self):
+        from test_posters import poster_row
+        row = poster_row(pdf='shared/sheet.pdf')
+        (self.root / 'shared' / 'sheet.pdf').write_bytes(b'%PDF')
+        for slug in (row['slug'], '2027-01-22-unregistered'):
+            folder = self.root / 'posters' / slug
+            folder.mkdir(parents=True)
+            (folder / 'index.html').write_text('<script>window.POSTER_CONFIG = { pdfUrl: "../../shared/sheet.pdf" };</script>')
+        (self.root / 'posters' / 'posters.json').write_text(json.dumps({
+            'site': 'https://slides.example.test', 'posters': [row]}))
+        offline.pack(self.root, self.output)
+        with zipfile.ZipFile(self.output) as archive:
+            self.assertIn(f'href="posters/{row["slug"]}/"', archive.read('index.html').decode())
+            self.assertFalse(any('unregistered' in name for name in archive.namelist()))
+            # A PDF that is in the archive keeps its local link.
+            self.assertIn('pdfUrl: "../../shared/sheet.pdf"',
+                          archive.read(f'posters/{row["slug"]}/index.html').decode())
 
     def test_unbundled_pdf_links_use_public_url(self):
         (self.deck / 'read.html').write_text('<html><a href="slides.pdf">PDF</a></html>')

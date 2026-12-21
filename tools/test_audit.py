@@ -94,6 +94,70 @@ class AuditCase(unittest.TestCase):
         self.assertEqual(self.messages(kind), [])
 
 
+class NestedCss(AuditCase):
+    """Native nesting is read as the flat rules it stands for."""
+
+    def audit(self, css):
+        self.rep = audit.Report()
+        audit.audit_deck_css(self.write("talks/2026-01-01-demo/index.html", f"<style>{css}</style>"), self.rep)
+
+    def test_the_first_declaration_of_a_nested_rule_is_held_to_the_rules(self):
+        self.audit(".reveal .x {\n  color: red;\n  &:hover { transition: all .2s; }\n}")
+        self.assertReports(".reveal .x:hover {transition: all .2s} (line 3)")
+        self.audit(".reveal .x { .y { font-size: .5rem } }")
+        self.assertReports(".reveal .x .y {font-size: .5rem}")
+        self.audit(".reveal .x { @media (min-width: 1px) { font-size: .5rem } }")
+        self.assertReports(".reveal .x {font-size: .5rem}")
+        self.audit("section.cover, .y { &.z { .w {} display: flex } }")
+        self.assertReports("hand-patches the centring of section.cover.z")
+
+    def test_every_finding_is_reported_once_and_own_declarations_survive(self):
+        self.audit(".x { transition: all 1s; & .y { color: red } box-shadow: 0 1px 2px #000 }")
+        self.assertEqual(len(self.rep.errors), 2)
+
+    def test_flat_rules_keyframes_and_strings_are_untouched(self):
+        css = '.a { content: "{"; color: red } @keyframes k { from { top: 0 } to { top: 1px } }'
+        rules = list(audit.css_audit.iter_css_rules(css))
+        self.assertEqual([rule.selector for rule in rules], [".a", "@keyframes k"])
+        self.assertIn("to { top: 1px }", rules[1].body)
+
+    def test_nested_reduced_motion_context_reaches_the_smil_rule(self):
+        rules = list(audit.css_audit.iter_css_rules(
+            ".x { top: 0; @media (prefers-reduced-motion: reduce) { display: none } }"))
+        self.assertEqual((rules[1].selector, rules[1].context),
+                         (".x", "@media (prefers-reduced-motion: reduce)"))
+
+
+class StarterText(AuditCase):
+    """audit_starter_text: a page nobody has edited yet is not a talk."""
+
+    STARTER = ('<div class="slides"><section><h1>Talk title</h1>'
+               '<p>A larger <em>opening</em> line that sets up the slide.</p><p>Thank you</p>'
+               '<p>Frédérick Madore, Researcher and Data Curator, Bayreuth</p>'
+               '<aside class="notes">Speaker notes for the cover, press S.</aside></section></div>')
+
+    def audit(self, page):
+        self.make_repo()
+        self.write("talks/_template/index.html", self.STARTER)
+        self.write("talks/2026-01-01-demo/index.html", page)
+        audit.audit_starter_text(self.rep, ["2026-01-01-demo"])
+
+    def test_untouched_sentences_and_titles_are_reported(self):
+        self.audit(self.STARTER)
+        self.assertReports("2 line(s) of starter text remain: 'Talk title'; 'A larger opening line")
+
+    def test_edited_text_byline_courtesies_and_notes_are_not(self):
+        self.audit(self.STARTER.replace("Talk title", "Archives").replace("sets up", "opens"))
+        self.assertSilent()
+
+    def test_every_short_placeholder_is_still_in_a_starter(self):
+        repo = os.path.dirname(HERE)
+        blocks = set()
+        for starter in ("talks/_template", "talks/_template-zmo", "posters/_template"):
+            blocks |= audit.starter_text(os.path.join(repo, starter, "index.html"))
+        self.assertLessEqual(audit.STARTER_SHORT, blocks)
+
+
 class HtmlChecks(AuditCase):
     """audit_html: references, ids, accessibility attributes, placeholders."""
 
@@ -123,6 +187,22 @@ class HtmlChecks(AuditCase):
                    '<video poster="poster.jpg"></video><object data="file.pdf"></object>')
         for reference in ("one.png", "two.png", "poster.jpg", "file.pdf"):
             self.assertReports(reference)
+
+    def test_slide_backgrounds_are_references(self):
+        self.audit('<section data-background-image="assets/one.png, assets/two.png"></section>'
+                   '<section data-background-video="talk.mp4" data-background-color="#fff"></section>'
+                   '<section data-background="three.jpg"></section><section data-background="navy"></section>'
+                   '<section data-background-iframe="four.html"></section>')
+        for reference in ("one.png", "two.png", "talk.mp4", "three.jpg", "four.html"):
+            self.assertReports(reference)
+        self.assertEqual(len(self.rep.errors), 5)
+
+    def test_an_image_used_only_as_a_background_is_no_orphan(self):
+        self.make_repo()
+        self.write("talks/2026-01-01-demo/assets/bg.png", b"\x89PNG")
+        self.write("talks/2026-01-01-demo/index.html", '<section data-background-image="assets/bg.png"></section>')
+        audit.audit_assets(self.rep)
+        self.assertSilent("warnings")
 
     def test_missing_inline_css_url(self):
         self.audit('<style>.cover{background:url("assets/missing.jpg")}</style>')
@@ -198,7 +278,25 @@ class HtmlChecks(AuditCase):
     def test_frame_open_link_in_the_same_tab(self):
         self.audit('<a class="site-frame-open" href="https://example.org/" '
                    'data-preview-link="https://example.org/">Open</a>')
-        self.assertReports('frame Open link without target="_blank"')
+        self.assertReports('link without target="_blank"')
+
+    def test_external_link_in_a_slide_opens_a_new_tab(self):
+        for href in ("https://example.org/", "HTTP://example.org/", "//example.org/"):
+            self.rep.errors.clear()
+            self.audit(f'<section><section><p>1</p></section><a href="{href}">out</a></section>')
+            self.assertReports('link without target="_blank"')
+
+    def test_links_that_stay_in_the_deck_or_open_over_it_are_silent(self):
+        self.audit('<section><a href="#s-map">Map</a><a href="mailto:a@example.org">Mail</a>'
+                   '<a href="https://example.org/" data-preview-link>Preview</a>'
+                   '<a href="https://example.org/" target="_blank" rel="noopener">out</a></section>'
+                   '<a href="https://example.org/">outside the slides</a>')
+        self.assertSilent()
+
+    def test_the_reading_edition_opens_links_in_place(self):
+        self.audit('<section><a href="https://example.org/">out</a></section>',
+                   rel="talks/2026-01-01-x/read.html")
+        self.assertSilent()
 
     def test_frame_open_link_in_a_new_tab_is_silent(self):
         self.audit('<a class="site-frame-open" href="https://example.org/" '
@@ -659,6 +757,12 @@ class PlaceholderQr(AuditCase):
         audit.audit_placeholder_qr(self.rep, [TALK["slug"]])
         self.assertSilent()
 
+    def test_a_code_copied_from_another_page_is_an_error(self):
+        self.write(f"talks/{TALK['slug']}/assets/qr-slides.png", b"a-real-qr-code")
+        self.write("posters/2026-01-02-sheet/assets/qr-poster.png", b"a-real-qr-code")
+        audit.audit_placeholder_qr(self.rep, [TALK["slug"]], ["2026-01-02-sheet"])
+        self.assertReports(f"qr-poster.png is the code of talks/{TALK['slug']}")
+
     def test_deck_without_a_qr_is_silent(self):
         audit.audit_placeholder_qr(self.rep, [TALK["slug"]])
         self.assertSilent()
@@ -815,6 +919,11 @@ class PublicationBuild(AuditCase):
                 self.rep = audit.Report()
                 audit.audit_site(self.rep, self.make_site({"talks/d/index.html": markup}))
                 self.assertReports("speaker notes remain in the publication build")
+
+    def test_surviving_html_comment_is_reported(self):
+        audit.audit_site(self.rep, self.make_site({"talks/d/index.html": "<!-- for me only -->"}))
+        self.assertReports("HTML comments remain in the publication build")
+        self.assertFalse(any("speaker notes" in message for message in self.messages()))
 
     def test_notes_lookalike_aside_is_left_alone(self):
         audit.audit_site(self.rep, self.make_site(

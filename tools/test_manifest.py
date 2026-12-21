@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 import json
-import os
 import re
 import sys
 import tempfile
@@ -11,8 +10,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-from slideslib.deck_metadata import (CONFIG_END, CONFIG_START, HEAD_END, HEAD_START, OWNER,
-                                    render_head, sync_deck_html)
+from slideslib.metadata import (CONFIG_END, CONFIG_START, HEAD_END, HEAD_START, OWNER,
+                                    render_head, sync_html)
 from slideslib.manifest import ManifestValidationError, load_manifest, manifest_text, parse_manifest
 
 
@@ -123,8 +122,8 @@ class GeneratedDeckMetadata(unittest.TestCase):
             "site": "https://slides.example.test",
             "talks": [talk(title='Research & "archives" </script>')],
         }).talks[0]
-        once = sync_deck_html(self.TEMPLATE, model, "https://slides.example.test")
-        twice = sync_deck_html(once, model, "https://slides.example.test")
+        once = sync_html(self.TEMPLATE, model, "https://slides.example.test")
+        twice = sync_html(once, model, "https://slides.example.test")
         self.assertEqual(once, twice)
         self.assertIn('Research &amp; &quot;archives&quot; &lt;/script&gt;', once)
         self.assertIn("<\\/script>", once)
@@ -133,7 +132,7 @@ class GeneratedDeckMetadata(unittest.TestCase):
     def test_incomplete_markers_are_rejected(self):
         model = parse_manifest({"site": "https://slides.example.test", "talks": [talk()]}).talks[0]
         with self.assertRaisesRegex(ValueError, "markers missing"):
-            sync_deck_html(self.TEMPLATE.replace(HEAD_END, ""), model, "https://slides.example.test")
+            sync_html(self.TEMPLATE.replace(HEAD_END, ""), model, "https://slides.example.test")
 
 
 class CitationMetadata(unittest.TestCase):

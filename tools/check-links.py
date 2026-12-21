@@ -16,8 +16,8 @@ refuse it. Results are graded, because "not 200" is not the same as "broken":
               blips. Reported for a human to glance at, but never on its own
               a reason to open an issue. Pass --strict to treat these as dead.
 
-Draft decks (talks/_template, talks/_showcase) are skipped: they carry
-deliberate placeholder URLs.
+Drafts and starters (talks/_*, posters/_*) are skipped: they carry deliberate
+placeholder URLs.
 
 Usage:
   python3 tools/check-links.py
@@ -28,7 +28,6 @@ import argparse
 import concurrent.futures
 import hashlib
 import http.client
-import importlib.util
 import json
 import os
 import socket
@@ -41,11 +40,12 @@ from urllib.parse import urlparse
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
-# Reuse the audit's HTML parser so both tools agree on what counts as a
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+# The audit's own HTML parser, so both tools agree on what counts as a
 # reference (a/href, img, script, link, iframe, source, data-*-src).
-_spec = importlib.util.spec_from_file_location("audit", os.path.join(HERE, "audit.py"))
-audit = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(audit)
+from slideslib.html_refs import DeckParser, iter_html
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
@@ -55,9 +55,10 @@ HEADERS = {
     "Accept-Language": "en,fr;q=0.9",
 }
 
-# Servers that answer HEAD with one of these are not saying the page is gone,
-# they are saying "not like that" — ask again with GET before believing them.
-RETRY_WITH_GET = {400, 401, 403, 405, 406, 409, 429, 500, 501, 503}
+# A HEAD answered with one of these is not yet an answer about the page: some
+# servers refuse the method, and some have no route for it and say "not found"
+# for a page GET returns. Ask again with GET before believing them.
+RETRY_WITH_GET = {400, 401, 403, 404, 405, 406, 409, 410, 429, 500, 501, 503}
 
 # Statuses that mean the resource itself is gone, as opposed to guarded.
 GONE = {404, 410, 451}
@@ -73,13 +74,13 @@ class Result:
 
 
 def iter_published_html(root):
-    """The landing page, the 404 page and every published deck — not drafts."""
-    for path in audit.iter_html(root):
+    """The landing page, the 404 page and every published talk and poster — not drafts."""
+    for path in iter_html(root):
         rel = os.path.relpath(path, root).replace(os.sep, "/")
         parts = rel.split("/")
         if parts[0] == "tools":
             continue
-        if parts[0] == "talks" and (len(parts) < 2 or parts[1].startswith("_")):
+        if parts[0] in ("talks", "posters") and (len(parts) < 2 or parts[1].startswith("_")):
             continue
         yield path, rel
 
@@ -98,7 +99,7 @@ def collect(root, skip):
     found = {}
     for path, rel in iter_published_html(root):
         with open(path, encoding="utf-8") as fh:
-            parser = audit.DeckParser()
+            parser = DeckParser()
             parser.feed(fh.read())
         for _kind, url in parser.refs:
             if url.startswith("//"):

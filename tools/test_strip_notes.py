@@ -1,21 +1,28 @@
 #!/usr/bin/env python3
 """Tests for tools/strip-notes.py — run with:  python3 tools/test_strip_notes.py"""
 import importlib.util
+import io
 import os
-import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-spec = importlib.util.spec_from_file_location("strip_notes", os.path.join(HERE, "strip-notes.py"))
-strip_notes = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(strip_notes)
+from slideslib import publisher
+from slideslib.notes import strip_html_notes
+
+
+def script(name):
+    spec = importlib.util.spec_from_file_location(name[:-3].replace("-", "_"),
+                                                  os.path.join(os.path.dirname(os.path.abspath(__file__)), name))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def strip(html):
     counts = {"aside": 0, "attr": 0, "note": 0, "plugin": 0}
-    return strip_notes.strip_notes(html, counts), counts
+    return strip_html_notes(html, counts), counts
 
 
 class StripHtmlNotes(unittest.TestCase):
@@ -114,26 +121,26 @@ class BuildTree(unittest.TestCase):
             src = self.make_repo(tmp)
             for path in ('talks', 'shared', 'talks/2026-01-01-demo', 'shared/new-output'):
                 with self.assertRaises(SystemExit):
-                    strip_notes.build(src, os.path.join(src, path))
+                    publisher.build(src, os.path.join(src, path))
             with self.assertRaises(SystemExit):
-                strip_notes.build(src, os.path.join(src, 'tools'))
+                publisher.build(src, os.path.join(src, 'tools'))
             self.assertTrue(os.path.isfile(os.path.join(src, 'talks/2026-01-01-demo/index.html')))
             other = os.path.join(tmp, 'other')
             os.mkdir(other)
             with self.assertRaises(SystemExit):
-                strip_notes.build(src, other)
+                publisher.build(src, other)
             self.assertTrue(os.path.isdir(other))
 
     def test_rebuild_and_failure_preserve_previous_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             dest = os.path.join(tmp, 'site')
-            strip_notes.build(src, dest)
-            strip_notes.build(src, dest)
+            publisher.build(src, dest)
+            publisher.build(src, dest)
             with open(os.path.join(src, 'index.html'), 'w') as fh:
                 fh.write('<aside class=notes>broken')
             with self.assertRaises(ValueError):
-                strip_notes.build(src, dest)
+                publisher.build(src, dest)
             with open(os.path.join(dest, 'index.html')) as fh:
                 self.assertEqual(fh.read(), '<html>landing</html>')
 
@@ -173,7 +180,7 @@ class BuildTree(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             dest = os.path.join(tmp, "_site")
-            counts = strip_notes.build(src, dest)
+            counts = publisher.build(src, dest)
             # published
             for keep in ("index.html", "CNAME", ".nojekyll", "shared/theme.css", "shared/notes.js",
                          "talks/2026-01-01-demo/index.html"):
@@ -193,6 +200,45 @@ class BuildTree(unittest.TestCase):
             self.assertEqual(counts["attr"], 1)
             self.assertEqual(counts["plugin"], 1)
 
+    def test_authoring_comments_go_and_vendored_files_are_untouched(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.make_repo(tmp)
+            vendored = "/* upstream */\n// upstream\nrun();\n"
+            for rel, content in {
+                "index.html": "<!-- LEAK 1 --><html><style>/* LEAK 2 */ .a{}</style>landing</html>",
+                "shared/theme.css": "/* LEAK 3 */\n.a{}\n",
+                "shared/deck.js": "// LEAK 4\nrun();\n",
+                "shared/vendor.js": vendored,
+                "shared/vendor-manifest.json": '{"x": {"files": ["vendor.js"]}, "y": {"file": "gone.js"}}',
+                "talks/2026-01-01-demo/index.html":
+                    '<!-- cut:\n<section><aside class="notes">LEAK 5</aside></section> --><section>slide</section>',
+            }.items():
+                with open(os.path.join(src, rel), "w") as fh:
+                    fh.write(content)
+            dest = os.path.join(tmp, "site")
+            counts = publisher.build(src, dest)
+            self.assertEqual(counts["comment"], 2)
+            for root, _, names in os.walk(dest):
+                for name in names:
+                    with open(os.path.join(root, name)) as fh:
+                        self.assertNotIn("LEAK", fh.read(), name)
+            with open(os.path.join(dest, "shared/vendor.js")) as fh:
+                self.assertEqual(fh.read(), vendored)
+            with open(os.path.join(dest, "shared/deck.js")) as fh:
+                self.assertEqual(fh.read(), "run();\n")
+
+    def test_a_posters_rehearsal_script_is_private_too(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = self.make_repo(tmp)
+            poster = os.path.join(src, "posters", "2026-01-01-demo")
+            os.makedirs(poster)
+            for name in ("index.html", "speaker-notes.md"):
+                with open(os.path.join(poster, name), "w") as fh:
+                    fh.write("poster")
+            dest = os.path.join(tmp, "site")
+            publisher.build(src, dest)
+            self.assertEqual(os.listdir(os.path.join(dest, "posters", "2026-01-01-demo")), ["index.html"])
+
     def test_talk_src_assets_and_app_notes_js_are_preserved(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
@@ -203,18 +249,18 @@ class BuildTree(unittest.TestCase):
             with open(os.path.join(src, 'talks/2026-01-01-demo/index.html'), 'a') as handle:
                 handle.write('<script src="assets/src/notes.js"></script>')
             dest = os.path.join(tmp, 'site')
-            strip_notes.build(src, dest)
+            publisher.build(src, dest)
             self.assertTrue(os.path.isfile(os.path.join(dest, 'talks/2026-01-01-demo/assets/src/notes.js')))
 
     def test_dropped_runtime_reference_fails_before_replacing_build(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             dest = os.path.join(tmp, 'site')
-            strip_notes.build(src, dest)
+            publisher.build(src, dest)
             with open(os.path.join(src, 'talks/2026-01-01-demo/index.html'), 'a') as handle:
                 handle.write('<script src="../../shared/src/private.js"></script>')
             with self.assertRaisesRegex(ValueError, 'missing published script'):
-                strip_notes.build(src, dest)
+                publisher.build(src, dest)
             with open(os.path.join(dest, 'talks/2026-01-01-demo/index.html')) as handle:
                 self.assertNotIn('private.js', handle.read())
 
@@ -227,7 +273,7 @@ class BuildTree(unittest.TestCase):
             link = os.path.join(src, 'shared/leak.txt')
             os.symlink(outside, link)
             with self.assertRaisesRegex(ValueError, 'refusing symlink'):
-                strip_notes.build(src, os.path.join(tmp, 'site'))
+                publisher.build(src, os.path.join(tmp, 'site'))
             self.assertFalse(os.path.exists(os.path.join(tmp, 'site')))
 
     def test_assertion_catches_a_surviving_data_notes(self):
@@ -239,26 +285,23 @@ class BuildTree(unittest.TestCase):
             os.makedirs(os.path.join(src, "talks", "2026-01-01-demo"))
             with open(os.path.join(src, "talks", "2026-01-01-demo", "index.html"), "w") as fh:
                 fh.write('<html><body><section data-notes="secret">x</section></body></html>')
-            unstripped, strip_notes.strip_notes = strip_notes.strip_notes, lambda html, counts: html
-            try:
-                with self.assertRaises(SystemExit) as caught:
-                    strip_notes.build(src, os.path.join(tmp, "_site"))
-            finally:
-                strip_notes.strip_notes = unstripped
+            with patch.object(publisher, "strip_html_notes", lambda html, counts: html), \
+                    self.assertRaises(SystemExit) as caught:
+                publisher.build(src, os.path.join(tmp, "_site"))
             self.assertIn("index.html", str(caught.exception))
 
     def test_counts_reset_between_builds(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
-            c1 = strip_notes.build(src, os.path.join(tmp, "a"))
-            c2 = strip_notes.build(src, os.path.join(tmp, "b"))
+            c1 = publisher.build(src, os.path.join(tmp, "a"))
+            c2 = publisher.build(src, os.path.join(tmp, "b"))
             self.assertEqual(c1, c2)
 
     def test_failed_rollback_preserves_backup(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             dest = os.path.join(tmp, "site")
-            strip_notes.build(src, dest)
+            publisher.build(src, dest)
             replace = os.replace
 
             def fail_publication_and_restore(source, target):
@@ -266,9 +309,9 @@ class BuildTree(unittest.TestCase):
                     raise OSError("simulated destination lock")
                 return replace(source, target)
 
-            with patch.object(strip_notes.os, "replace", side_effect=fail_publication_and_restore):
+            with patch.object(publisher.os, "replace", side_effect=fail_publication_and_restore):
                 with self.assertRaises(OSError):
-                    strip_notes.build(src, dest)
+                    publisher.build(src, dest)
             backups = [os.path.join(tmp, name) for name in os.listdir(tmp)
                        if name.startswith(".slides-backup-")]
             self.assertEqual(len(backups), 1)
@@ -278,13 +321,31 @@ class BuildTree(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             with self.assertRaises(SystemExit):
-                strip_notes.build(src, src)
+                publisher.build(src, src)
 
     def test_refuses_ancestor_destination(self):
         with tempfile.TemporaryDirectory() as tmp:
             src = self.make_repo(tmp)
             with self.assertRaises(SystemExit):
-                strip_notes.build(src, tmp)  # tmp contains src
+                publisher.build(src, tmp)  # tmp contains src
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        self.tool = script("strip-notes.py")
+
+    def test_source_defaults_to_this_folder(self):
+        for argv, paths in ((["_site"], (".", "_site")), (["repo", "_site"], ("repo", "_site"))):
+            with patch.object(self.tool, "build", side_effect=RuntimeError) as build:
+                self.assertRaises(RuntimeError, self.tool.main, argv)
+            build.assert_called_once_with(*paths)
+
+    def test_an_option_is_never_a_destination(self):
+        for argv in (["--help"], ["--site"], [], ["a", "b", "c"]):
+            with patch.object(self.tool, "build") as build, redirect_stdout(io.StringIO()), \
+                    redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.tool.main(argv)
+            build.assert_not_called()
 
 
 if __name__ == "__main__":

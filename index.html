@@ -109,10 +109,22 @@
       font-family: var(--mono); font-size: 0.85rem; color: var(--ink-faint);
       font-variant-numeric: tabular-nums;
     }
+    /* One ruled ledger per year; the closing rule belongs to the whole index. */
+    #talk-list, #poster-list { border-bottom: 2px solid var(--rule); }
+    #talk-list[hidden], .talk-year[hidden] { display: none; }
+    .talk-year { margin-top: clamp(1.6rem, 3vw, 2.4rem); }
+    .talk-year:first-child { margin-top: 1rem; }
+    .talk-year:nth-child(1 of :not([hidden])) { margin-top: 1rem; }
+    .year {
+      margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.15rem;
+      line-height: 1.2; letter-spacing: -0.01em; color: var(--ink-bold);
+      font-variant-numeric: tabular-nums;
+    }
     ol.talks { list-style: none; margin: 0.4rem 0 0; padding: 0; }
     li.talk { border-top: 1px solid var(--line); }
     li.talk:first-child { border-top: 2px solid var(--rule); }
-    li.talk:last-child { border-bottom: 2px solid var(--rule); }
+    /* While filtering, the heavy rule moves to the first row still shown. */
+    li.talk:nth-child(1 of :not([hidden])) { border-top: 2px solid var(--rule); }
     a.talk-row {
       display: grid;
       grid-template-columns: 4rem 1fr auto;
@@ -161,6 +173,11 @@
       grid-area: date; justify-self: end;
       font-family: var(--mono); font-size: 0.86rem; color: var(--ink-faint);
       font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .talk-upcoming {
+      font-family: var(--display); font-weight: 700; font-size: 0.74rem;
+      text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-bold);
+      margin-right: 0.8em;
     }
     .talk-go {
       grid-area: go; justify-self: end; align-self: baseline;
@@ -214,7 +231,7 @@
 
     /* search + filters (hidden until the JS enhancement removes [hidden]) */
     .talk-filters {
-      display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.6rem;
+      display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1.6rem 0 1.2rem;
     }
     .talk-filters[hidden] { display: none; }
     .talk-filters input[type="search"], .talk-filters select {
@@ -334,22 +351,30 @@
         <h2 class="label">The talks</h2>
         <span class="count" id="talk-count" role="status" aria-live="polite" aria-atomic="true" data-total="10">10 talks</span>
       </div>
-      <ol class="talks" id="talk-list">
-      <li class="talk" data-lang="en" data-year="2027" data-tags="AMIRA|metadata|language models|African studies" data-search="defining its own terms: source-grounded concept definitions for african research data  hkadh 2027 · education university of hong kong hkadh 2027 · hong kong · 21 january 2027 a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies ">
+      <div id="talk-list">
+      <div class="talk-year">
+        <h3 class="year">2027</h3>
+        <ol class="talks">
+      <li class="talk" data-lang="en" data-year="2027" data-tags="AMIRA|metadata|language models|African studies" data-search="defining its own terms: source-grounded concept definitions for african research data  hkadh 2027 · education university of hong kong hkadh 2027 · hong kong · 21 january 2027 a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies poster defining its own terms: source-grounded concept definitions for african research data  a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies ">
         <a class="talk-row" href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/" data-no="10">
           <p class="talk-event">HKADH 2027 · Education University of Hong Kong</p>
-          <span class="talk-date">21 Jan 2027</span>
-          <h3 class="talk-title">Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data</h3>
+          <span class="talk-date"><time datetime="2027-01-21">21 Jan 2027</time></span>
+          <h4 class="talk-title">Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">A pilot in which language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.</p>
         </a>
-        <p class="talk-extras"><span class="talk-presenters">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">23 slides</span> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/read.html">Read</a> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/slides.pdf">PDF</a></p>
+        <p class="talk-extras"><span class="talk-presenters">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">23 slides</span> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/read.html">Read</a> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/slides.pdf">PDF</a> · <a href="posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">Poster</a></p>
       </li>
+        </ol>
+      </div>
+      <div class="talk-year">
+        <h3 class="year">2026</h3>
+        <ol class="talks">
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|entity linking|authority records|AI agents|metadata" data-search="same name, different country: ai agents, human oversight and entity disambiguation in the islam west africa collection  data modelling in the project alevi archive · saw leipzig alevi archive workshop · saw leipzig · 3 december 2026 one authority file for six countries: how ai agents and a curator decide which record a name in the west african press refers to. frédérick madore iwac entity linking authority records ai agents metadata ">
         <a class="talk-row" href="talks/2026-12-03-leipzig-same-name-different-country-ai/" data-no="09">
           <p class="talk-event">Data Modelling in the Project Alevi Archive · SAW Leipzig</p>
-          <span class="talk-date">03 Dec 2026</span>
-          <h3 class="talk-title">Same Name, Different Country: AI Agents, Human Oversight and Entity Disambiguation in the Islam West Africa Collection</h3>
+          <span class="talk-date"><time datetime="2026-12-03">03 Dec 2026</time></span>
+          <h4 class="talk-title">Same Name, Different Country: AI Agents, Human Oversight and Entity Disambiguation in the Islam West Africa Collection</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">One authority file for six countries: how AI agents and a curator decide which record a name in the West African press refers to.</p>
         </a>
@@ -358,8 +383,8 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="digital humanities|AI|datafication|IWAC|ZMO" data-search="digital humanities and ai in the social sciences  religion and intellectual culture unit · zmo religion and intellectual culture unit · zmo · 12 november 2026 datafication in practice: two workshops, three projects and the questions they raise for the social sciences. frédérick madore digital humanities ai datafication iwac zmo ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-11-12-zmo-unit-pv/" data-no="08">
           <p class="talk-event">Religion and Intellectual Culture Unit · ZMO</p>
-          <span class="talk-date">12 Nov 2026</span>
-          <h3 class="talk-title">Digital Humanities and AI in the Social Sciences</h3>
+          <span class="talk-date"><time datetime="2026-11-12">12 Nov 2026</time></span>
+          <h4 class="talk-title">Digital Humanities and AI in the Social Sciences</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Datafication in practice: two workshops, three projects and the questions they raise for the social sciences.</p>
         </a>
@@ -368,8 +393,8 @@
       <li class="talk" data-lang="fr" data-year="2026" data-tags="MCP|GLAM|IWAC|AMIRA|AI" data-search="les serveurs mcp pour les glam africains les serveurs mcp pour les glam africains : ouvrir l&#x27;accès, garder la maîtrise ? humanités numériques et ia en études africaines · stias, stellenbosch atelier point sud · stias, stellenbosch · 23 septembre 2026 deux serveurs mcp — iwac et amira — pour organiser l’accès des assistants aux collections, à leurs sources et aux savoirs documentaires. frédérick madore mcp glam iwac amira ia ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-09-23-stellenbosch-mcp-glam-africains/" data-no="07">
           <p class="talk-event">Humanités numériques et IA en études africaines · STIAS, Stellenbosch</p>
-          <span class="talk-date">23 Sep 2026</span>
-          <h3 class="talk-title">Les serveurs MCP pour les GLAM africains</h3>
+          <span class="talk-date"><time datetime="2026-09-23">23 Sep 2026</time></span>
+          <h4 class="talk-title">Les serveurs MCP pour les GLAM africains</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Deux serveurs MCP — IWAC et AMIRA — pour organiser l’accès des assistants aux collections, à leurs sources et aux savoirs documentaires.</p>
         </a>
@@ -378,8 +403,8 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="AI|African history|IWAC|digital archives" data-search="ai and the work of the historian  ai and africa symposium · african history university of kansas · 17 september 2026 historical judgement, digital curation and unequal infrastructures through the islam west africa collection. frédérick madore ai african history iwac digital archives ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-09-17-kansas-ai-and-the-work-of/" data-no="06">
           <p class="talk-event">AI and Africa Symposium · African History</p>
-          <span class="talk-date">17 Sep 2026</span>
-          <h3 class="talk-title">AI and the Work of the Historian</h3>
+          <span class="talk-date"><time datetime="2026-09-17">17 Sep 2026</time></span>
+          <h4 class="talk-title">AI and the Work of the Historian</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Historical judgement, digital curation and unequal infrastructures through the Islam West Africa Collection.</p>
         </a>
@@ -388,8 +413,8 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="digital humanities|archives|AMIRA" data-search="reconfiguring the archive  reimagining the archive · rhodes university reimagining the archive · rhodes university · 1 july 2026 relationality and discovery in the africa multiple interactive research atlas (amira). frédérick madore digital humanities archives amira ">
         <a class="talk-row" href="talks/2026-07-01-rhodes-reconfiguring-archive/" data-no="05">
           <p class="talk-event">Reimagining the Archive · Rhodes University</p>
-          <span class="talk-date">01 Jul 2026</span>
-          <h3 class="talk-title">Reconfiguring the Archive</h3>
+          <span class="talk-date"><time datetime="2026-07-01">01 Jul 2026</time></span>
+          <h4 class="talk-title">Reconfiguring the Archive</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Relationality and discovery in the Africa Multiple Interactive Research Atlas (AMIRA).</p>
         </a>
@@ -398,8 +423,8 @@
       <li class="talk" data-lang="fr" data-year="2026" data-tags="digital humanities|AI|African studies" data-search="humanités numériques, ia et études africaines humanités numériques, ia et études africaines : retour sur une note de synthèse rencontres des études africaines en france · paris 9es reaf · paris · 30 juin 2026 retour sur une note de synthèse collective (hanovre, février 2026). vincent hiribarren frédérick madore digital humanities ai african studies ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-06-30-paris-reaf-dh-ia-afrique/" data-no="04">
           <p class="talk-event">Rencontres des études africaines en France · Paris</p>
-          <span class="talk-date">30 Jun 2026</span>
-          <h3 class="talk-title">Humanités numériques, IA et études africaines</h3>
+          <span class="talk-date"><time datetime="2026-06-30">30 Jun 2026</time></span>
+          <h4 class="talk-title">Humanités numériques, IA et études africaines</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Retour sur une note de synthèse collective (Hanovre, février 2026).</p>
         </a>
@@ -408,8 +433,8 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="Islam|AI|archives|Central Asia|West Africa" data-search="islam&#x27;s “peripheries” islam&#x27;s “peripheries”: digital humanities, algorithmic analysis, and ai in west africa and central asia digital history in/of central asia · fau erlangen-nürnberg digital history in/of central asia · fau erlangen-nürnberg · 29 june 2026 comparing two locked multilingual archives — west africa and central asia — with ai-driven dh. aksana ismailbekova frédérick madore islam ai archives central asia west africa ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-06-29-erlangen-islam-peripheries/" data-no="03">
           <p class="talk-event">Digital History in/of Central Asia · FAU Erlangen-Nürnberg</p>
-          <span class="talk-date">29 Jun 2026</span>
-          <h3 class="talk-title">Islam&#x27;s “Peripheries”</h3>
+          <span class="talk-date"><time datetime="2026-06-29">29 Jun 2026</time></span>
+          <h4 class="talk-title">Islam&#x27;s “Peripheries”</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Comparing two locked multilingual archives — West Africa and Central Asia — with AI-driven DH.</p>
         </a>
@@ -418,8 +443,8 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|AI|semantic search|MCP" data-search="beyond keywords  digital humanities &amp; history · c²dh, luxembourg c²dh · luxembourg · 15 june 2026 opening the islam west africa collection to ai on its own terms. frédérick madore iwac ai semantic search mcp ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-06-15-luxembourg-beyond-keywords/" data-no="02">
           <p class="talk-event">Digital Humanities &amp; History · C²DH, Luxembourg</p>
-          <span class="talk-date">15 Jun 2026</span>
-          <h3 class="talk-title">Beyond Keywords</h3>
+          <span class="talk-date"><time datetime="2026-06-15">15 Jun 2026</time></span>
+          <h4 class="talk-title">Beyond Keywords</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Opening the Islam West Africa Collection to AI on its own terms.</p>
         </a>
@@ -428,35 +453,19 @@
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|AI|OCR|collections" data-search="dormant digital collections, ai triage  german society of asia studies · berlin deutsche gesellschaft für asienforschung · 6 may 2026 lessons from the islam west africa collection and beyond. frédérick madore iwac ai ocr collections ai ia artificial intelligence intelligence artificielle">
         <a class="talk-row" href="talks/2026-05-06-dga-dormant-collections/" data-no="01">
           <p class="talk-event">German Society of Asia Studies · Berlin</p>
-          <span class="talk-date">06 May 2026</span>
-          <h3 class="talk-title">Dormant Digital Collections, AI Triage</h3>
+          <span class="talk-date"><time datetime="2026-05-06">06 May 2026</time></span>
+          <h4 class="talk-title">Dormant Digital Collections, AI Triage</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Lessons from the Islam West Africa Collection and beyond.</p>
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">17 slides</span> · <a href="talks/2026-05-06-dga-dormant-collections/read.html">Read</a> · <a href="talks/2026-05-06-dga-dormant-collections/slides.pdf">PDF</a></p>
       </li>
-      </ol>
+        </ol>
+      </div>
+      </div>
       <p class="empty" id="no-match" hidden>No talks match. <button type="button" id="clear-filters">Clear filters</button></p>
       <!-- TALKS:END -->
       <!-- POSTERS:START (generated by tools/build-index.py — edit posters/posters.json) -->
-      <section class="poster-section-wrap" id="poster-section" aria-labelledby="posters-heading">
-        <div class="index-head">
-          <h2 class="label" id="posters-heading">The posters</h2>
-          <span class="count" id="poster-count" role="status" aria-live="polite" aria-atomic="true" data-total="1">01 poster</span>
-        </div>
-        <ol class="talks" id="poster-list">
-      <li class="talk poster-item" data-lang="en" data-year="2027" data-tags="AMIRA|metadata|language models|African studies" data-search="defining its own terms: source-grounded concept definitions for african research data  hkadh 2027 · education university of hong kong hkadh 2027 · hong kong · 21 january 2027 a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies poster a0 portrait ">
-        <a class="talk-row" href="posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/" data-no="P01">
-          <p class="talk-event">HKADH 2027 · Education University of Hong Kong</p>
-          <span class="talk-date">21 Jan 2027</span>
-          <h3 class="talk-title">Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data</h3>
-          <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-          <p class="talk-desc">A pilot in which language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.</p>
-        </a>
-        <p class="talk-extras"><span class="talk-presenters">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">A0 portrait</span> · <a href="posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/read.html">Read</a> · <a href="posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/poster.pdf">PDF</a> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">Slides</a></p>
-      </li>
-        </ol>
-      </section>
       <!-- POSTERS:END -->
     </div>
   </main>
@@ -467,7 +476,7 @@
       <div class="colophon-grid">
         <div>
           <h2><a href="https://www.frederickmadore.com/" target="_blank" rel="noopener">Frédérick Madore, Ph.D.</a></h2>
-          <p class="sub">Data curator, Africa Multiple Cluster of Excellence, University of Bayreuth.</p>
+          <p class="sub">Researcher and Data Curator, Africa Multiple Cluster of Excellence, University of Bayreuth.</p>
         </div>
         <nav class="links" id="links">
           <a href="https://github.com/fmadore" target="_blank" rel="noopener"><span class="ico"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.5 11.5 0 0 1 12 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222 0 1.606-.014 2.898-.014 3.293 0 .322.216.694.825.576C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></span><span>fmadore</span></a>
@@ -495,18 +504,30 @@
     (function () {
       const list = document.getElementById("talk-list");
       if (!list) return;
-      const posterList = document.getElementById("poster-list");
+      // The posters no talk row links to have a list of their own, or none.
       const posterSection = document.getElementById("poster-section");
-      const posterCount = document.getElementById("poster-count");
-      const talkItems = Array.from(list.querySelectorAll("li.talk"));
-      const posterItems = posterList ? Array.from(posterList.querySelectorAll("li.talk")) : [];
-      const items = talkItems.concat(posterItems);
+      const groups = [{ noun: "talk", root: list, count: document.getElementById("talk-count") }];
+      if (posterSection) groups.push({ noun: "poster", root: posterSection, count: document.getElementById("poster-count") });
+      groups.forEach(group => { group.items = Array.from(group.root.querySelectorAll("li.talk")); });
+      const items = groups.flatMap(group => group.items);
+      const years = Array.from(list.querySelectorAll(".talk-year"));
+
+      // "Upcoming" depends on the day the page is read, not the day it was built.
+      const now = new Date();
+      const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+      items.forEach(li => {
+        const time = li.querySelector("time");
+        if (time.dateTime <= today) return;
+        const label = document.createElement("span");
+        label.className = "talk-upcoming";
+        label.textContent = "Upcoming";
+        time.before(label, " ");
+      });
       const form = document.getElementById("talk-filters");
       const q = document.getElementById("f-q");
       const selLang = document.getElementById("f-lang");
       const selYear = document.getElementById("f-year");
       const selTag = document.getElementById("f-tag");
-      const count = document.getElementById("talk-count");
       const noMatch = document.getElementById("no-match");
       const normalise = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       document.getElementById("clear-filters").addEventListener("click", () => {
@@ -515,48 +536,36 @@
 
       // Populate the selects from the list itself.
       const langs = [...new Set(items.map(li => li.dataset.lang))].sort();
-      const years = [...new Set(items.map(li => li.dataset.year))].sort().reverse();
+      const yearOptions = [...new Set(items.map(li => li.dataset.year))].sort().reverse();
       const tags = [...new Set(items.flatMap(li => li.dataset.tags.split("|").filter(Boolean)))]
         .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
       const LANG_LABEL = { en: "English", fr: "Français" };
       langs.forEach(l => selLang.add(new Option(LANG_LABEL[l] || l.toUpperCase(), l)));
-      years.forEach(y => selYear.add(new Option(y, y)));
+      yearOptions.forEach(y => selYear.add(new Option(y, y)));
       const topicLabel = t => t === "AI" ? (document.documentElement.lang.startsWith("fr") ? "IA · Intelligence artificielle" : "AI · Artificial intelligence") : t;
       tags.forEach(t => selTag.add(new Option(topicLabel(t), t)));
       form.hidden = items.length < 2;
 
+      function matches(li, needle) {
+        return (!needle || normalise(li.dataset.search).includes(needle)) &&
+               (!selLang.value || li.dataset.lang === selLang.value) &&
+               (!selYear.value || li.dataset.year === selYear.value) &&
+               (!selTag.value || li.dataset.tags.split("|").includes(selTag.value));
+      }
       function apply(updateUrl) {
         const needle = normalise(q.value.trim());
-        let shownTalks = 0;
-        let shownPosters = 0;
-        talkItems.forEach(li => {
-          const ok = (!needle || normalise(li.dataset.search).includes(needle)) &&
-                     (!selLang.value || li.dataset.lang === selLang.value) &&
-                     (!selYear.value || li.dataset.year === selYear.value) &&
-                     (!selTag.value || li.dataset.tags.split("|").includes(selTag.value));
-          li.hidden = !ok;
-          if (ok) shownTalks++;
+        const pad = n => String(n).padStart(2, "0");
+        let shown = 0;
+        groups.forEach(({ noun, root, count, items }) => {
+          items.forEach(li => { li.hidden = !matches(li, needle); });
+          const visible = items.filter(li => !li.hidden).length;
+          count.textContent = (visible === items.length ? "" : pad(visible) + " of ") +
+            pad(items.length) + " " + noun + (items.length === 1 ? "" : "s");
+          root.hidden = visible === 0;
+          shown += visible;
         });
-        posterItems.forEach(li => {
-          const ok = (!needle || normalise(li.dataset.search).includes(needle)) &&
-                     (!selLang.value || li.dataset.lang === selLang.value) &&
-                     (!selYear.value || li.dataset.year === selYear.value) &&
-                     (!selTag.value || li.dataset.tags.split("|").includes(selTag.value));
-          li.hidden = !ok;
-          if (ok) shownPosters++;
-        });
-        const total = parseInt(count.dataset.total, 10);
-        count.textContent = (shownTalks === total)
-          ? String(total).padStart(2, "0") + (total === 1 ? " talk" : " talks")
-          : String(shownTalks).padStart(2, "0") + " of " + String(total).padStart(2, "0") + " talks";
-        if (posterSection && posterCount) {
-          const pTotal = parseInt(posterCount.dataset.total, 10);
-          posterCount.textContent = (shownPosters === pTotal)
-            ? String(pTotal).padStart(2, "0") + (pTotal === 1 ? " poster" : " posters")
-            : String(shownPosters).padStart(2, "0") + " of " + String(pTotal).padStart(2, "0") + " posters";
-          posterSection.hidden = shownPosters === 0;
-        }
-        noMatch.hidden = (shownTalks + shownPosters) > 0;
+        years.forEach(year => { year.hidden = !year.querySelector("li.talk:not([hidden])"); });
+        noMatch.hidden = shown > 0;
         if (updateUrl) syncUrl();
       }
 
