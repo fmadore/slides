@@ -9,6 +9,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -112,6 +113,19 @@ class Scaffold(PosterRepository):
         rep = audit.Report()
         audit.audit_placeholder_qr(rep, [], [SLUG])
         self.assertIn("placeholder QR", rep.errors[0][1])
+
+    def test_an_unedited_scaffold_does_not_pass_as_a_poster(self):
+        self.scaffold("--no-qr")
+        rep = audit.Report()
+        audit.audit_starter_text(rep, [], [SLUG])
+        self.assertIn("starter text remain", rep.errors[0][1])
+        self.assertEqual(rep.errors[0][0], f"posters/{SLUG}/index.html")
+
+    def test_the_starter_invents_no_figures(self):
+        page = (REPO / "posters/_template/index.html").read_text(encoding="utf-8")
+        for figure in re.findall(r'class="(?:num|poster-stat-num)">([^<]+)<', page):
+            if not figure.startswith("Metric"):
+                self.assertRegex(figure, r"^[0,Y–]+$")
 
 
 class CatalogueBuild(PosterRepository):

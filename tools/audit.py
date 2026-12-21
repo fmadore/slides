@@ -9,8 +9,8 @@ Static checks (no browser, stdlib only):
     (.site-frame-open) that would open in the deck's own tab
   • vendored third-party files still match shared/vendor-manifest.json
   • manifest sync: talks/talks.json ↔ talks/ folders ↔ the landing page
-  • stale placeholders (TODO/FIXME/lorem) and placeholder QR codes in
-    published decks
+  • stale placeholders (TODO/FIXME/lorem), placeholder QR codes and text left
+    over from the starters in published talks and posters
   • per-deck CSS against the rules the shared theme states in DESIGN.md:
     viewport units inside the scaled canvas, `transition: all`, shadows on
     in-flow content, the retired card shape, type under the chrome floor,
@@ -51,6 +51,7 @@ from slideslib.manifest import ManifestValidationError, load_manifest, load_post
 from slideslib.poster_metadata import POSTER_CONFIG_START, POSTER_HEAD_START, sync_poster_html
 from slideslib.publication import reference_errors
 from slideslib.notes import remaining_notes
+from slideslib.reader import Tree, text_blocks
 from slideslib import asset_audit, css_audit, vendor_audit
 from slideslib.html_refs import (DeckParser, PRUNED_DIRS, css_references, is_local, is_within,
                                  iter_html, local_path)
@@ -299,6 +300,42 @@ def audit_placeholder_qr(rep, published, published_posters=()):
             rep.error(f"posters/{slug}", f"qr-poster.png is the template's placeholder QR ({starter})")
 
 
+# Starter text a finished page must not still carry. Sentences of the starters
+# are compared whole; shorter strings could turn up in a real deck, so only the
+# ones that are plainly placeholders count. A byline or address in a starter is
+# the author's own and belongs on the page.
+STARTER_SENTENCE_WORDS = 5
+STARTER_SHORT = {"Talk title", "A slide title", "The first section", "First point", "A closing line.",
+                 "Poster title", "Conference · City · Date"}
+STARTER_OWN = ("madore", "university of bayreuth")
+
+
+def starter_text(path):
+    with open(path, encoding="utf-8") as handle:
+        blocks = set(text_blocks(Tree(handle.read()).root))
+    return {text for text in blocks
+            if text in STARTER_SHORT or len(text.split()) >= STARTER_SENTENCE_WORDS
+            and not any(own in text.lower() for own in STARTER_OWN)}
+
+
+def audit_starter_text(rep, published, published_posters=()):
+    """A scaffold nobody has edited yet is valid HTML; it is not a talk."""
+    for collection, slugs, starters in (("talks", published, STARTERS),
+                                        ("posters", published_posters, ("_template",))):
+        pages = [os.path.join(ROOT, collection, name, "index.html") for name in starters]
+        placeholders = set().union(*(starter_text(page) for page in pages if os.path.exists(page)))
+        for slug in slugs:
+            page = os.path.join(ROOT, collection, slug, "index.html")
+            if not placeholders or not os.path.exists(page):
+                continue
+            with open(page, encoding="utf-8") as handle:
+                left = [text for text in text_blocks(Tree(handle.read()).root) if text in placeholders]
+            if left:
+                rep.error(f"{collection}/{slug}/index.html",
+                          f"{len(left)} line(s) of starter text remain: "
+                          + "; ".join(repr(text) for text in left[:3]) + ("; …" if len(left) > 3 else ""))
+
+
 def audit_vendor(rep):
     return vendor_audit.audit_vendor(rep, ROOT)
 
@@ -373,6 +410,7 @@ def main(argv=None):
                 if not os.path.relpath(path, ROOT).startswith(os.path.join("shared", "src") + os.sep):
                     audit_css(path, rep)
     audit_placeholder_qr(rep, published, published_posters)
+    audit_starter_text(rep, published, published_posters)
     audit_vendor(rep)
     audit_assets(rep)
     audit_image_weight(rep)

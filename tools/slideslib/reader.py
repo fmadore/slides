@@ -106,6 +106,20 @@ def edge_text(node):
     return "".join(edge_text(child) for child in node.children)
 
 
+def text_blocks(node):
+    """The public text of a tree, one string per innermost block."""
+    if isinstance(node, str) or excluded(node):
+        return
+    if node.tag and not any(child.tag in BLOCK and not excluded(child)
+                            for child in walk(node) if child is not node):
+        text = " ".join(edge_text(node).split())
+        if text:
+            yield text
+        return
+    for child in node.children:
+        yield from text_blocks(child)
+
+
 def runs_together(before, after, previous_text, text):
     """True if two adjacent inline siblings would read as one word.
 

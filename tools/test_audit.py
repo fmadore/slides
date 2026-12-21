@@ -94,6 +94,36 @@ class AuditCase(unittest.TestCase):
         self.assertEqual(self.messages(kind), [])
 
 
+class StarterText(AuditCase):
+    """audit_starter_text: a page nobody has edited yet is not a talk."""
+
+    STARTER = ('<div class="slides"><section><h1>Talk title</h1>'
+               '<p>A larger <em>opening</em> line that sets up the slide.</p><p>Thank you</p>'
+               '<p>Frédérick Madore, Researcher and Data Curator, Bayreuth</p>'
+               '<aside class="notes">Speaker notes for the cover, press S.</aside></section></div>')
+
+    def audit(self, page):
+        self.make_repo()
+        self.write("talks/_template/index.html", self.STARTER)
+        self.write("talks/2026-01-01-demo/index.html", page)
+        audit.audit_starter_text(self.rep, ["2026-01-01-demo"])
+
+    def test_untouched_sentences_and_titles_are_reported(self):
+        self.audit(self.STARTER)
+        self.assertReports("2 line(s) of starter text remain: 'Talk title'; 'A larger opening line")
+
+    def test_edited_text_byline_courtesies_and_notes_are_not(self):
+        self.audit(self.STARTER.replace("Talk title", "Archives").replace("sets up", "opens"))
+        self.assertSilent()
+
+    def test_every_short_placeholder_is_still_in_a_starter(self):
+        repo = os.path.dirname(HERE)
+        blocks = set()
+        for starter in ("talks/_template", "talks/_template-zmo", "posters/_template"):
+            blocks |= audit.starter_text(os.path.join(repo, starter, "index.html"))
+        self.assertLessEqual(audit.STARTER_SHORT, blocks)
+
+
 class HtmlChecks(AuditCase):
     """audit_html: references, ids, accessibility attributes, placeholders."""
 
