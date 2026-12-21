@@ -49,7 +49,7 @@ How the rules were arrived at, and the values they replaced, is in
 
 ```
 slides/
-├── index.html            ← landing page (GENERATED from talks/talks.json)
+├── index.html            ← landing page (GENERATED from both manifests)
 ├── shared/               ← the reusable ENGINE, one copy shared by every talk
 │   ├── theme.css deck.js     GENERATED public bundles (stable deck URLs)
 │   ├── poster.css poster.js  GENERATED Bayreuth Broadsheet poster engine (no reveal.js)
@@ -82,7 +82,7 @@ slides/
 ├── tools/
 │   ├── new-talk.py           scaffold a talk (slug, metadata, manifest, QR)
 │   ├── new-poster.py         scaffold an A0/A1 Bayreuth poster (metadata, manifest, QR)
-│   ├── build-index.py        render the landing page + sitemap from the manifest
+│   ├── build-index.py        render the landing page + sitemap from the manifests
 │   ├── audit.py              one-command repository audit (static checks + tests)
 │   ├── browser-check.mjs     Playwright checks at 3 viewport sizes
 │   ├── visual-diff.mjs       tolerant screenshot comparison (CI)
@@ -92,7 +92,7 @@ slides/
 │   │                         landing page's own card (CI)
 │   ├── contact-sheet.mjs     `npm run sheets`: every slide on 3×3 review sheets
 │   ├── check-links.py        external links in published decks (weekly, not CI)
-│   ├── strip-notes.py        allowlisted, notes-free publication build (+ tests)
+│   ├── strip-notes.py        allowlisted publication build: no notes, no comments
 │   ├── fetch-highlight.py    regenerate the slim highlight.js bundle
 │   ├── fetch-fonts.py        transactionally re-vendor fonts + checksums
 │   ├── lib/                  shared Node runtime/server/cache helpers
@@ -329,7 +329,8 @@ Create a portable, notes-free copy with
 `python tools/offline-pack.py rehearsal.zip --decks <slug>` (omit `--decks`
 for every talk). Unzip it and run the included `serve.py`, then disconnect the
 network and rehearse. The archive includes reading editions, shared fonts and
-runtime, and authored fallback images. Its readiness inventory distinguishes
+runtime, and authored fallback images. Posters are listed with a link to their
+published PDF. Its readiness inventory distinguishes
 missing assets, network dependencies and unverified live frames; packaging
 alone does not establish that a live demo or QR destination works.
 
@@ -472,9 +473,9 @@ hash. Missing images and changed dimensions cannot be approved this way.
 Failures retain screenshots, traces and diffs as workflow artifacts.
 
 Only after validation passes does the **build** run: an allowlisted copy of
-the site with **speaker notes stripped** (`tools/strip-notes.py` — the repo
-keeps the notes, the artifact carries none and excludes all development
-files), plus a generated `slides.pdf` and `social-card.png` per deck (cached,
+the site with **speaker notes and authoring comments stripped**
+(`tools/strip-notes.py` — the repo keeps both, the artifact carries neither,
+licence comments aside, and excludes all development files), plus a generated `slides.pdf` and `social-card.png` per deck (cached,
 regenerated when source, rendering options or browser change, or a failed capture expires).
 Deployment happens only from `main`. Live at
 **<https://slides.frederickmadore.com/>**.
