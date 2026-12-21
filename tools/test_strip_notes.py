@@ -1,12 +1,23 @@
 #!/usr/bin/env python3
 """Tests for tools/strip-notes.py — run with:  python3 tools/test_strip_notes.py"""
+import importlib.util
+import io
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 from slideslib import publisher
 from slideslib.notes import strip_html_notes
+
+
+def script(name):
+    spec = importlib.util.spec_from_file_location(name[:-3].replace("-", "_"),
+                                                  os.path.join(os.path.dirname(os.path.abspath(__file__)), name))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def strip(html):
@@ -317,6 +328,24 @@ class BuildTree(unittest.TestCase):
             src = self.make_repo(tmp)
             with self.assertRaises(SystemExit):
                 publisher.build(src, tmp)  # tmp contains src
+
+
+class CommandLine(unittest.TestCase):
+    def setUp(self):
+        self.tool = script("strip-notes.py")
+
+    def test_source_defaults_to_this_folder(self):
+        for argv, paths in ((["_site"], (".", "_site")), (["repo", "_site"], ("repo", "_site"))):
+            with patch.object(self.tool, "build", side_effect=RuntimeError) as build:
+                self.assertRaises(RuntimeError, self.tool.main, argv)
+            build.assert_called_once_with(*paths)
+
+    def test_an_option_is_never_a_destination(self):
+        for argv in (["--help"], ["--site"], [], ["a", "b", "c"]):
+            with patch.object(self.tool, "build") as build, redirect_stdout(io.StringIO()), \
+                    redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                self.tool.main(argv)
+            build.assert_not_called()
 
 
 if __name__ == "__main__":

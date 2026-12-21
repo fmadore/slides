@@ -32,6 +32,7 @@ Usage:
   python3 tools/strip-notes.py <src> <dest>
 """
 import os
+import argparse
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -39,12 +40,12 @@ from slideslib.publisher import build
 
 
 def main(argv):
-    if len(argv) == 1:
-        src, dest = ".", argv[0]
-    elif len(argv) == 2:
-        src, dest = argv
-    else:
-        sys.exit("usage: strip-notes.py [<src>] <dest>")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], usage="%(prog)s [-h] [src] dest")
+    ap.add_argument("paths", nargs="+", metavar="path", help="the folder to build, after the repository if not this one")
+    paths = ap.parse_args(argv).paths
+    if len(paths) > 2:
+        ap.error("expected [src] dest")
+    src, dest = [".", *paths][-2:]
 
     counts = build(src, dest)
     print(f"published to {dest!r}: stripped {counts['aside']} <aside class=notes>, "
