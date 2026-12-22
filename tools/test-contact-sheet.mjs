@@ -21,6 +21,8 @@ test('contact-sheet arguments default to every public deck at 1280×720, three c
 test('contact-sheet arguments parse decks, flags, viewport and columns', () => {
   const opts = parseArgs(['--decks', '_template, _template-zmo', '--full', '--live', '--viewport', '390x844', '--columns', '4', '--out', 'x']);
   assert.deepEqual(opts.decks, ['_template', '_template-zmo']);
+  assert.deepEqual(opts.posters, [], 'naming decks skips posters');
+  assert.deepEqual(parseArgs(['--posters', 'p', '--out', 'x']).posters, ['p']);
   assert.equal(opts.full, true);
   assert.equal(opts.live, true);
   assert.deepEqual(opts.viewport, { width: 390, height: 844 });

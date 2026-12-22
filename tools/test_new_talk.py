@@ -86,7 +86,7 @@ class NewTalkTransaction(unittest.TestCase):
         self.assertFalse((self.root / "talks" / "2099-03-04-test-city-archives-ai").exists())
 
     def test_success_registers_escaped_deck_and_removes_qr(self):
-        with patch.object(new_talk.subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
+        with patch.object(subprocess, "run") as run, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(new_talk.main(self.args()), 0)
         run.assert_called_once()
         deck = self.root / "talks" / "2099-03-04-test-city-archives-ai" / "index.html"
@@ -102,7 +102,7 @@ class NewTalkTransaction(unittest.TestCase):
             self.manifest, self.root / "index.html", self.root / "sitemap.xml",
         )}
         failure = subprocess.CalledProcessError(1, "build-index")
-        with patch.object(new_talk.subprocess, "run", side_effect=failure), \
+        with patch.object(subprocess, "run", side_effect=failure), \
                 contextlib.redirect_stdout(io.StringIO()), self.assertRaises(subprocess.CalledProcessError):
             new_talk.main(self.args())
         for path, expected in before.items():
@@ -200,6 +200,68 @@ class NewTalkTransaction(unittest.TestCase):
         self.assertIn("Validate: npm run validate", output)
         self.assertNotIn("npm test &&", output)
 
+    def refused(self, *argv):
+        before = self.manifest.read_bytes()
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit):
+            new_talk.main(list(argv))
+        self.assertEqual(self.manifest.read_bytes(), before)
+        self.assertEqual([path.name for path in (self.root / "talks").iterdir() if path.is_dir()], ["_template"])
+        return err.getvalue()
+
+    def test_what_the_manifest_would_reject_is_refused_before_anything_is_staged(self):
+        for date in ("20990304", "2099-W10-3", "2099-02-30"):
+            with self.subTest(date):
+                self.assertIn("valid YYYY-MM-DD", self.refused("--date", date, "--place", "x", "--title", "y",
+                                                               "--no-qr", "--dry-run"))
+
+    def test_a_blank_option_takes_its_default(self):
+        with patch.object(subprocess, "run"), contextlib.redirect_stdout(io.StringIO()):
+            new_talk.main(["--date", "2099-03-04", "--place", "bonn", "--title", " Title ", "--venue", " ",
+                           "--desc", " ", "--lang", "fr", "--no-qr"])
+        row = json.loads(self.manifest.read_text(encoding="utf-8"))["talks"][0]
+        self.assertEqual((row["title"], row["event"], row["venue"], row["description"]),
+                         ("Title", "Bonn", "Bonn · 4 mars 2099", "Title"))
+
+    def test_template_drift_is_an_error_message_not_a_traceback(self):
+        page = self.template / "index.html"
+        page.write_text(TEMPLATE.replace("<h1>Talk title</h1>", "<h1>Other</h1>"), encoding="utf-8")
+        self.assertIn("template drift: expected one cover title", self.refused(*self.args()))
+
+    def test_co_presenters_are_all_named_and_inherit_no_affiliation(self):
+        shutil.copy2(HERE.parent / "talks" / "_template" / "index.html", self.template / "index.html")
+        with patch.object(subprocess, "run"), contextlib.redirect_stdout(io.StringIO()) as out:
+            new_talk.main(self.args("--presenters", "A. Other, Frédérick Madore"))
+        source = (self.root / "talks/2099-03-04-test-city-archives-ai/index.html").read_text(encoding="utf-8")
+        slides = source[source.index('<div class="slides">'):]
+        self.assertEqual(slides.count('<div class="byline authors">'), 2)
+        self.assertEqual(slides.count('<span class="name">A. Other</span>\n        </div>'), 2)
+        self.assertEqual(slides.count('<span class="role">Researcher and Data Curator</span>'), 2)
+        self.assertIn("co-presenter's role", out.getvalue())
+
+    def test_one_other_presenter_does_not_take_the_owners_role(self):
+        shutil.copy2(HERE.parent / "talks" / "_template" / "index.html", self.template / "index.html")
+        with patch.object(subprocess, "run"), contextlib.redirect_stdout(io.StringIO()):
+            new_talk.main(self.args("--presenters", "A. Other"))
+        source = (self.root / "talks/2099-03-04-test-city-archives-ai/index.html").read_text(encoding="utf-8")
+        slides = source[source.index('<div class="slides">'):]
+        self.assertNotIn("Researcher and Data Curator", slides)
+        self.assertNotIn("Madore</span>", slides)
+
+    def test_a_failed_build_restores_poster_pages_too(self):
+        poster = self.root / "posters" / "2099-01-01-old"
+        poster.mkdir(parents=True)
+        (poster / "index.html").write_text("poster-before", encoding="utf-8")
+
+        def half_built(*args, **kwargs):
+            (poster / "index.html").write_text("changed", encoding="utf-8")
+            (poster / "read.html").write_text("new", encoding="utf-8")
+            raise subprocess.CalledProcessError(1, "build-index")
+        with patch.object(subprocess, "run", side_effect=half_built), \
+                self.assertRaises(subprocess.CalledProcessError):
+            new_talk.main(self.args())
+        self.assertEqual((poster / "index.html").read_text(encoding="utf-8"), "poster-before")
+        self.assertFalse((poster / "read.html").exists())
+
     def test_unknown_brand_is_refused(self):
         with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             new_talk.main(self.args("--brand", "nowhere"))
@@ -207,7 +269,7 @@ class NewTalkTransaction(unittest.TestCase):
     def test_qr_failure_leaves_no_registration_or_partial_deck(self):
         before = self.manifest.read_bytes()
         args = [value for value in self.args() if value != '--no-qr']
-        with patch.object(new_talk, 'write_qr', side_effect=OSError('image write failed')), self.assertRaises(OSError):
+        with patch('slideslib.scaffold.write_qr', side_effect=OSError('image write failed')), self.assertRaises(OSError):
             new_talk.main(args)
         self.assertEqual(self.manifest.read_bytes(), before)
         self.assertFalse((self.root / 'talks' / '2099-03-04-test-city-archives-ai').exists())

@@ -29,7 +29,7 @@ import tempfile
 from pathlib import Path
 
 # Pin a version so builds are reproducible. Bump deliberately.
-VERSION = "11.12.0"
+VERSION = "11.13.0"
 # Both serve the identical highlightjs/cdn-release tag; the first that
 # responds wins (some networks block one CDN or the other).
 MIRRORS = [

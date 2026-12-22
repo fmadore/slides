@@ -3,9 +3,10 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkArgs } from './lib/args.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const check = process.argv.includes('--check');
+const check = checkArgs(process.argv.slice(2), { flags: ['--check'] }).includes('--check');
 const bundles = [
   {
     output: 'shared/theme.css',

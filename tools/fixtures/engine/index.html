@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- The deck the engine regressions drive (tools/lib/interactions.mjs and
+       runtime-regressions.mjs), so that they depend on no published talk. Never
+       published: tools/ is outside the publication build. The sites its frames
+       name are reserved and do not exist; the checks answer for them. -->
+  <title>Engine fixture deck</title>
+  <link rel="stylesheet" href="../../../shared/reveal/reset.css">
+  <link rel="stylesheet" href="../../../shared/reveal/reveal.css">
+  <link rel="stylesheet" href="../../../shared/theme.css">
+  <style>
+    .reveal .view-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md) var(--space-lg); }
+    .reveal .view-grid figure, .reveal .view-grid .shot { margin: 0; }
+    .reveal .view-grid .shot img { display: block; width: 100%; height: 188px; object-fit: cover; }
+  </style>
+</head>
+<body>
+<script>
+  window.DECK_CONFIG = { presenter: "Fixture", talkTitle: "Engine fixture deck", talkShort: "Engine fixture", venue: "Tests" };
+</script>
+
+<div class="reveal">
+  <div class="slides">
+
+    <section class="cover" data-footer="light">
+      <p class="eyebrow">Fixture</p>
+      <h1>Engine fixture deck</h1>
+      <p class="subtitle">Slides the browser regressions need, and nothing else.</p>
+      <img class="org-logo" src="../../../shared/logo-bayreuth.svg" alt="University of Bayreuth">
+    </section>
+
+    <!-- The regressions rely on what these two need: the first is scaled down
+         at both widths, the second only at 1280px, where its columns narrow. -->
+    <section data-toc="Two pictures" id="tall-pair">
+      <p class="kicker warm">Two pictures</p>
+      <h2 class="slide-title">A pair of tall figures over a callout</h2>
+      <div class="cols">
+        <div class="col">
+          <div class="col-head">One</div>
+          <img class="shot tall" data-src="assets/page.svg" alt="A tall page" width="224" height="358" style="width: auto; height: 264px">
+          <p class="small muted">A caption under the tall page.</p>
+        </div>
+        <div class="col">
+          <div class="col-head alt">Two</div>
+          <img class="shot tall" data-src="assets/room.svg" alt="A wide room" width="306" height="204">
+          <p class="small muted">A caption under the wide room.</p>
+        </div>
+      </div>
+      <div class="callout warm">
+        <span class="callout-label">Why</span>
+        Two lines of callout under the figures, so that the slide is taller than its canvas on a desktop and has to be scaled down to stay clear of the footer.
+      </div>
+    </section>
+
+    <section data-toc="Picture and list" id="picture-list">
+      <p class="kicker navy">A picture and a list</p>
+      <h2 class="slide-title">A wide figure beside a list and a code</h2>
+      <div class="cols ratio-3-2">
+        <div class="col">
+          <img class="shot tall" data-src="assets/app.svg" alt="A wide screenshot" width="1600" height="1067">
+          <p class="small muted">A caption under the screenshot.</p>
+        </div>
+        <div class="col">
+          <ul>
+            <li>A first point long enough to wrap in its narrow column</li>
+            <li>A second point, also long enough to wrap</li>
+            <li>A third point: some figures, a list, a parenthesis (and more)</li>
+            <li>A fourth point, which completes the column of text</li>
+          </ul>
+          <img data-src="assets/code.svg" alt="A square code" width="194" height="194" style="width: 90px; height: 90px">
+        </div>
+      </div>
+    </section>
+
+    <section data-toc="Four views" id="four-views">
+      <h2 class="slide-title">Four framed screenshots</h2>
+      <div class="view-grid">
+        <figure>
+          <span class="shot"><img data-src="assets/view-1.svg" alt="View 1 of the collection" width="857" height="593"></span>
+          <figcaption>View 1</figcaption>
+        </figure>
+        <figure>
+          <span class="shot"><img data-src="assets/view-2.svg" alt="View 2 of the collection" width="1045" height="966"></span>
+          <figcaption>View 2</figcaption>
+        </figure>
+        <figure>
+          <span class="shot"><img data-src="assets/view-3.svg" alt="View 3 of the collection" width="626" height="312"></span>
+          <figcaption>View 3</figcaption>
+        </figure>
+        <figure>
+          <span class="shot"><img data-src="assets/view-4.svg" alt="View 4 of the collection" width="551" height="209"></span>
+          <figcaption>View 4</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="panel">
+      <h2 class="slide-title">A scroll panel</h2>
+      <div class="scroll-panel">
+        <pre><code>line 1 of the extracted text, long enough to need the scroll panel
+line 2 of the extracted text, long enough to need the scroll panel
+line 3 of the extracted text, long enough to need the scroll panel
+line 4 of the extracted text, long enough to need the scroll panel
+line 5 of the extracted text, long enough to need the scroll panel
+line 6 of the extracted text, long enough to need the scroll panel
+line 7 of the extracted text, long enough to need the scroll panel
+line 8 of the extracted text, long enough to need the scroll panel
+line 9 of the extracted text, long enough to need the scroll panel
+line 10 of the extracted text, long enough to need the scroll panel
+line 11 of the extracted text, long enough to need the scroll panel
+line 12 of the extracted text, long enough to need the scroll panel
+line 13 of the extracted text, long enough to need the scroll panel
+line 14 of the extracted text, long enough to need the scroll panel
+line 15 of the extracted text, long enough to need the scroll panel
+line 16 of the extracted text, long enough to need the scroll panel
+line 17 of the extracted text, long enough to need the scroll panel
+line 18 of the extracted text, long enough to need the scroll panel
+line 19 of the extracted text, long enough to need the scroll panel
+line 20 of the extracted text, long enough to need the scroll panel
+line 21 of the extracted text, long enough to need the scroll panel
+line 22 of the extracted text, long enough to need the scroll panel
+line 23 of the extracted text, long enough to need the scroll panel
+line 24 of the extracted text, long enough to need the scroll panel
+line 25 of the extracted text, long enough to need the scroll panel
+line 26 of the extracted text, long enough to need the scroll panel
+line 27 of the extracted text, long enough to need the scroll panel
+line 28 of the extracted text, long enough to need the scroll panel
+line 29 of the extracted text, long enough to need the scroll panel
+line 30 of the extracted text, long enough to need the scroll panel
+line 31 of the extracted text, long enough to need the scroll panel
+line 32 of the extracted text, long enough to need the scroll panel
+line 33 of the extracted text, long enough to need the scroll panel
+line 34 of the extracted text, long enough to need the scroll panel
+line 35 of the extracted text, long enough to need the scroll panel
+line 36 of the extracted text, long enough to need the scroll panel
+line 37 of the extracted text, long enough to need the scroll panel
+line 38 of the extracted text, long enough to need the scroll panel
+line 39 of the extracted text, long enough to need the scroll panel
+line 40 of the extracted text, long enough to need the scroll panel
+line 41 of the extracted text, long enough to need the scroll panel
+line 42 of the extracted text, long enough to need the scroll panel
+line 43 of the extracted text, long enough to need the scroll panel
+line 44 of the extracted text, long enough to need the scroll panel
+line 45 of the extracted text, long enough to need the scroll panel
+line 46 of the extracted text, long enough to need the scroll panel
+line 47 of the extracted text, long enough to need the scroll panel
+line 48 of the extracted text, long enough to need the scroll panel
+line 49 of the extracted text, long enough to need the scroll panel
+line 50 of the extracted text, long enough to need the scroll panel
+line 51 of the extracted text, long enough to need the scroll panel
+line 52 of the extracted text, long enough to need the scroll panel
+line 53 of the extracted text, long enough to need the scroll panel
+line 54 of the extracted text, long enough to need the scroll panel
+line 55 of the extracted text, long enough to need the scroll panel
+line 56 of the extracted text, long enough to need the scroll panel
+line 57 of the extracted text, long enough to need the scroll panel
+line 58 of the extracted text, long enough to need the scroll panel
+line 59 of the extracted text, long enough to need the scroll panel
+line 60 of the extracted text, long enough to need the scroll panel
+</code></pre>
+      </div>
+    </section>
+
+    <section class="statement"><h2>The slide after the panel.</h2></section>
+
+    <section class="balance" id="frame-any">
+      <h2 class="slide-title">A saved view that gives way to a trusted site</h2>
+      <div class="site-frame">
+        <div class="site-frame-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="site-frame-url">live-any.example</span>
+          <a class="site-frame-open" href="https://live-any.example/view" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+        <div class="site-frame-view">
+          <iframe data-frame-trusted src="https://live-any.example/view" title="A live site" loading="lazy"></iframe>
+          <div class="frame-fallback" hidden>
+            <img src="assets/saved.svg" alt="The saved view of the site" width="1126" height="411">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="balance" id="frame-elsewhere">
+      <h2 class="slide-title">A saved view trusted on another site only</h2>
+      <div class="site-frame">
+        <div class="site-frame-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="site-frame-url">live-elsewhere.example</span>
+          <a class="site-frame-open" href="https://live-elsewhere.example/view" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+        <div class="site-frame-view">
+          <iframe data-frame-trusted="https://published.example" src="https://live-elsewhere.example/view" title="A live site" loading="lazy"></iframe>
+          <div class="frame-fallback" hidden>
+            <img src="assets/saved.svg" alt="The saved view of the site" width="1126" height="411">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="balance" id="frame-bare">
+      <h2 class="slide-title">A live frame with no saved view</h2>
+      <div class="site-frame">
+        <div class="site-frame-bar">
+          <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="site-frame-url">live-bare.example</span>
+          <a class="site-frame-open" href="https://live-bare.example/view" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+        <div class="site-frame-view">
+          <iframe src="https://live-bare.example/view" title="A live site" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- A vertical stack: one stop on the main line, so one number for all three. -->
+    <section data-toc="A stack">
+      <section id="stack-top"><h2 class="slide-title">The main line</h2></section>
+      <section id="stack-second"><h2 class="slide-title">Below it</h2></section>
+      <section id="stack-third"><h2 class="slide-title">Below that</h2></section>
+    </section>
+
+    <section id="after-stack" data-toc="After the stack"><h2 class="slide-title">The next stop</h2></section>
+
+    <section class="closing" data-footer="dark"><h2>The end.</h2></section>
+
+    <section id="annexe-one" data-toc="Annexe" data-visibility="uncounted"><h2 class="slide-title">Held back</h2></section>
+    <section id="annexe-two" data-visibility="uncounted"><h2 class="slide-title">Held back too</h2></section>
+
+  </div>
+</div>
+
+<script src="../../../shared/reveal/reveal.js"></script>
+<script src="../../../shared/deck.js"></script>
+</body>
+</html>

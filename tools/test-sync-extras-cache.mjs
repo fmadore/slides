@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -21,6 +21,27 @@ test('restoration cannot republish removed decks or arbitrary cached files', t =
   syncExtras({ root, cache, save: true });
   assert.equal(existsSync(join(cache, 'talks/removed/slides.pdf')), false);
   assert.equal(readFileSync(join(cache, 'talks/current/private.txt'), 'utf8'), 'never copy');
+});
+
+test('posters travel through the cache as decks do, with their own outputs', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'slides-cache-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const root = join(folder, 'site'), cache = join(folder, 'cache');
+  const outputs = ['poster.pdf', 'social-card.png', '.extras-hash', 'export-evidence.json'];
+  for (const path of ['site/talks', 'site/posters/current', 'site/posters/_draft', 'cache/posters/removed']) mkdirSync(join(folder, path), { recursive: true });
+  for (const slug of ['current', '_draft']) writeFileSync(join(root, 'posters', slug, 'index.html'), slug);
+  for (const slug of ['current', '_draft']) for (const name of [...outputs, 'slides.pdf', 'private.txt']) writeFileSync(join(root, 'posters', slug, name), `${slug} ${name}`);
+  writeFileSync(join(cache, 'posters/removed/poster.pdf'), 'old');
+  assert.equal(syncExtras({ root, cache, save: true }), outputs.length);
+  assert.deepEqual(readdirSync(join(cache, 'posters/current')).sort(), [...outputs].sort());
+  assert.equal(existsSync(join(cache, 'posters/_draft')), false);
+  assert.equal(existsSync(join(cache, 'posters/removed/poster.pdf')), false);
+
+  for (const name of outputs) rmSync(join(root, 'posters/current', name));
+  writeFileSync(join(cache, 'posters/removed/poster.pdf'), 'old');
+  assert.equal(syncExtras({ root, cache }), outputs.length);
+  for (const name of outputs) assert.equal(readFileSync(join(root, 'posters/current', name), 'utf8'), `current ${name}`);
+  assert.equal(existsSync(join(root, 'posters/removed')), false);
 });
 
 test('cache output symlinks are rejected', t => {

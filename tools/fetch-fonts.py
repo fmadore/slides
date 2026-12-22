@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-import tempfile
 import urllib.request
 from pathlib import Path
+
+from slideslib.files import install
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "shared" / "fonts"
@@ -39,21 +39,6 @@ def get(url: str) -> bytes:
     if not body:
         raise RuntimeError(f"empty response from {url}")
     return body
-
-
-def atomic_bytes(path: Path, value: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(value)
-        os.replace(temporary, path)
-    except BaseException:
-        try:
-            os.unlink(temporary)
-        except FileNotFoundError:
-            pass
-        raise
 
 
 def build_outputs() -> dict[Path, bytes]:
@@ -103,18 +88,7 @@ def main() -> int:
         },
     }
     manifest_bytes = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    transaction = {**outputs, MANIFEST: manifest_bytes}
-    backups = {path: path.read_bytes() if path.exists() else None for path in transaction}
-    try:
-        for path, value in transaction.items():
-            atomic_bytes(path, value)
-    except Exception:
-        for path, value in backups.items():
-            if value is None:
-                path.unlink(missing_ok=True)
-            else:
-                atomic_bytes(path, value)
-        raise
+    install({**outputs, MANIFEST: manifest_bytes})
     for path in sorted(outputs):
         print(f"saved  {path.relative_to(ROOT)}")
     print("updated shared/vendor-manifest.json")

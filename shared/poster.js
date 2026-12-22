@@ -75,7 +75,7 @@
   toolbar.innerHTML =
     '<div class="poster-toolbar-left">' +
       '<a class="poster-toolbar-back" href="' + escapeHTML(archiveUrl) + '">' +
-        (isFr ? "← Archive" : "← Archive") +
+        "← Archive" +
       "</a>" +
       '<span class="poster-toolbar-title">' + escapeHTML(shortTitle) + "</span>" +
       '<span class="poster-toolbar-badge">' + escapeHTML(sizeMeta.label + " · " + sizeMeta.dims) + "</span>" +
@@ -89,7 +89,9 @@
         '<button type="button" class="poster-tb-btn" data-zoom-step="1" aria-label="' + (isFr ? "Zoom avant" : "Zoom in") + '">+</button>' +
       "</div>" +
       slidesAction +
-      '<a class="poster-tb-link" href="' + escapeHTML(readHref) + '">' + (isFr ? "Lire" : "Read") + "</a>" +
+      // The sheet is about a tenth of its size on a phone, so there the reading
+      // edition is the useful way in: the stylesheet moves the accent to it.
+      '<a class="poster-tb-link read" href="' + escapeHTML(readHref) + '">' + (isFr ? "Lire" : "Read") + "</a>" +
       '<a class="poster-tb-link primary" href="' + escapeHTML(pdfHref) + '">PDF</a>' +
       '<button type="button" class="poster-tb-btn" data-poster-print>' + (isFr ? "Imprimer" : "Print") + "</button>" +
     "</div>";

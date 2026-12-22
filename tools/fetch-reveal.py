@@ -16,7 +16,6 @@ import base64
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import re
 import subprocess
@@ -25,6 +24,8 @@ import tarfile
 import tempfile
 import urllib.error
 import urllib.request
+
+from slideslib.files import install
 
 ROOT = Path(__file__).resolve().parent.parent
 REGISTRY = "https://registry.npmjs.org/reveal.js"
@@ -161,36 +162,6 @@ def build_update(root: Path, version: str) -> dict[Path, bytes]:
         notice_path: notices.encode("utf-8"),
         manifest_path: (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
     }
-
-
-def atomic_write(path: Path, value: bytes) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(value)
-        os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o644)
-        os.replace(temporary, path)
-    finally:
-        Path(temporary).unlink(missing_ok=True)
-
-
-def install(outputs: dict[Path, bytes]) -> None:
-    backups = {path: path.read_bytes() if path.exists() else None for path in outputs}
-    changed = []
-    try:
-        for path, value in outputs.items():
-            if backups[path] == value:
-                continue
-            atomic_write(path, value)
-            changed.append(path)
-    except BaseException:
-        for path in reversed(changed):
-            if backups[path] is None:
-                path.unlink(missing_ok=True)
-            else:
-                atomic_write(path, backups[path])
-        raise
 
 
 def main(argv: list[str] | None = None) -> int:

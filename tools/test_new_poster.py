@@ -41,12 +41,12 @@ class PosterScaffoldTests(unittest.TestCase):
             index.write_bytes(b"partial output")
             (self.root / "sitemap.xml").write_bytes(b"partial sitemap")
             raise subprocess.CalledProcessError(1, args[0])
-        with patch.object(new_poster.subprocess, "run", side_effect=failed_build):
+        with patch.object(subprocess, "run", side_effect=failed_build):
             with self.assertRaises(subprocess.CalledProcessError):
                 new_poster.main(self.args)
         self.assertEqual(self.manifest.read_bytes(), self.original)
         self.assertEqual(index.read_bytes(), b"old index")
         self.assertFalse((self.root / "sitemap.xml").exists())
         self.assertEqual(list(self.manifest.parent.iterdir()), [self.manifest])
-        with patch.object(new_poster.subprocess, "run"):
+        with patch.object(subprocess, "run"):
             self.assertEqual(new_poster.main(self.args), 0)

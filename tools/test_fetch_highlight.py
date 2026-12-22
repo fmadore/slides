@@ -31,7 +31,8 @@ class TransactionalHighlight(unittest.TestCase):
 
     def source(self, path):
         if path == 'core.min.js':
-            return 'export default {versionString:"11.12.0",registerLanguage(){},getLanguage(){return true},highlight(){}};'
+            return ('export default {versionString:"%s",registerLanguage(){},getLanguage(){return true},highlight(){}};'
+                    % fetch.VERSION)
         return 'export default function(){return {}};'
 
     def test_network_failure_never_changes_public_files(self):

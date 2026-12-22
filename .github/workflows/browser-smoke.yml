@@ -36,7 +36,8 @@ jobs:
           python3 tools/strip-notes.py /tmp/site-smoke
       # The newest talk plus the newest published ZMO-skin deck: the brand
       # skin restyles the nav pill and the contents overlay, so one Broadsheet
-      # deck alone leaves half the chrome untested in these engines.
+      # deck alone leaves half the chrome untested in these engines. And the
+      # newest poster, for its viewer.
       - name: Phone navigation, contents and reader smoke
         env:
           BROWSER: ${{ matrix.browser }}
@@ -48,7 +49,8 @@ jobs:
             if (!zmo) throw new Error('no published deck uses the ZMO skin');
             console.log([...new Set([slugs[0], zmo])].join(','));
           ")
-          node tools/browser-smoke.mjs --root /tmp/site-smoke --publication --browser "$BROWSER" --decks "$DECKS" --artifacts browser-artifacts
+          POSTER=$(node -p "require('./posters/posters.json').posters[0]?.slug ?? ''")
+          node tools/browser-smoke.mjs --root /tmp/site-smoke --publication --browser "$BROWSER" --decks "$DECKS" ${POSTER:+--posters "$POSTER"} --artifacts browser-artifacts
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

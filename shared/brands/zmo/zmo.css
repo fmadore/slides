@@ -8,7 +8,7 @@
      • the deck links it after theme.css, and
      • the deck's <body> carries data-brand="zmo".
    Bayreuth decks do neither, so nothing here can reach them. The attribute is
-   on <body>, not <html>, because tools/slideslib/deck_metadata.py rewrites the
+   on <body>, not <html>, because tools/slideslib/metadata.py rewrites the
    <html> tag from talks.json on every index build.
 
    Geometry is measured from "ZMO Powerpoint.pptx" (16:9, 10 × 5.625 in) on
@@ -373,7 +373,7 @@ body[data-brand="zmo"] .reveal .kicker {
   text-transform: none; letter-spacing: 0; margin: 0 0 6px;
 }
 body[data-brand="zmo"] .reveal .kicker::before { content: none; }
-body[data-brand="zmo"] .reveal :is(.source, .cite, .small, small, figcaption) {
+body[data-brand="zmo"] .reveal :is(.source, .small, small, figcaption) {
   font-family: var(--zmo-font); font-size: var(--fs-caption); font-style: normal; color: var(--zmo-muted);
 }
 body[data-brand="zmo"] .reveal .muted { color: var(--zmo-muted); }

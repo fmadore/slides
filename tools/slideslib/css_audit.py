@@ -120,9 +120,11 @@ def iter_css_rules(source, first_line=1):
                 containers.append(" ".join(selector.split()))
                 i += 1                      # its children are rules of their own
                 continue
+            block_line = line
             body, i, line = _read_css_block(source, i + 1, line)
             if selector:
-                yield CssRule(selector, body, prelude_line, " ".join(containers))
+                yield from _expand_nesting(
+                    CssRule(selector, body, prelude_line, " ".join(containers)), block_line)
             continue
         if ch == "}" and containers:
             containers.pop()                # the close of an @media & co.
@@ -135,6 +137,48 @@ def iter_css_rules(source, first_line=1):
         if ch == "\n":
             line += 1
         i += 1
+
+
+def _expand_nesting(rule, line):
+    """A rule with nested rules, as the flat rules a browser reads it as.
+
+    `line` is where the block opens. Read as declarations alone, everything up
+    to the first colon of a nested block vanishes, and with it the first thing
+    that block sets.
+    """
+    body = strip_css_comments(rule.body)
+    if rule.selector.startswith("@") or "{" not in body:
+        yield rule
+        return
+    own, nested, start, i = [], [], 0, 0
+    while i < len(body):
+        char = body[i]
+        if char in "\"'":
+            i = _skip_css_string(body, i)
+            continue
+        if char == ";":
+            own.append(body[start:i + 1])
+            start = i + 1
+        elif char == "{":
+            prelude = body[start:i]
+            at = line + body.count("\n", 0, i - len(prelude.lstrip()))
+            inner, end, _ = _read_css_block(body, i + 1, 0)
+            nested.append((" ".join(prelude.split()), inner, at, line + body.count("\n", 0, i)))
+            own.append("\n" * body.count("\n", start, end))     # lines still count
+            i = start = end
+            continue
+        i += 1
+    yield rule._replace(body="".join(own) + body[start:])
+    for selector, inner, at, block_line in nested:
+        if AT_CONTAINER_RE.match(selector):
+            child = CssRule(rule.selector, inner, at, f"{rule.context} {selector}".strip())
+        elif selector.startswith("@"):
+            child = CssRule(selector, inner, at, rule.context)
+        else:
+            child = CssRule(", ".join(
+                part.strip().replace("&", parent.strip()) if "&" in part else f"{parent.strip()} {part.strip()}"
+                for parent in rule.selector.split(",") for part in selector.split(",")), inner, at, rule.context)
+        yield from _expand_nesting(child, block_line)
 
 
 def iter_css_declarations(body, first_line=1, custom_properties=False):

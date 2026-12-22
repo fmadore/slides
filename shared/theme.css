@@ -40,7 +40,10 @@
   --sky:    #44b8f2;   /* Hellblau                             */
   --navy:   #00268a;   /* Dunkelblau · structural deep colour  */
 
-  /* derived, perceptually in OKLCH so the steps look even */
+  /* derived, perceptually in OKLCH so the steps look even. The washes mix in
+     OKLAB instead: OKLCH interpolates hue as an angle, and paper carries a
+     nominal 250°, so a 90% paper mix turned the green and the amber wash the
+     same pale blue. */
   --green-deep:   color-mix(in oklch, var(--green), #06140d 26%); /* AA green for text/links on light */
   --green-field:  color-mix(in oklch, var(--green), #04140d 14%); /* the saturated green plane         */
   --green-bright: color-mix(in oklch, var(--green), white 8%);
@@ -48,9 +51,9 @@
   --navy-deep:    color-mix(in oklch, var(--navy),  #04060f 30%);
   --brown-deep:   color-mix(in oklch, var(--brown), #140a02 44%); /* AA brown for small text on light  */
   --gold-bright:  color-mix(in oklch, var(--gold),  white 24%);   /* AA gold on dark fields            */
-  --green-wash:   color-mix(in oklch, var(--green), var(--paper) 90%);
-  --navy-wash:    color-mix(in oklch, var(--navy),  var(--paper) 92%);
-  --amber-wash:   color-mix(in oklch, var(--amber), var(--paper) 88%);
+  --green-wash:   color-mix(in oklab, var(--green), var(--paper) 90%);
+  --navy-wash:    color-mix(in oklab, var(--navy),  var(--paper) 92%);
+  --amber-wash:   color-mix(in oklab, var(--amber), var(--paper) 88%);
   --warm-field:   color-mix(in oklch, var(--brown), #160b02 30%); /* the warm "stakes" field    */
   --duo-ground:   #04140d;                                        /* duotone plate backing      */
 
@@ -394,7 +397,8 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal h4 { font-size: var(--fs-lead); }
 
 /* The standard slide title — gothic, with the signature heavy green marker
-   above it. (.no-rule kept as a harmless no-op so existing decks stay valid.) */
+   above it. .no-rule drops the marker; .wide drops the 22ch cap for a title that
+   reads better on one line. */
 .reveal .slide-title {
   position: relative;
   margin-bottom: var(--space-lg); max-width: 22ch;
@@ -405,6 +409,7 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
   width: 2.6rem; height: var(--bar); border-radius: 1px;
   background: var(--green);
 }
+.reveal .slide-title.wide { max-width: none; }
 .reveal .slide-title.no-rule::before { display: none; }
 .reveal .slide-title.no-rule { padding-top: 0; }
 
@@ -588,10 +593,12 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal .stat-grid .stat .stat-num { font-size: var(--fs-h3); order: 2; color: var(--green-deep); text-align: right; }
 .reveal .stat-grid .stat .stat-label { order: 1; max-width: none; align-self: center; }
 
-/* Citation line / source */
-.reveal .cite, .reveal .source {
+/* Citation line / source. .wide runs it the full measure of the slide, under a
+   table or a full-width block, instead of stacking it in a narrow column. */
+.reveal .source {
   font-size: var(--fs-caption); color: var(--ink-faint); font-style: italic; font-family: var(--font-serif);
 }
+.reveal .source.wide { max-width: none; }
 
 /* Chips / tags — bold gothic sentence case, solid hairline outline */
 .reveal .chip {
@@ -706,6 +713,9 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal dl.ledger.split dd { font-family: var(--font-label); font-size: var(--fs-label); font-weight: 700; text-align: right; }
 .reveal dl.ledger.stacked > div { display: block; padding: var(--space-sm) 0 var(--space-md); border-bottom: none; border-top: var(--hair); }
 .reveal dl.ledger.stacked > div:first-child { border-top: 3px solid var(--rule); }
+/* Under a column head the head's own rule is the top rule: one line, not two. */
+.reveal .col-head + dl.ledger { margin-top: 0; }
+.reveal .col-head + dl.ledger > div:first-child { border-top: none; }
 .reveal dl.ledger.stacked dt { padding-top: 0; }
 .reveal dl.ledger.stacked dd { margin-top: var(--space-2xs); font-size: var(--fs-body); }
 .reveal dl.ledger dd .none { color: var(--ink-faint); font-style: italic; }
@@ -893,7 +903,6 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
   border-radius: 0; padding: var(--space-md) 0 0;
 }
 .reveal .panel.sunken { background: var(--sunken); border-top: none; border-radius: var(--radius-md); padding: var(--space-md) var(--space-lg); }
-.reveal .panel.green { border-top-color: var(--green); }
 
 /* --- MEDIA / FULL-BLEED IMAGE ---------------------------------------------- */
 /* The media field is the one dark ground the theme does not own: the image
@@ -1220,8 +1229,7 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .hljs-meta { color: var(--ink-soft); }
 .hljs-type, .hljs-class .hljs-title { color: var(--navy); }
 .hljs-emphasis { font-style: italic; } .hljs-strong { font-weight: 700; }
-.reveal .hljs-ln-numbers { color: var(--ink-faint); }
-.reveal pre .hljs-line-highlight, .reveal .highlight-line { background: var(--green-wash); }
+.reveal pre .hljs-line-highlight { background: var(--green-wash); }
 
 /* Scrollable file embed — e.g. the live SKILL.md; the presenter scrolls it.
    No hairline: this is the Sunken inset, whose surface is the fill plus the
@@ -1241,7 +1249,7 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
 .reveal [data-scroll-region]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .reveal .scroll-panel::-webkit-scrollbar { width: 11px; }
 .reveal .scroll-panel::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--green), var(--paper) 18%);
+  background: color-mix(in oklab, var(--green), var(--paper) 18%);
   border-radius: 999px; border: 3px solid var(--sunken);
 }
 .reveal .scroll-panel::-webkit-scrollbar-thumb:hover { background: var(--green); }
@@ -1407,18 +1415,22 @@ html.reveal-print .reveal .slides .pdf-page > section.balance { display: flex !i
   font-family: var(--font-serif); font-style: italic; font-size: var(--fs-caption);
   color: color-mix(in oklch, var(--paper), transparent 26%); max-width: 60ch; text-align: center; line-height: 1.4;
 }
-.deck-lightbox .lightbox-close {
-  position: absolute; top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem);
+.deck-lightbox .lightbox-close { top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem); }
+.deck-lightbox :is(.lightbox-prev, .lightbox-next) { top: calc(50% - 1.3rem); }
+.deck-lightbox .lightbox-prev { left: clamp(0.4rem, 1.2vw, 1rem); }
+.deck-lightbox .lightbox-next { right: clamp(0.4rem, 1.2vw, 1rem); }
+.deck-lightbox button {
+  position: absolute; z-index: 1;
   width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: color-mix(in oklch, var(--paper), transparent 86%);
   border: 1px solid color-mix(in oklch, var(--paper), transparent 74%);
   color: var(--paper); transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.deck-lightbox .lightbox-close:hover { background: var(--gold); color: var(--navy-deep); border-color: var(--gold); }
+.deck-lightbox button:hover { background: var(--gold); color: var(--navy-deep); border-color: var(--gold); }
 /* The backdrop is a dark field, so the ring is Paper (19.5:1 on it). */
 .deck-lightbox { --focus-ring: var(--paper); }
-.deck-lightbox .lightbox-close:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.deck-lightbox .lightbox-close svg { width: 1.1rem; height: 1.1rem; }
+.deck-lightbox button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.deck-lightbox button svg { width: 1.1rem; height: 1.1rem; }
 
 /* THE PAPER CUT. A scroll panel cannot scroll on paper, and under the
    one-page-per-slide contract a 190-line file was never going to fit a
@@ -1831,7 +1843,7 @@ html.reveal-print .reveal .slides .pdf-page { position: relative; }
 .reveal .gallery > figure img { display: block; height: var(--gallery-h, 12rem); width: auto; max-width: none; object-fit: contain; }
 .reveal .gallery > figure figcaption {
   margin: 0; max-width: none; font-family: var(--font-label); font-style: normal;
-  font-size: var(--fs-footer); line-height: 1.3; color: var(--ink-soft);
+  font-size: var(--fs-caption); line-height: 1.3; color: var(--ink-soft);
 }
 
 /* =============================================================================

@@ -130,17 +130,6 @@
 .span-5  { grid-column: span 5; }
 .span-4  { grid-column: span 4; }
 
-.poster-cols {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  gap: var(--ps-lg);
-  align-items: start;
-}
-
-.poster-cols.ratio-3-2 { grid-template-columns: 3fr 2fr; }
-.poster-cols.ratio-2-3 { grid-template-columns: 2fr 3fr; }
-.poster-cols.ratio-5-4 { grid-template-columns: 5fr 4fr; }
-
 /* -----------------------------------------------------------------------------
    3. SECTIONS (ruled, not boxed — Broadsheet's signature green marker or rule)
    ----------------------------------------------------------------------------- */
@@ -182,21 +171,6 @@
   margin-right: 0.3em;
   font-variant-numeric: tabular-nums;
 }
-
-.poster-col-head {
-  font-family: var(--font-label);
-  font-weight: 700;
-  font-size: var(--pfs-label);
-  letter-spacing: var(--track-case);
-  color: var(--ink-bold);
-  border-top: var(--p-rule-w) solid var(--rule);
-  padding-top: var(--ps-2xs);
-  margin: 0 0 var(--ps-xs);
-}
-
-.poster-col-head.green { border-top-color: var(--green); color: var(--green-deep); }
-.poster-col-head.navy  { border-top-color: var(--navy);  color: var(--navy); }
-.poster-col-head.warm  { border-top-color: var(--brown); color: var(--brown-deep); }
 
 /* -----------------------------------------------------------------------------
    4. EDITORIAL COMPONENTS (callout, stat ledger, table, quote, flow, source)
@@ -333,50 +307,6 @@
   white-space: nowrap;
 }
 
-/* Key-value ledger */
-dl.poster-ledger {
-  margin: var(--ps-xs) 0 var(--ps-sm);
-  border-top: var(--p-rule-w) solid var(--rule);
-}
-
-dl.poster-ledger > div {
-  display: grid;
-  grid-template-columns: var(--ledger-key, 38%) 1fr;
-  gap: var(--ps-xs) var(--ps-sm);
-  padding: var(--ps-2xs) 0;
-  border-bottom: var(--p-hair-w) solid var(--line);
-  align-items: baseline;
-}
-
-dl.poster-ledger dt {
-  font-family: var(--font-label);
-  font-weight: 700;
-  font-size: var(--pfs-small);
-  letter-spacing: var(--track-case);
-  color: var(--ink-soft);
-}
-
-dl.poster-ledger dd {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: var(--pfs-small);
-  line-height: 1.28;
-  color: var(--ink);
-}
-
-dl.poster-ledger.split > div {
-  grid-template-columns: 1fr auto;
-}
-
-dl.poster-ledger.split dd {
-  font-family: var(--font-label);
-  font-weight: 700;
-  color: var(--ink-bold);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
 .none {
   color: var(--ink-faint);
   font-style: italic;
@@ -483,14 +413,6 @@ dl.poster-ledger.split dd {
   margin: var(--ps-2xs) 0 0;
 }
 
-/* Sunken inset (flat, no border) */
-.poster-inset {
-  background: var(--sunken);
-  border-radius: var(--p-radius-md);
-  padding: var(--ps-sm) var(--ps-md);
-  margin: var(--ps-xs) 0 var(--ps-sm);
-}
-
 /* Headline metric strip (3–4 oversized numbers across the sheet) */
 .poster-kpi-strip {
   display: grid;
@@ -575,7 +497,7 @@ dl.poster-ledger.split dd {
 
 .poster-bar-row {
   display: grid;
-  grid-template-columns: calc(54 * var(--pmm)) 1fr calc(22 * var(--pmm));
+  grid-template-columns: calc(64 * var(--pmm)) 1fr calc(30 * var(--pmm));
   align-items: center;
   gap: var(--ps-xs);
   margin-top: calc(3 * var(--pmm));
@@ -736,10 +658,11 @@ dl.poster-ledger.split dd {
   flex: 0 0 auto;
 }
 
+/* 50 mm scans from about half a metre, the distance people stand at a poster. */
 .poster-qr-plate img {
   display: block;
-  width: calc(28 * var(--pmm));
-  height: calc(28 * var(--pmm));
+  width: calc(50 * var(--pmm));
+  height: calc(50 * var(--pmm));
   image-rendering: pixelated;
 }
 
@@ -747,7 +670,7 @@ dl.poster-ledger.split dd {
   display: flex;
   flex-direction: column;
   gap: calc(1.2 * var(--pmm));
-  max-width: calc(64 * var(--pmm));
+  max-width: calc(76 * var(--pmm));
 }
 
 .poster-qr-label b {
@@ -761,7 +684,7 @@ dl.poster-ledger.split dd {
 .poster-qr-label span {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: calc(13.5 * var(--ppt));
+  font-size: calc(17 * var(--ppt));
   line-height: 1.25;
   color: var(--ond-quiet);
   overflow-wrap: break-word;

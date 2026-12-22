@@ -79,6 +79,15 @@
     return !!sec && sec.getAttribute("data-visibility") === "uncounted";
   }
   function pad2(n) { return String(n).padStart(2, "0"); }
+  /* The horizontal slide a leaf belongs to: its stack, or the slide itself.
+     A vertical stack is one stop on the main line, so its slides share one
+     number wherever the deck numbers itself. Recorded at boot, because reveal's
+     print view lifts every slide out of its stack into a page of its own. */
+  var stackOf = new Map();
+  function recordStacks() {
+    leafSlides().forEach(function (sec) { stackOf.set(sec, sec.parentElement.closest(".slides section") || sec); });
+  }
+  function mainLineSlide(sec) { return stackOf.get(sec) || sec; }
   /* The counted folio at a horizontal index: {cur, total} over the counted
      slides alone. On an annexe slide cur is the last counted slide before it. */
   function countedFolio(h) {
@@ -101,25 +110,26 @@
      pages read A01, A02 … The alternative — repeating the closing page's
      "25 / 25" across every annexe page — would read as a printing fault where
      a plainly different mark reads as a decision, and this way the reader can
-     see at a glance where the talk ended. */
+     see at a glance where the talk ended.
+     The pages of a vertical stack share their number, as they do in the footer:
+     counting them one by one put every later page of the PDF ahead of the slide
+     it records, so "13" meant one slide in the room and another on paper. */
   function buildPrintImprints() {
     var pages = document.querySelectorAll(".reveal .slides .pdf-page");
     if (!pages.length) return;
-    var counted = 0;
+    var folios = new Map(), counted = 0, annexe = 0;
     Array.prototype.forEach.call(pages, function (page) {
-      if (!isUncounted(page.querySelector("section"))) counted++;
+      var top = mainLineSlide(page.querySelector("section"));
+      if (!folios.has(top)) folios.set(top, isUncounted(top) ? "A" + pad2(++annexe) : pad2(++counted));
     });
     var total = pad2(counted);
     var title = escapeHTML(CFG.talkShort || CFG.talkTitle || "");
     if (CFG.venue) title += " · " + escapeHTML(CFG.venue);
-    var n = 0, annexe = 0;
     Array.prototype.forEach.call(pages, function (page) {
       var sec = page.querySelector("section");
-      // The folios advance for every page, so a page that already carries an
-      // imprint (a re-run of the pass) cannot shift the numbering behind it.
-      var folio = isUncounted(sec) ? "A" + pad2(++annexe)
-                                   : pad2(++n) + "<span> / </span>" + total;
-      if (page.querySelector(".pdf-imprint")) return;
+      if (page.querySelector(".pdf-imprint")) return; // a re-run of the pass
+      var top = mainLineSlide(sec);
+      var folio = folios.get(top) + (isUncounted(top) ? "" : "<span> / </span>" + total);
       var field = fieldOf(sec);
       var mark = elem(
         '<div class="pdf-imprint' + (field ? " on-dark" : "") + '"' +

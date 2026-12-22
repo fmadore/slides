@@ -136,7 +136,7 @@
   }
   function slideRef(sec) {
     var hSlides = Reveal.getHorizontalSlides ? Reveal.getHorizontalSlides() : [];
-    var i = hSlides.indexOf(sec);
+    var i = hSlides.indexOf(mainLineSlide(sec));
     var title = sec.querySelector("h1, h2, h3");
     return "#" + (i >= 0 ? i + 1 : "?") + (title ? " (“" + title.textContent.trim().slice(0, 40) + "”)" : "");
   }

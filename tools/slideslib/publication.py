@@ -1,6 +1,5 @@
 """Publication exclusions and reference integrity shared by builds and audits."""
 from pathlib import Path
-from urllib.parse import urlparse
 
 from .html_refs import DeckParser, css_references, is_local, is_within, local_path
 
@@ -18,7 +17,7 @@ GENERATED_POSTER_ASSETS = {'poster.pdf', 'social-card.png'}
 def is_excluded(relative):
     value = Path(relative).as_posix()
     parts = Path(relative).parts
-    rehearsal = len(parts) == 3 and parts[0] == 'talks' and parts[2] == 'speaker-notes.md'
+    rehearsal = len(parts) == 3 and parts[0] in {'talks', 'posters'} and parts[2] == 'speaker-notes.md'
     return (rehearsal or Path(relative).name == '.gitkeep'
             or any(value == prefix or value.startswith(prefix + '/')
                    for prefix in EXCLUDED_PATHS))

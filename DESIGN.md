@@ -10,7 +10,7 @@ colors:
   sky: "#44b8f2"
   green-deep: "color-mix(in oklch, #009260, #06140d 26%)"
   green-field: "color-mix(in oklch, #009260, #04140d 14%)"
-  green-wash: "color-mix(in oklch, #009260, oklch(0.991 0.001 250) 90%)"
+  green-wash: "color-mix(in oklab, #009260, oklch(0.991 0.001 250) 90%)"
   navy-field: "color-mix(in oklch, #00268a, #03081c 8%)"
   navy-deep: "color-mix(in oklch, #00268a, #04060f 30%)"
   gold-bright: "color-mix(in oklch, #cca352, white 24%)"
@@ -19,7 +19,7 @@ colors:
   duo-ground: "#04140d"
   browser-dot: "color-mix(in oklch, oklch(0.530 0.016 256), oklch(0.991 0.001 250) 25%)"
   code-title-blue: "color-mix(in oklch, #00268a, #44b8f2 18%)"
-  scroll-thumb: "color-mix(in oklch, #009260, oklch(0.991 0.001 250) 18%)"
+  scroll-thumb: "color-mix(in oklab, #009260, oklch(0.991 0.001 250) 18%)"
   gold-wash: "color-mix(in oklch, #cca352, white 18%)"
   scrim-ink: "oklch(0.14 0.02 258)"
   capture-letterbox: "#211f1d"
@@ -165,7 +165,7 @@ The voice is authored by a historian and must not read as template-made or AI-ge
 
 ## Colors
 
-The Bayreuth palette is hex-normative and the neutral ramp OKLCH-normative; do not convert either. Derived values are normative as their `color-mix(in oklch, …)` expressions (the divider is never raw `#009260`, the closing never raw `#00268a`). Nine are `:root` tokens; six are mixed inline in the one rule that spends them (browser-bar dot, code title blue, scroll thumb, highlighter wash, scrim ink, capture letterbox), so that no second, unmeasured user appears.
+The Bayreuth palette is hex-normative and the neutral ramp OKLCH-normative; do not convert either. Derived values are normative as their `color-mix(in oklch, …)` expressions (the divider is never raw `#009260`, the closing never raw `#00268a`). A mix toward Paper is the exception: the three washes and the scroll thumb interpolate in OKLAB, because an OKLCH mix turns their hue toward Paper's nominal 250° and made the green and the amber wash the same pale blue. Nine are `:root` tokens; six are mixed inline in the one rule that spends them (browser-bar dot, code title blue, scroll thumb, highlighter wash, scrim ink, capture letterbox), so that no second, unmeasured user appears.
 
 | Role | Token | Use |
 |---|---|---|
@@ -199,7 +199,7 @@ The Bayreuth palette is hex-normative and the neutral ramp OKLCH-normative; do n
 |---|---|---|
 | Display | Libre Franklin 700; 5.30rem cover, 6.10rem section, 5.60rem statement; line-height ≤ 0.98; −0.018em | cover, divider and closing titles, statements |
 | Numerals | Libre Franklin 800; metric 9.50rem `--fs-mega` (−0.035em), stat at `--fs-h2` | the only display text still at 800 |
-| Headline | 700, 3.50rem, line-height 0.98, `--track-tight` −0.012em, max 22ch | `h2.slide-title` |
+| Headline | 700, 3.50rem, line-height 0.98, `--track-tight` −0.012em, max 22ch (`.wide` lifts the cap) | `h2.slide-title` |
 | Title | 700, 2.20rem, −0.014em | `h3`, index titles |
 | Lead | EB Garamond 500, 2.00rem, line-height 1.26, max 30ch | `.lead`; `h4` is serif 600 at this size |
 | Body | EB Garamond 500, 1.52rem, line-height 1.46, max 62ch | prose, set large for the serif's small x-height |
@@ -275,7 +275,7 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 
 **Stat and ledger.** `.stat`: an 800 numeral at `--fs-h2` over a label (600). `.stat-grid`: two columns of label left, green-deep figure right (`--fs-h3`) on hairlines, each column opened by a 3px rule; `data-count` rolls the figures. `.stat-grid.single` is one column, opened once; a callout after it takes its width.
 
-**Key-value ledger** (`dl.ledger`). A record as ruled rows: each `dt`/`dd` pair wrapped in a `<div>`, a 3px Rule over the first, hairlines under each; the key in the label voice (700, Ink Soft), the value serif at `--fs-small`. The plain form sets a key column (`--ledger-key`, 12rem); `.split` puts the value right in the bold label voice (a record's fields); `.stacked` puts it under its key at `--fs-body` (a concept and what each source says). A `.none` span marks an absent value (italic, Ink Faint).
+**Key-value ledger** (`dl.ledger`). A record as ruled rows: each `dt`/`dd` pair wrapped in a `<div>`, a 3px Rule over the first, hairlines under each; the key in the label voice (700, Ink Soft), the value serif at `--fs-small`. The plain form sets a key column (`--ledger-key`, 12rem); `.split` puts the value right in the bold label voice (a record's fields); `.stacked` puts it under its key at `--fs-body` (a concept and what each source says). A `.none` span marks an absent value (italic, Ink Faint). Directly under a `.col-head` the ledger drops its first rule and lets the head's stand.
 
 **Index list.** 3px rules top and bottom, hairlines between rows; each row a plain green-deep numeral (700, `--fs-lead`), a title (700, `--fs-h3`) and an optional serif description.
 
@@ -291,7 +291,9 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 
 **Deck nav button.** 2rem square, 3px radius, 1.5px Line Strong border, Ink Soft icon; hover fills Green Deep (Paper on it 6.12:1; on raw green the Contents label was 3.87:1) and lifts 1px; focus 2px `--focus-ring` at 2px offset; disabled 30%. On dark: 10%-Paper fill, `--ond-rule` border, `--ond-text` glyph, hover to `--ond-mark`. The footer is `role="contentinfo"` with its controls in a labelled `<nav class="deck-nav">`. Copy-link announces success and shows a tick for 2.4s.
 
-**Print imprint** (`.pdf-imprint`). In print the live footer and running head are hidden and `buildPrintImprints()` (`02-chrome.js`) adds one imprint per `.pdf-page`: chrome voice, a 2px Rule above, title and venue left, folio right. On paper: title Ink Faint (5.15:1), folio green-deep (6.12:1). On dark pages it reads `fieldOf()` and the on-dark tokens, and is named in the deep-register list in `01-foundations.css` because it is the section's sibling (deep pole: title 6.22:1, gold folio 7.13:1, rule 3.71:1). It carries `print-color-adjust: exact`. Author strings go through `escapeHTML()`, as in all string-built chrome.
+**Image lightbox** (`.deck-lightbox`). One image at a time on the near-black backdrop: round close, previous and next buttons, arrow keys, Escape. **The Remote Always Works Rule.** Page Down and Page Up, the only keys a presenter remote sends, close an open lightbox or contents overlay and move the deck; no overlay may swallow them.
+
+**Print imprint** (`.pdf-imprint`). In print the live footer and running head are hidden and `buildPrintImprints()` (`02-chrome.js`) adds one imprint per `.pdf-page`: chrome voice, a 2px Rule above, title and venue left, folio right. The folio is the live footer's: the pages of a vertical stack share one number, so "13" is the same slide in the room and on paper. On paper: title Ink Faint (5.15:1), folio green-deep (6.12:1). On dark pages it reads `fieldOf()` and the on-dark tokens, and is named in the deep-register list in `01-foundations.css` because it is the section's sibling (deep pole: title 6.22:1, gold folio 7.13:1, rule 3.71:1). It carries `print-color-adjust: exact`. Author strings go through `escapeHTML()`, as in all string-built chrome.
 
 **Scroll view** (`?view=scroll`, alias `?view=reader`). Manual opt-in only (`scrollActivationWidth: null`). Slides keep their stage; the footer becomes a fixed identification band; counter, running head and contents overlay are removed; motion is stilled. Known gap: under `max-height: 560px` the band falls below the fold.
 
@@ -375,7 +377,7 @@ The visual counterpart of the anti-slop list in the slides skill's `writing.md`.
 
 ## Where a deck writes its own CSS
 
-`tools/audit.py` checks every `<style>` block and `style=""` under `talks/` and fails CI on eight rules: viewport units or `clamp()` in the canvas; `transition: all`; a shadow on in-flow content; the retired card (fill, hairline and radius); type under `--fs-caption` in the canvas or `--fs-footer` in the chrome; a corporate hex where a token exists; hero centring the theme owns; an animation not timed by `var(--draw-run)`. The landing page and 404 get the two rules that hold on any page (`transition: all`, hand-spelled corporate colours outside a `:root` palette). Each check carries a known-bad fixture. Before writing a rule, look for it in the theme: the ledgers, single-column figure ledger, note widths, zoomed and filling frames, bleeding saved views, gallery, QR row, sentence-length closing, stepper and toggle were each re-implemented deck after deck before they were promoted (#35). Measure contrast by painting a colour and reading the pixel back, against the threshold that applies (`--green` at 24px/700 is large text: 3.87:1 passes 3:1). Measure, register and whether a slide reads as authored are judged by eye.
+`tools/audit.py` checks every `<style>` block and `style=""` under `talks/` and fails CI on eight rules: viewport units or `clamp()` in the canvas; `transition: all`; a shadow on in-flow content; the retired card (fill, hairline and radius); type under `--fs-caption` in the canvas or `--fs-footer` in the chrome; a corporate hex where a token exists; hero centring the theme owns; an animation not timed by `var(--draw-run)`. The landing page and 404 get the two rules that hold on any page (`transition: all`, hand-spelled corporate colours outside a `:root` palette). Nested rules are read as the browser reads them. The audit also fails on starter text left in a page and on an external link inside a slide that would replace the deck (it needs `target="_blank"`). Each check carries a known-bad fixture. Before writing a rule, look for it in the theme: the ledgers, single-column figure ledger, note widths, zoomed and filling frames, bleeding saved views, gallery, QR row, sentence-length closing, stepper and toggle were each re-implemented deck after deck before they were promoted (#35). Measure contrast by painting a colour and reading the pixel back, against the threshold that applies (`--green` at 24px/700 is large text: 3.87:1 passes 3:1). Measure, register and whether a slide reads as authored are judged by eye.
 
 ## Brand skin: ZMO
 
@@ -415,5 +417,6 @@ Large-format conference posters share Broadsheet's palette, OKLCH neutral ramp, 
 
 - **Physical sheet geometry:** `<body class="poster-page" data-size="a0|a1" data-orientation="portrait|landscape">`. Default is ISO A0 portrait (`841mm × 1189mm`); `a1` scales `--pmm` and `--ppt` by $1/\sqrt{2}$ (`0.7071`) so identical markup adapts to A1. Named `@page` rules and `tools/lib/export-poster.mjs` emit a verified single-page print PDF at exact physical millimetres.
 - **Structure:** deep Bayreuth navy masthead (`.poster-head`) capped by the Gold Spark plate rule, a 12-column CSS Grid body (`.poster-body`) with green-marked or heavy-ruled `.poster-section` blocks, and a navy/green takeaway + QR footer band (`.poster-foot`).
-- **Viewer & checks:** `shared/poster.js` wraps `.poster-sheet` in a scaled `.poster-frame` (preventing horizontal overflow on desktop and mobile), injects an accessible viewer toolbar hidden in `@media print`, and exposes `window.PosterRuntime.metrics()` (plus `?check`) so `tools/browser-check.mjs` fails CI if content overflows the physical sheet. Published posters sit under `posters/<slug>/`, indexed in `posters/posters.json`, and also receive a reflowing `read.html` edition for mobile QR readers.
+- **Viewer & checks:** `shared/poster.js` wraps `.poster-sheet` in a scaled `.poster-frame` (preventing horizontal overflow on desktop and mobile), injects an accessible viewer toolbar hidden in `@media print`, and exposes `window.PosterRuntime.metrics()` (plus `?check`) so `tools/browser-check.mjs` fails CI if content overflows the physical sheet. Published posters sit under `posters/<slug>/`, indexed in `posters/posters.json`, and also receive a reflowing `read.html` edition for mobile QR readers. At 640px and under the toolbar's accent moves from PDF to Read, because the sheet is then about a tenth of its size.
+- **Legibility:** the shared captions are 20pt and no authored text goes below 17pt; QR codes print at 50 mm. `.poster-bar` fills are shares of the group's total, printed beside them (`16 / 29`), never of the largest bar.
 

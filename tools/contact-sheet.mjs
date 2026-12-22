@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /** Contact sheets: every slide of a deck, at a glance, for review.
- * --out DIR [--decks slug,...] [--full] [--live] [--viewport WxH] [--columns N]
+ * --out DIR [--decks slug,...] [--posters slug,...] [--full] [--live] [--viewport WxH] [--columns N]
  * Each slide is rendered in its final fragment state with reduced motion, then
  * tiled N×N per sheet (<slug>-sheetK.jpg), each cell labelled with its 1-based
  * slide number, the engine's annexe folio (A01…) and its auto-fit scale when
  * the engine had to shrink it. <slug>-info.json records the same per slide;
- * --full also keeps every slide as <slug>-NN.jpg. Without --decks every public
- * deck is captured; drafts (_template, _showcase…) only when named. Requests
+ * --full also keeps every slide as <slug>-NN.jpg. A poster is one image of its
+ * whole sheet, <slug>-poster.jpg. Without --decks or --posters every public deck
+ * and poster is captured; drafts (_template, _showcase…) only when named, and
+ * naming only one kind skips the other. Requests
  * leaving the local static server are blocked unless --live is given.
  */
 import { mkdirSync, rmdirSync, writeFileSync } from 'node:fs';
@@ -14,34 +16,30 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { browserDiagnostics } from './lib/browser-diagnostics.mjs';
 import { settleAnimations } from './lib/a11y.mjs';
-import { intArg, launchChromium, listDecks, startStaticServer, valueArg } from './lib/runtime.mjs';
+import { checkArgs, intArg, selection, valueArg } from './lib/args.mjs';
+import { hermeticContext, openDeck, openPoster } from './lib/pages.mjs';
+import { launchChromium, listDecks, listPosters, startStaticServer } from './lib/runtime.mjs';
 
 export const USAGE = `usage: node tools/contact-sheet.mjs --out DIR [options]
   --out DIR            where sheets, info.json and (with --full) slide images go
   --decks slug,...     decks to capture (default: every public deck; drafts
                        such as _template only when named)
+  --posters slug,...   posters to capture (default: every public poster); naming
+                       only decks or only posters skips the other kind
   --full               also write one <slug>-NN.jpg per slide
   --live               allow external network (live iframes); blocked by default
   --viewport WxH       slide viewport, e.g. 1280x720 (default) or 390x844
   --columns N          cells per sheet row; a sheet holds N×N slides (default 3)
   --executable-path P  Chromium binary to use instead of Playwright's`;
 
-const FLAGS = new Set(['--full', '--live', '--help', '-h']);
-const VALUED = new Set(['--out', '--decks', '--viewport', '--columns', '--executable-path']);
 
 /** Parse the CLI into a plain options object; throws with a readable message. */
 export function parseArgs(args) {
-  for (let i = 0; i < args.length; i++) {
-    if (FLAGS.has(args[i])) continue;
-    if (VALUED.has(args[i])) { i++; continue; }
-    throw new Error(`unknown argument: ${args[i]}`);
-  }
   if (args.includes('--help') || args.includes('-h')) return { help: true };
+  checkArgs(args, { flags: ['--full', '--live'],
+    valued: ['--out', '--decks', '--posters', '--viewport', '--columns', '--executable-path'] });
   const out = valueArg(args, '--out', null);
   if (!out) throw new Error('--out DIR is required');
-  const rawDecks = valueArg(args, '--decks', null);
-  const decks = rawDecks === null ? null : rawDecks.split(',').map(s => s.trim());
-  if (decks && decks.some(d => !d)) throw new Error('--decks has an empty slug');
   const viewportRaw = valueArg(args, '--viewport', '1280x720');
   const m = /^([1-9][0-9]{1,4})x([1-9][0-9]{1,4})$/.exec(viewportRaw);
   if (!m) throw new Error(`--viewport must be WIDTHxHEIGHT, e.g. 1280x720 (got ${viewportRaw})`);
@@ -50,7 +48,7 @@ export function parseArgs(args) {
   return {
     help: false,
     out: resolve(out),
-    decks,
+    ...selection(args),
     full: args.includes('--full'),
     live: args.includes('--live'),
     viewport: { width: Number(m[1]), height: Number(m[2]) },
@@ -98,14 +96,12 @@ function sheetHTML(cells, columns, cell) {
 }
 
 async function captureDeck(browser, diagnostics, site, slug, opts) {
-  const context = await diagnostics.attach(
-    await browser.newContext({ viewport: opts.viewport, reducedMotion: 'reduce' }), `sheet-${slug}`);
+  const options = { viewport: opts.viewport, reducedMotion: 'reduce' };
+  const context = opts.live ? await diagnostics.attach(await browser.newContext(options), `sheet-${slug}`)
+    : await hermeticContext(browser, site.base, { diagnostics, label: `sheet-${slug}`, ...options });
   try {
-    if (!opts.live) await context.route('**/*', route => route.request().url().startsWith(site.base) ? route.continue() : route.abort());
     const page = await context.newPage();
-    await page.goto(`${site.base}/talks/${slug}/`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.DeckRuntime?.ready && window.Reveal?.isReady());
-    await page.evaluate(() => window.DeckRuntime.ready);
+    await openDeck(page, site.base, `talks/${slug}`, { settle: false });
     // Folios mirror the engine's (02-chrome.js): counted horizontal slides run
     // 01…N, data-visibility="uncounted" ones take an A-series; a vertical
     // stack's leaves share their horizontal slide's folio.
@@ -169,6 +165,32 @@ async function captureDeck(browser, diagnostics, site, slug, opts) {
   }
 }
 
+/** One image of the whole sheet, 1600 px on its long side. */
+async function capturePoster(browser, diagnostics, site, slug, opts) {
+  const context = await hermeticContext(browser, site.base, { diagnostics, label: `poster-${slug}`,
+    viewport: { width: 1600, height: 1600 }, reducedMotion: 'reduce' });
+  try {
+    const page = await context.newPage();
+    await openPoster(page, site.base, `posters/${slug}`);
+    const { metrics, clip } = await page.evaluate(() => {
+      document.querySelector('.poster-toolbar').style.display = 'none';
+      Object.assign(document.querySelector('.poster-viewport').style, { padding: '0', overflow: 'hidden' });
+      const sheet = document.querySelector('.poster-sheet');
+      window.PosterRuntime.setZoom(1600 / Math.max(sheet.offsetWidth, sheet.offsetHeight));
+      const { x, y, width, height } = sheet.getBoundingClientRect();
+      return { metrics: window.PosterRuntime.metrics(), clip: { x, y, width, height } };
+    });
+    await settleAnimations(page);
+    await page.screenshot({ path: join(opts.out, `${slug}-poster.jpg`), type: 'jpeg', quality: 85, clip });
+    console.log(`${slug}: ${metrics.size} poster, body fill ${metrics.fillPercent}%${metrics.overflow ? ', overflows its sheet' : ''}`);
+  } catch (error) {
+    diagnostics.capture(`poster ${slug}`, error.stack || String(error));
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
+
 export async function main(argv) {
   let opts;
   try {
@@ -179,14 +201,15 @@ export async function main(argv) {
   }
   if (opts.help) { console.log(USAGE); return 0; }
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  let decks;
+  let decks, posters;
   try {
-    decks = opts.decks ? listDecks(root, { only: opts.decks }) : listDecks(root, { includeDrafts: false });
+    decks = listDecks(root, { includeDrafts: !!opts.decks, only: opts.decks });
+    posters = listPosters(root, { includeDrafts: !!opts.posters, only: opts.posters });
   } catch (error) {
-    console.error(`contact-sheet: ${error.message} (decks live in talks/<slug>/index.html)`);
+    console.error(`contact-sheet: ${error.message} (they live in talks/<slug>/ and posters/<slug>/)`);
     return 1;
   }
-  if (!decks.length) { console.error('contact-sheet: no decks to capture'); return 1; }
+  if (!decks.length && !posters.length) { console.error('contact-sheet: nothing to capture'); return 1; }
   mkdirSync(opts.out, { recursive: true });
   const diagnostics = browserDiagnostics(join(opts.out, 'diagnostics'));
   const site = await startStaticServer(root, { noStore: true });
@@ -195,7 +218,8 @@ export async function main(argv) {
     const { chromium } = await import('playwright');
     browser = await launchChromium(chromium, { executablePath: opts.executablePath });
     for (const slug of decks) await captureDeck(browser, diagnostics, site, slug, opts);
-    console.log(`contact sheets: ${decks.length} deck(s) → ${opts.out}`);
+    for (const slug of posters) await capturePoster(browser, diagnostics, site, slug, opts);
+    console.log(`contact sheets: ${decks.length} deck(s), ${posters.length} poster(s) → ${opts.out}`);
     return 0;
   } catch (error) {
     console.error(error);

@@ -37,6 +37,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         "/linkedin": (999, 999),
         "/server-error": (500, 500),
         "/no-head": (405, 200),
+        "/head-not-routed": (404, 200),
         "/guarded-head-then-gone": (403, 404),
     }
     hits = {}
@@ -107,6 +108,9 @@ class Probe(LocalServerCase):
     def test_a_server_that_refuses_head_is_asked_again_with_get(self):
         self.assertEqual(self.grade("/no-head"), "ok")
         self.assertEqual(Handler.hits["/no-head"], 2)
+
+    def test_a_page_only_head_calls_missing_is_not_dead(self):
+        self.assertEqual(self.grade("/head-not-routed"), "ok")
 
     def test_the_get_answer_is_the_one_believed(self):
         self.assertEqual(self.grade("/guarded-head-then-gone"), "dead")
@@ -193,6 +197,7 @@ class Collect(LocalServerCase):
         self.write("talks/2026-01-01-demo/index.html", '<a href="https://a.example/page#two">a</a>'
                                                        '<a href="assets/local.pdf">local</a>')
         self.write("talks/_template/index.html", '<a href="https://placeholder.example/">p</a>')
+        self.write("posters/_template/index.html", '<a href="https://placeholder.example/">p</a>')
         self.write("tools/fixture.html", '<a href="https://tooling.example/">t</a>')
         found = check_links.collect(self.root, skip=[])
         self.assertEqual(sorted(found), ["https://a.example/page", "https://cdn.example/x.png"])

@@ -72,10 +72,12 @@
 .reveal .stat-grid .stat .stat-num { font-size: var(--fs-h3); order: 2; color: var(--green-deep); text-align: right; }
 .reveal .stat-grid .stat .stat-label { order: 1; max-width: none; align-self: center; }
 
-/* Citation line / source */
-.reveal .cite, .reveal .source {
+/* Citation line / source. .wide runs it the full measure of the slide, under a
+   table or a full-width block, instead of stacking it in a narrow column. */
+.reveal .source {
   font-size: var(--fs-caption); color: var(--ink-faint); font-style: italic; font-family: var(--font-serif);
 }
+.reveal .source.wide { max-width: none; }
 
 /* Chips / tags — bold gothic sentence case, solid hairline outline */
 .reveal .chip {
@@ -190,6 +192,9 @@
 .reveal dl.ledger.split dd { font-family: var(--font-label); font-size: var(--fs-label); font-weight: 700; text-align: right; }
 .reveal dl.ledger.stacked > div { display: block; padding: var(--space-sm) 0 var(--space-md); border-bottom: none; border-top: var(--hair); }
 .reveal dl.ledger.stacked > div:first-child { border-top: 3px solid var(--rule); }
+/* Under a column head the head's own rule is the top rule: one line, not two. */
+.reveal .col-head + dl.ledger { margin-top: 0; }
+.reveal .col-head + dl.ledger > div:first-child { border-top: none; }
 .reveal dl.ledger.stacked dt { padding-top: 0; }
 .reveal dl.ledger.stacked dd { margin-top: var(--space-2xs); font-size: var(--fs-body); }
 .reveal dl.ledger dd .none { color: var(--ink-faint); font-style: italic; }

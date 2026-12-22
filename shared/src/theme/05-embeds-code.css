@@ -28,8 +28,7 @@
 .hljs-meta { color: var(--ink-soft); }
 .hljs-type, .hljs-class .hljs-title { color: var(--navy); }
 .hljs-emphasis { font-style: italic; } .hljs-strong { font-weight: 700; }
-.reveal .hljs-ln-numbers { color: var(--ink-faint); }
-.reveal pre .hljs-line-highlight, .reveal .highlight-line { background: var(--green-wash); }
+.reveal pre .hljs-line-highlight { background: var(--green-wash); }
 
 /* Scrollable file embed — e.g. the live SKILL.md; the presenter scrolls it.
    No hairline: this is the Sunken inset, whose surface is the fill plus the
@@ -49,7 +48,7 @@
 .reveal [data-scroll-region]:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .reveal .scroll-panel::-webkit-scrollbar { width: 11px; }
 .reveal .scroll-panel::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--green), var(--paper) 18%);
+  background: color-mix(in oklab, var(--green), var(--paper) 18%);
   border-radius: 999px; border: 3px solid var(--sunken);
 }
 .reveal .scroll-panel::-webkit-scrollbar-thumb:hover { background: var(--green); }
@@ -215,18 +214,22 @@
   font-family: var(--font-serif); font-style: italic; font-size: var(--fs-caption);
   color: color-mix(in oklch, var(--paper), transparent 26%); max-width: 60ch; text-align: center; line-height: 1.4;
 }
-.deck-lightbox .lightbox-close {
-  position: absolute; top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem);
+.deck-lightbox .lightbox-close { top: clamp(1rem, 3vw, 2rem); right: clamp(1rem, 3vw, 2rem); }
+.deck-lightbox :is(.lightbox-prev, .lightbox-next) { top: calc(50% - 1.3rem); }
+.deck-lightbox .lightbox-prev { left: clamp(0.4rem, 1.2vw, 1rem); }
+.deck-lightbox .lightbox-next { right: clamp(0.4rem, 1.2vw, 1rem); }
+.deck-lightbox button {
+  position: absolute; z-index: 1;
   width: 2.6rem; height: 2.6rem; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   background: color-mix(in oklch, var(--paper), transparent 86%);
   border: 1px solid color-mix(in oklch, var(--paper), transparent 74%);
   color: var(--paper); transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
-.deck-lightbox .lightbox-close:hover { background: var(--gold); color: var(--navy-deep); border-color: var(--gold); }
+.deck-lightbox button:hover { background: var(--gold); color: var(--navy-deep); border-color: var(--gold); }
 /* The backdrop is a dark field, so the ring is Paper (19.5:1 on it). */
 .deck-lightbox { --focus-ring: var(--paper); }
-.deck-lightbox .lightbox-close:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.deck-lightbox .lightbox-close svg { width: 1.1rem; height: 1.1rem; }
+.deck-lightbox button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.deck-lightbox button svg { width: 1.1rem; height: 1.1rem; }
 
 /* THE PAPER CUT. A scroll panel cannot scroll on paper, and under the
    one-page-per-slide contract a 190-line file was never going to fit a

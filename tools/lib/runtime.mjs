@@ -1,6 +1,8 @@
 import { createReadStream, existsSync, readdirSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { availableParallelism } from 'node:os';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { blockExternal } from './pages.mjs';
 
 export const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -17,24 +19,6 @@ export const MIME = {
   '.md': 'text/markdown; charset=utf-8',
   '.pdf': 'application/pdf',
 };
-
-export function valueArg(args, name, dflt = undefined) {
-  const i = args.indexOf(name);
-  if (i < 0) return dflt;
-  if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
-    throw new Error(`${name} requires a value`);
-  }
-  return args[i + 1];
-}
-
-export function intArg(args, name, dflt) {
-  const raw = valueArg(args, name, String(dflt));
-  const value = Number(raw);
-  if (!/^[0-9]+$/.test(raw) || !Number.isSafeInteger(value) || value < 1) {
-    throw new Error(`${name} must be a positive integer`);
-  }
-  return value;
-}
 
 export function resolveServedPath(root, requestPath) {
   let decoded;
@@ -54,7 +38,8 @@ export function resolveServedPath(root, requestPath) {
 export async function startStaticServer(root, { noStore = false } = {}) {
   root = resolve(root);
   const server = createServer((req, res) => {
-    const pathname = new URL(req.url, 'http://local.invalid').pathname;
+    // Not `new URL(req.url, …)`: it throws on "//", which took the server down.
+    const pathname = req.url.split(/[?#]/, 1)[0];
     const withIndex = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
     const file = resolveServedPath(root, withIndex);
     if (!file || !existsSync(file) || statSync(file).isDirectory()) {
@@ -78,40 +63,30 @@ export async function startStaticServer(root, { noStore = false } = {}) {
   };
 }
 
-export function listDecks(root, { includeDrafts = true, only = null } = {}) {
-  const talks = join(root, 'talks');
-  let decks = readdirSync(talks, { withFileTypes: true })
-    .filter(entry => entry.isDirectory())
-    .filter(entry => includeDrafts || !entry.name.startsWith('_'))
-    .filter(entry => existsSync(join(talks, entry.name, 'index.html')))
-    .map(entry => entry.name)
-    .sort();
-  if (only) {
-    const wanted = new Set((Array.isArray(only) ? only : String(only).split(',')).map(name => name.trim()));
-    const unknown = [...wanted].filter(name => !decks.includes(name));
-    if (unknown.length) throw new Error(`unknown decks: ${unknown.map(name => name || '(empty)').join(', ')}`);
-    decks = decks.filter(deck => wanted.has(deck));
+/** Folders of one collection (talks or posters) that hold a page. Drafts are the
+ *  underscore-prefixed ones; `only` selects by name and rejects unknown names. */
+export function listCollection(root, collection, { includeDrafts = true, only = null } = {}) {
+  const dir = join(root, collection);
+  // A publication need not have posters; one without talks is a wrong --root.
+  if (collection === 'posters' && !existsSync(dir)) {
+    if (only?.length) throw new Error(`unknown posters: ${only.join(', ')}`);
+    return [];
   }
-  return decks;
-}
-
-export function listPosters(root, { includeDrafts = true, only = null } = {}) {
-  const dir = join(root, 'posters');
-  if (!existsSync(dir)) return [];
-  let posters = readdirSync(dir, { withFileTypes: true })
+  const names = readdirSync(dir, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .filter(entry => includeDrafts || !entry.name.startsWith('_'))
     .filter(entry => existsSync(join(dir, entry.name, 'index.html')))
     .map(entry => entry.name)
     .sort();
-  if (only) {
-    const wanted = new Set((Array.isArray(only) ? only : String(only).split(',')).map(name => name.trim()));
-    const unknown = [...wanted].filter(name => !posters.includes(name));
-    if (unknown.length) throw new Error(`unknown posters: ${unknown.map(name => name || '(empty)').join(', ')}`);
-    posters = posters.filter(slug => wanted.has(slug));
+  if (!only) return names;
+  const unknown = only.filter(name => !names.includes(name));
+  if (unknown.length) {
+    throw new Error(`unknown ${collection === 'talks' ? 'decks' : collection}: ${unknown.map(name => name || '(empty)').join(', ')}`);
   }
-  return posters;
+  return names.filter(name => only.includes(name));
 }
+export const listDecks = (root, options) => listCollection(root, 'talks', options);
+export const listPosters = (root, options) => listCollection(root, 'posters', options);
 
 function systemBrowserCandidates() {
   if (process.platform === 'win32') {
@@ -168,6 +143,27 @@ export async function mapLimit(values, limit, worker) {
   await Promise.all(runners);
 }
 
+/** Run `{ name, run(log) }` jobs `limit` at a time. Each job's lines are printed
+ *  together and in job order, so the log reads the same however the jobs were
+ *  scheduled. A job that throws is reported and counted; the rest still run. */
+export async function runInOrder(jobs, limit, out = console) {
+  const buffers = jobs.map(() => ({ lines: [], done: false }));
+  let next = 0, failures = 0;
+  await mapLimit([...jobs.keys()], limit, async index => {
+    const buffer = buffers[index];
+    const write = level => line => buffer.lines.push([level, line]);
+    try {
+      await jobs[index].run({ log: write('log'), warn: write('warn'), error: write('error') });
+    } catch (error) {
+      failures += 1;
+      buffer.lines.push(['error', `FAIL  ${jobs[index].name}: ${error.message}`]);
+    }
+    buffer.done = true;
+    for (; buffers[next]?.done; next += 1) for (const [level, line] of buffers[next].lines) out[level](line);
+  });
+  return failures;
+}
+
 // A request cancelled because the page moved on: the next goto aborts a frame
 // or a lazy load that was still in flight. Chromium reports net::ERR_ABORTED;
 // Firefox reports NS_BINDING_ABORTED (or no code at all once headers had
@@ -184,6 +180,9 @@ export async function isCancelledRequest(request) {
 // True when a console message is about our own origin rather than a third party.
 const isLocal = text => text.includes('127.0.0.1') || text.includes('localhost');
 
+/** How many pages to work on at once: one per CPU, within what a page needs. */
+export const defaultConcurrency = () => Math.min(6, Math.max(2, availableParallelism()));
+
 /** Keep `page` hermetic (anything outside `base` is aborted) and collect what
  *  should fail a check: page errors, console errors, failed local requests and
  *  any local response with status >= 400. The last needs its own listener:
@@ -191,7 +190,7 @@ const isLocal = text => text.includes('127.0.0.1') || text.includes('localhost')
  *  third party's, and `requestfailed` never fires for an answered request.
  *  Returns the live array the listeners append to. */
 export async function watchPage(page, base) {
-  await page.route('**/*', route => route.request().url().startsWith(base) ? route.continue() : route.abort());
+  await blockExternal(page, base);
   const errors = [];
   page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   page.on('console', m => {

@@ -15,6 +15,7 @@
    Keyboard:  ←/→ navigate · G jump to slide (type a number, Enter) · T table of
               contents · O overview · F fullscreen · S speaker notes
               Ctrl/Cmd+Shift+F search across slides · ? help · Esc closes overlays
+              Page Up/Down (a presenter remote) closes an overlay and moves on
    ============================================================================= */
 (function () {
   "use strict";

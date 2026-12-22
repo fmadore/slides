@@ -1,6 +1,6 @@
 {
   "highlight.js": {
-    "version": "11.12.0",
+    "version": "11.13.0",
     "languages": [
       "bash",
       "python",
@@ -10,9 +10,19 @@
       "markdown",
       "yaml"
     ],
-    "source": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/es",
+    "source": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es",
+    "sources": {
+      "core.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/core.min.js",
+      "languages/bash.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/languages/bash.min.js",
+      "languages/python.min.js": "https://raw.githubusercontent.com/highlightjs/cdn-release/11.13.0/build/es/languages/python.min.js",
+      "languages/json.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/languages/json.min.js",
+      "languages/javascript.min.js": "https://raw.githubusercontent.com/highlightjs/cdn-release/11.13.0/build/es/languages/javascript.min.js",
+      "languages/xml.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/languages/xml.min.js",
+      "languages/markdown.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/languages/markdown.min.js",
+      "languages/yaml.min.js": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.13.0/build/es/languages/yaml.min.js"
+    },
     "file": "highlight.min.js",
-    "sha256": "ea3c63909f080aa47172e9c1a8534f2cc3b808b6f67b8d038463b7369ac6b84d"
+    "sha256": "811c186678cda09ead3a6abdcf3a1cb3ef3a32c462c645dcac1617d881b3cb4c"
   },
   "reveal.js": {
     "version": "6.0.2",

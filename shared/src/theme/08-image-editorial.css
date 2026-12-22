@@ -141,5 +141,5 @@
 .reveal .gallery > figure img { display: block; height: var(--gallery-h, 12rem); width: auto; max-width: none; object-fit: contain; }
 .reveal .gallery > figure figcaption {
   margin: 0; max-width: none; font-family: var(--font-label); font-style: normal;
-  font-size: var(--fs-footer); line-height: 1.3; color: var(--ink-soft);
+  font-size: var(--fs-caption); line-height: 1.3; color: var(--ink-soft);
 }

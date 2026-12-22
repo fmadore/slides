@@ -1,5 +1,46 @@
 {
   "version": 1,
-  "base": "b49bdf10aed6d3e9eeb4bbb7157ad4837ee5d4e4",
-  "snapshots": []
+  "base": "703744f56e123b4684713e6a3b57bcf573bd8add",
+  "snapshots": [
+    {
+      "name": "deck-2027-01-21-hong-kong-knowledge-gaps-and-mediated-access-content-1280x720.png",
+      "afterSha256": "4a648c0657595f91606b36bd7b43a491a309f71b0c996f583c3ec33a1bdeeadb",
+      "reason": "Hong Kong deck: larger fit on the Multiplicity slide, one-line source. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "page-index-1280x720.png",
+      "afterSha256": "d9e57cfb0806a494ee3d31a5f51e9714399ab66ce5d4f2b9ec222e67b7f4c998",
+      "reason": "Landing page: year headings and the Upcoming label. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "page-index-390x844.png",
+      "afterSha256": "b4f8e72ef519593401786ebf355f13a7173f733829dd2ab39eb81f9d4ab68cea",
+      "reason": "Landing page: year headings and the Upcoming label. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "poster-2027-01-21-hong-kong-knowledge-gaps-and-mediated-access-sheet-1280x720.png",
+      "afterSha256": "bab3fc31af8005e01a2ce088cca071a87a0afff08053da04a153e4e683949f9d",
+      "reason": "Hong Kong poster: corrected labels and bars, 50 mm QR codes, larger small type. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "poster-2027-01-21-hong-kong-knowledge-gaps-and-mediated-access-viewer-1280x720.png",
+      "afterSha256": "f921f47bbc7e2eb93447f43bea48406e6e91adcb05caf730bd7574a8192acaaa",
+      "reason": "Hong Kong poster: corrected labels and bars, 50 mm QR codes, larger small type. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "poster-2027-01-21-hong-kong-knowledge-gaps-and-mediated-access-viewer-390x844.png",
+      "afterSha256": "775bec4835cf66c78c347388d37abbd8e2ba9fb0c16b4c60e24e8083d2fffa2c",
+      "reason": "Hong Kong poster: corrected labels and bars, 50 mm QR codes, larger small type, Read first on phones. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "poster-_template-sheet-1280x720.png",
+      "afterSha256": "f0fd9cdabd13d06e44fb99103d6bc3c7abaa578c3c493f836acf99fbd6def58e",
+      "reason": "Poster template: 50 mm QR code, larger small type, green wash. Reviewed by Frédérick Madore, 2026-12-22."
+    },
+    {
+      "name": "poster-_template-viewer-390x844.png",
+      "afterSha256": "64c3ea3b4b562e999f6eeb3a7a9684f01585288f70d60e84f80043e9630d5aa7",
+      "reason": "Poster template: 50 mm QR code, Read first on phones. Reviewed by Frédérick Madore, 2026-12-22."
+    }
+  ]
 }

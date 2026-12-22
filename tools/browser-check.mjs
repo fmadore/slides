@@ -1,462 +1,275 @@
 #!/usr/bin/env node
-/* Browser checks for every deck, at the three standard viewport sizes.
+/* Browser checks for every deck, poster and reading edition.
  *
- * For each deck (every talks/<dir>/index.html) plus the landing page:
- *   • 1280×720  — no JS/page errors, no failed local resources, no slide
- *                 auto-fitted below the readability threshold (data-fit-fail),
- *                 no raw overflow on unfitted slides, and no WCAG 2.2 A/AA
- *                 failure axe-core can prove on any slide, its footer or the
- *                 open contents dialog (tools/lib/a11y.mjs)
+ * Each deck (every talks/<dir>/index.html) at the three standard sizes:
+ *   • 1280×720  — no slide auto-fitted below the readability threshold
+ *                 (data-fit-fail), no raw overflow on unfitted slides, no image
+ *                 that decodes to nothing, and no WCAG 2.2 A/AA failure
+ *                 axe-core can prove on any slide, its footer or the open
+ *                 contents dialog (tools/lib/a11y.mjs)
  *   • 844×390   — the persistent footer never covers slide content
  *   • 390×844   — reveal's scroll view stays off; the canvas fits horizontally;
  *                 no slide auto-fitted below the threshold under the narrow
  *                 (≤640px) chrome, whose tighter slide padding re-runs auto-fit
  *                 at a different scale than the desktop pass measures
+ * Each poster: sheet overflow, images and WCAG at 1280×720; the viewer at
+ * 390×844. Each published talk and poster: its reading edition
+ * (tools/lib/reader-check.mjs).
  *
- * Every page opened at every size also fails on page errors and on any local
- * resource answering HTTP >= 400 (tools/lib/runtime.mjs watchPage).
+ * Every page also fails on page errors and on any local resource answering
+ * HTTP >= 400 (tools/lib/runtime.mjs watchPage). These passes run with reduced
+ * motion, so no time goes into watching marks draw themselves.
  *
- * Then once, on the component catalogue: the motion switch — .no-draw must
- * zero --draw-run and reach every animated mark and every counting numeral;
- * the interaction journeys and the .barchart 2:1 geometry; and on the ZMO
- * starter, its contents rows and nav focus ring (tools/lib/interactions.mjs).
- * Reading editions of the selected published decks are checked too.
- * The landing page (1280×720 and 390×844) and the 404 page get the same axe
- * pass as the slides.
+ * Then once: the motion switch on the component catalogue, with motion on —
+ * marks must run and numerals roll to their authored value, and .no-draw and
+ * reduced motion must each still all of them; the interaction journeys, on the
+ * fixture deck in tools/fixtures/engine and the catalogue; the .barchart 2:1
+ * geometry; the ZMO starter's contents rows and nav focus ring; the landing
+ * page (every published page listed, WCAG at 1280×720 and 390×844) and the 404
+ * page. A run restricted to decks without _showcase skips the journeys.
  *
  * Usage:
- *   node tools/browser-check.mjs [--root DIR] [--screenshots DIR] [--decks a,b] [--artifacts DIR]
+ *   node tools/browser-check.mjs [--root DIR] [--decks a,b] [--posters a,b]
+ *                                [--concurrency N] [--artifacts DIR]
  *
  * --root defaults to the repository root (checks the source tree); pass a
- * build directory (e.g. _site) to check the publication build instead.
- * --screenshots captures representative template slides at all three sizes
- * (used by the visual-regression job). Requires playwright (npm i playwright
- * or a global install) and a chromium (npx playwright install chromium).
+ * build directory (e.g. _site) to check the publication build instead. Naming
+ * only decks skips posters and the other way round. --concurrency is how many
+ * checks run at once (default: one per CPU, 2 to 6). Requires `npm ci` and a
+ * chromium (npx playwright install chromium).
  *
  * Exit status: 1 if any check failed, else 0.
  */
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditDeck, axeFindings, checkContrastProbe } from './lib/a11y.mjs';
+import { checkArgs, intArg, selection, valueArg } from './lib/args.mjs';
 import { browserDiagnostics } from './lib/browser-diagnostics.mjs';
-import { checkReaders } from './lib/reader-check.mjs';
-import { checkBarchartGeometry, checkBrandChrome, checkInteractions } from './lib/interactions.mjs';
+import * as interactions from './lib/interactions.mjs';
+import { landingProblems, landingRows, publishedSlugs } from './lib/landing.mjs';
+import { checkMotionSwitch } from './lib/motion-check.mjs';
+import { brokenImages, openDeck, openPoster } from './lib/pages.mjs';
+import { checkReader } from './lib/reader-check.mjs';
+import * as regressions from './lib/runtime-regressions.mjs';
 import {
-  intArg,
-  launchChromium,
-  listDecks,
-  listPosters,
-  mapLimit,
-  startStaticServer,
-  valueArg,
-  watchPage,
+  defaultConcurrency, launchChromium, listDecks, listPosters, runInOrder, startStaticServer, watchPage,
 } from './lib/runtime.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const args = process.argv.slice(2);
+const args = checkArgs(process.argv.slice(2), {
+  valued: ['--root', '--decks', '--posters', '--concurrency', '--artifacts', '--executable-path', '--browser-channel'],
+});
 const ROOT = resolve(valueArg(args, '--root', REPO));
-const SHOT_DIR = valueArg(args, '--screenshots', null);
-const ONLY = valueArg(args, '--decks', null)?.split(',');
-const ONLY_POSTERS = valueArg(args, '--posters', null)?.split(',');
+const selected = selection(args);
+const CONCURRENCY = intArg(args, '--concurrency', defaultConcurrency());
 const diagnostics = browserDiagnostics(valueArg(args, '--artifacts', null));
-const CONCURRENCY = intArg(args, '--concurrency', 2);
-const EXECUTABLE_PATH = valueArg(args, '--executable-path', null);
-const BROWSER_CHANNEL = valueArg(args, '--browser-channel', null);
-
-const { chromium } = await import('playwright');
-
-const staticSite = await startStaticServer(ROOT, { noStore: true });
-const BASE = staticSite.base;
 
 // Every deck in talks/ and poster in posters/ (published and underscore-prefixed alike).
-const decks = ONLY_POSTERS && !ONLY ? [] : listDecks(ROOT, { includeDrafts: true, only: ONLY });
-const posters = ONLY && !ONLY_POSTERS ? [] : listPosters(ROOT, { includeDrafts: true, only: ONLY_POSTERS });
+const decks = listDecks(ROOT, { only: selected.decks });
+const posters = listPosters(ROOT, { only: selected.posters });
 
-const failures = [];
-function fail(where, msg) { failures.push({ where, msg }); diagnostics.capture(where, msg); console.log(`FAIL  ${where}: ${msg}`); }
-function ok(where, msg) { console.log(`ok    ${where}: ${msg}`); }
-
+const { chromium } = await import('playwright');
+const staticSite = await startStaticServer(ROOT, { noStore: true });
+const BASE = staticSite.base;
 const browser = await launchChromium(chromium, {
-  executablePath: EXECUTABLE_PATH,
-  channel: BROWSER_CHANNEL,
+  executablePath: valueArg(args, '--executable-path', null),
+  channel: valueArg(args, '--browser-channel', null),
 });
 
-async function newContext(options) {
-  return diagnostics.attach(await browser.newContext(options));
+let failures = 0;
+const jobs = [];
+/** Queue one check. It gets its own diagnostics and log; whatever it throws is
+ *  one failure of its own, captured before its pages close. */
+function job(name, run) {
+  jobs.push({ name, async run(log) {
+    const scope = diagnostics.scope();
+    const contexts = [];
+    const check = {
+      diagnostics: scope,
+      fail(where, msg) { failures += 1; scope.capture(where, msg); log.log(`FAIL  ${where}: ${msg}`); },
+      ok(where, msg) { log.log(`ok    ${where}: ${msg}`); },
+      /** A page of its own, still by default; its errors are reported when the check ends. */
+      async page(options) {
+        const context = await scope.attach(await browser.newContext({ reducedMotion: 'reduce', ...options }));
+        const page = await context.newPage();
+        page.setDefaultTimeout(30000);
+        contexts.push({ context, errors: await watchPage(page, BASE), size: `${options.viewport.width}×${options.viewport.height}` });
+        return page;
+      },
+      async axe(page, where, size) {
+        const findings = await axeFindings(page);
+        for (const finding of findings) check.fail(where, `a11y ${size}: ${finding}`);
+        if (!findings.length) check.ok(where, `${size} — no WCAG A/AA failures`);
+      },
+    };
+    try {
+      await run(check);
+    } catch (error) {
+      check.fail(name, error.stack || String(error));
+    } finally {
+      for (const { context, errors, size } of contexts) {
+        for (const error of errors) check.fail(name, `${size}: ${error}`);
+        await context.close();
+      }
+    }
+  } });
 }
 
-// Every openPage() caller reports `errors` (via failErrors) before closing: a
-// pass that drops them lets a missing local script, font or image through.
-async function openPage(ctx, url) {
-  const page = await ctx.newPage();
-  const errors = await watchPage(page, BASE);
-  await page.goto(url, { waitUntil: 'load', timeout: 30000 });
-  await page.evaluate(() => document.fonts ? document.fonts.ready : null);
-  await page.waitForTimeout(600);
-  return { page, errors };
+/** In the page: show a leaf slide as it finally stands, and measure it. */
+async function visitSlide({ index, images }) {
+  const leaf = window.DeckRuntime.leafSlides()[index];
+  const { h, v = 0 } = Reveal.getIndices(leaf);
+  Reveal.slide(h, v);
+  await window.DeckRuntime.settle();
+  while (Reveal.nextFragment()) { /* fragment-revealed content is laid out too */ }
+  const broken = [];
+  for (const image of images ? leaf.querySelectorAll('img[src]') : []) {
+    // A damaged file answers 200 and logs nothing; only decoding tells.
+    await Promise.race([image.decode().catch(() => {}), new Promise(done => setTimeout(done, 5000))]);
+    if (image.complete && image.naturalWidth === 0) broken.push(image.getAttribute('src'));
+  }
+  const overflows = !leaf.querySelector(':scope > .fit') &&
+    (leaf.scrollHeight > leaf.clientHeight + 2 || leaf.scrollWidth > leaf.clientWidth + 2);
+  return {
+    label: `#${h + 1}.${v}`,
+    fit: leaf.getAttribute('data-fit'),
+    fitFail: leaf.getAttribute('data-fit-fail'),
+    overflow: overflows ? `${leaf.scrollWidth}×${leaf.scrollHeight} in ${leaf.clientWidth}×${leaf.clientHeight}` : null,
+    footerOverlap: Math.round(leaf.getBoundingClientRect().bottom - document.querySelector('.deck-footer').getBoundingClientRect().top),
+    broken,
+  };
 }
-function failErrors(where, errors, scope = 'console') {
-  for (const e of errors) fail(where, `${scope}: ${e}`);
+async function visitAll(page) {
+  const count = await page.evaluate(() => window.DeckRuntime.leafSlides().length);
+  const slides = [];
+  for (let index = 0; index < count; index++) slides.push(await page.evaluate(visitSlide, { index, images: false }));
+  return slides;
 }
+const TRIM = '(trim it or add data-fit-allow)';
 
-const isDeckReady = () => typeof window.Reveal !== 'undefined' && Reveal.isReady && Reveal.isReady();
-
-async function checkDeck(deck) {
-  const url = `${BASE}/talks/${deck}/`;
+function deckJobs(deck) {
   const where = `talks/${deck}`;
+  const path = `talks/${deck}`;
 
-  // ---- 1280×720: errors, fit failures, raw overflow --------------------
-  {
-    const ctx = await newContext({ viewport: { width: 1280, height: 720 } });
-    const { page, errors } = await openPage(ctx, url);
-    await page.waitForFunction(isDeckReady, null, { timeout: 15000 }).catch(() => {});
-    const report = await page.evaluate(async () => {
-      const out = { fits: [], fitFails: [], overflows: [] };
-      for (const leaf of window.DeckRuntime.leafSlides()) {
-        const { h, v = 0 } = Reveal.getIndices(leaf);
-        Reveal.slide(h, v);
-        await window.DeckRuntime.settle();
-        // walk fragments so fragment-revealed content is laid out too
-        while (Reveal.nextFragment()) { /* step through */ }
-        const all = [leaf];
-        for (const s of all) {
-          const label = `#${h + 1}.${v}`;
-          if (s.hasAttribute('data-fit')) out.fits.push(`${label}×${s.getAttribute('data-fit')}`);
-          if (s.hasAttribute('data-fit-fail')) out.fitFails.push(`${label} scale ${s.getAttribute('data-fit-fail')}`);
-          if (!s.querySelector(':scope > .fit') &&
-              (s.scrollHeight > s.clientHeight + 2 || s.scrollWidth > s.clientWidth + 2)) {
-            out.overflows.push(`${label} (${s.scrollWidth}×${s.scrollHeight} in ${s.clientWidth}×${s.clientHeight})`);
-          }
-        }
-      }
-      return out;
-    }).catch(e => ({ error: String(e) }));
-    if (report.error) fail(where, `could not inspect slides: ${report.error}`);
-    else {
-      for (const f of report.fitFails) fail(where, `slide auto-fitted below threshold: ${f} (trim it or add data-fit-allow)`);
-      for (const o of report.overflows) fail(where, `slide overflows the 1280×720 canvas: ${o}`);
-      ok(where, `1280×720 — ${report.fits.length ? 'auto-fitted: ' + report.fits.join(', ') : 'no slide needed fitting'}`);
+  job(where, async check => {
+    const page = await check.page({ viewport: { width: 1280, height: 720 } });
+    await openDeck(page, BASE, path);
+    const slides = [];
+    const findings = await auditDeck(page, async index => {
+      const slide = await page.evaluate(visitSlide, { index, images: true });
+      slides.push(slide);
+      return slide.label;
+    });
+    for (const slide of slides) {
+      if (slide.fitFail !== null) check.fail(where, `slide auto-fitted below threshold: ${slide.label} scale ${slide.fitFail} ${TRIM}`);
+      if (slide.overflow) check.fail(where, `slide overflows the 1280×720 canvas: ${slide.label} (${slide.overflow})`);
+      for (const image of slide.broken) check.fail(where, `image shows nothing: ${slide.label} ${image}`);
     }
-    try {
-      const findings = await auditDeck(page);
-      for (const [slide, finding] of findings) fail(where, `a11y ${slide}: ${finding}`);
-      if (!findings.length) ok(where, '1280×720 — no WCAG A/AA failures on any slide or the contents dialog');
-    } catch (error) {
-      fail(where, `could not run the accessibility check: ${error.message}`);
-    }
-    failErrors(where, errors);
-    await ctx.close();
-  }
+    const fits = slides.filter(slide => slide.fit !== null).map(slide => `${slide.label}×${slide.fit}`);
+    check.ok(where, `1280×720 — ${fits.length ? 'auto-fitted: ' + fits.join(', ') : 'no slide needed fitting'}`);
+    for (const [slide, finding] of findings) check.fail(where, `a11y ${slide}: ${finding}`);
+    if (!findings.length) check.ok(where, '1280×720 — no WCAG A/AA failures on any slide or the contents dialog');
+  });
 
-  // ---- 844×390: footer must never cover slide content -------------------
-  {
-    const ctx = await newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
-    const { page, errors } = await openPage(ctx, url);
-    await page.waitForFunction(isDeckReady, null, { timeout: 15000 }).catch(() => {});
-    const bad = await page.evaluate(async () => {
-      const footer = document.querySelector('.deck-footer').getBoundingClientRect();
-      const out = [];
-      for (const leaf of window.DeckRuntime.leafSlides()) {
-        const { h, v = 0 } = Reveal.getIndices(leaf);
-        Reveal.slide(h, v);
-        await window.DeckRuntime.settle();
-        const r = Reveal.getCurrentSlide().getBoundingClientRect();
-        if (r.bottom > footer.top + 1) out.push(`#${h + 1} (+${Math.round(r.bottom - footer.top)}px)`);
-      }
-      return out;
-    }).catch(() => ['inspect error']);
-    if (bad.length) fail(where, `844×390 — footer overlaps slides: ${bad.join(', ')}`);
-    else ok(where, '844×390 — footer clear of all slides');
-    failErrors(where, errors, '844×390');
-    await ctx.close();
-  }
+  job(where, async check => {
+    const page = await check.page({ viewport: { width: 844, height: 390 }, hasTouch: true });
+    await openDeck(page, BASE, path);
+    const covered = (await visitAll(page)).filter(slide => slide.footerOverlap > 1);
+    if (covered.length) check.fail(where, `844×390 — footer overlaps slides: ${covered.map(slide => `${slide.label} (+${slide.footerOverlap}px)`).join(', ')}`);
+    else check.ok(where, '844×390 — footer clear of all slides');
+  });
 
-  // ---- 390×844: fixed canvas, no scroll view, no horizontal clipping ----
-  {
-    const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const { page, errors } = await openPage(ctx, url);
-    await page.waitForFunction(isDeckReady, null, { timeout: 15000 }).catch(() => {});
-    // Auto-fit only measures once webfonts settle; wait so the walk below sees
-    // real data-fit stamps instead of racing them.
-    await page.evaluate(() => document.fonts.ready).catch(() => {});
-    const r = await page.evaluate(async () => {
-      const scroll = !!document.querySelector('.reveal.reveal-scroll');
-      const rect = document.querySelector('.slides').getBoundingClientRect();
-      // The ≤640px chrome tightens --slide-pad-x, so auto-fit lands at a
-      // different scale here than the 1280×720 pass measures — walk the deck
-      // so a narrow-only data-fit-fail surfaces in CI, not in someone's hand.
-      const fitFails = [];
-      for (const leaf of window.DeckRuntime.leafSlides()) {
-        const { h, v = 0 } = Reveal.getIndices(leaf);
-        Reveal.slide(h, v);
-        await window.DeckRuntime.settle();
-        for (const s of [leaf]) {
-          if (s.hasAttribute('data-fit-fail')) fitFails.push(`#${h + 1} scale ${s.getAttribute('data-fit-fail')}`);
-        }
-      }
-      return { scroll, left: rect.left, right: rect.right, vw: innerWidth, fitFails };
-    }).catch(() => null);
-    if (!r) fail(where, '390×844 — could not inspect');
-    else {
-      if (r.scroll) fail(where, '390×844 — reveal switched to scroll view');
-      if (r.left < -1 || r.right > r.vw + 1) fail(where, `390×844 — canvas clipped horizontally (${Math.round(r.left)}..${Math.round(r.right)} in ${r.vw})`);
-      for (const f of r.fitFails) fail(where, `390×844 — slide auto-fitted below threshold: ${f} (trim it or add data-fit-allow)`);
-      if (!r.scroll && r.left >= -1 && r.right <= r.vw + 1 && !r.fitFails.length) ok(where, '390×844 — fixed canvas, no clipping, no fit failures');
-    }
-    failErrors(where, errors, '390×844');
-    await ctx.close();
-  }
+  job(where, async check => {
+    const page = await check.page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await openDeck(page, BASE, path);
+    // The ≤640px chrome tightens --slide-pad-x, so auto-fit lands at a
+    // different scale here than the 1280×720 pass measures — walk the deck so a
+    // narrow-only data-fit-fail surfaces in CI, not in someone's hand.
+    const tight = (await visitAll(page)).filter(slide => slide.fitFail !== null);
+    const canvas = await page.evaluate(() => {
+      const { left, right } = document.querySelector('.slides').getBoundingClientRect();
+      return { left, right, width: innerWidth, scroll: !!document.querySelector('.reveal.reveal-scroll') };
+    });
+    const clipped = canvas.left < -1 || canvas.right > canvas.width + 1;
+    if (canvas.scroll) check.fail(where, '390×844 — reveal switched to scroll view');
+    if (clipped) check.fail(where, `390×844 — canvas clipped horizontally (${Math.round(canvas.left)}..${Math.round(canvas.right)} in ${canvas.width})`);
+    for (const slide of tight) check.fail(where, `390×844 — slide auto-fitted below threshold: ${slide.label} scale ${slide.fitFail} ${TRIM}`);
+    if (!canvas.scroll && !clipped && !tight.length) check.ok(where, '390×844 — fixed canvas, no clipping, no fit failures');
+  });
 }
 
-async function checkPoster(slug) {
-  const url = `${BASE}/posters/${slug}/`;
+function posterJobs(slug) {
   const where = `posters/${slug}`;
+  job(where, async check => {
+    const page = await check.page({ viewport: { width: 1280, height: 720 } });
+    await openPoster(page, BASE, where);
+    const metrics = await page.evaluate(() => window.PosterRuntime.metrics());
+    if (metrics.overflow) {
+      check.fail(where, `poster overflows ${metrics.size} sheet (sheet +${metrics.sheetOverflowX}×${metrics.sheetOverflowY}px, body +${metrics.bodyOverflowX}×${metrics.bodyOverflowY}px)`);
+    } else check.ok(where, `1280×720 — ${metrics.size} sheet fits cleanly (body fill ${metrics.fillPercent}%)`);
+    for (const image of await brokenImages(page)) check.fail(where, `image shows nothing: ${image}`);
+    await check.axe(page, where, '1280×720');
+  });
+  job(where, async check => {
+    const page = await check.page({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    await openPoster(page, BASE, where);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (overflow > 1) check.fail(where, `390×844 — page overflows horizontally by ${overflow}px`);
+    else check.ok(where, '390×844 — fits phone viewport');
+  });
+}
 
-  // ---- 1280×720: errors, physical sheet overflow, WCAG A/AA ----------------
-  {
-    const ctx = await newContext({ viewport: { width: 1280, height: 720 } });
-    const { page, errors } = await openPage(ctx, url);
-    await page.waitForFunction(() => Boolean(window.PosterRuntime?.ready), null, { timeout: 15000 }).catch(() => {});
-    const metrics = await page.evaluate(async () => {
-      if (!window.PosterRuntime) return { error: 'PosterRuntime missing' };
-      await window.PosterRuntime.ready;
-      return window.PosterRuntime.metrics();
-    }).catch(e => ({ error: String(e) }));
-    if (metrics.error) fail(where, `could not inspect poster: ${metrics.error}`);
-    else if (metrics.overflow) {
-      fail(where, `poster overflows ${metrics.size} sheet (sheet +${metrics.sheetOverflowX}×${metrics.sheetOverflowY}px, body +${metrics.bodyOverflowX}×${metrics.bodyOverflowY}px)`);
-    } else {
-      ok(where, `1280×720 — ${metrics.size} sheet fits cleanly (body fill ${metrics.fillPercent}%)`);
-    }
-    try {
-      const findings = await axeFindings(page);
-      for (const finding of findings) fail(where, `a11y 1280×720: ${finding}`);
-      if (!findings.length) ok(where, '1280×720 — no WCAG A/AA failures');
-    } catch (error) {
-      fail(where, `could not run the accessibility check: ${error.message}`);
-    }
-    failErrors(where, errors, '1280×720');
-    await ctx.close();
-  }
-
-  // ---- 390×844: viewer fits phone viewport without horizontal overflow -----
-  {
-    const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const { page, errors } = await openPage(ctx, url);
-    await page.waitForFunction(() => Boolean(window.PosterRuntime?.ready), null, { timeout: 15000 }).catch(() => {});
-    await page.evaluate(() => window.PosterRuntime?.ready).catch(() => {});
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 999);
-    if (overflow > 1) fail(where, `390×844 — page overflows horizontally by ${overflow}px`);
-    else ok(where, '390×844 — fits phone viewport');
-    failErrors(where, errors, '390×844');
-    await ctx.close();
-  }
-
-  // ---- reading edition (for published posters) -----------------------------
-  if (!slug.startsWith('_') && existsSync(join(ROOT, 'posters', slug, 'read.html'))) {
-    const ctx = await newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-    const { page, errors } = await openPage(ctx, `${url}read.html`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth).catch(() => 999);
-    if (overflow > 1) fail(`${where}/read.html`, `390×844 — reader overflows horizontally by ${overflow}px`);
-    else ok(`${where}/read.html`, '390×844 — reader fits phone viewport');
-    try {
-      const findings = await axeFindings(page);
-      for (const finding of findings) fail(`${where}/read.html`, `a11y: ${finding}`);
-      if (!findings.length) ok(`${where}/read.html`, 'no WCAG A/AA failures');
-    } catch (error) {
-      fail(`${where}/read.html`, `could not run the accessibility check: ${error.message}`);
-    }
-    failErrors(`${where}/read.html`, errors);
-    await ctx.close();
+decks.forEach(deckJobs);
+posters.forEach(posterJobs);
+for (const [collection, slugs] of [['talks', decks], ['posters', posters]]) {
+  for (const slug of slugs.filter(slug => !slug.startsWith('_'))) {
+    job(`${collection}/${slug}/read.html`, check => checkReader({ browser, root: ROOT, base: BASE, path: `${collection}/${slug}`, ...check }));
   }
 }
 
-await mapLimit(decks, CONCURRENCY, checkDeck);
-await mapLimit(posters, CONCURRENCY, checkPoster);
-if (decks.length) await checkReaders({ browser, root: ROOT, base: BASE, fail, ok, diagnostics, only: ONLY });
+/** Checks that throw on failure and return what they proved. */
+const journey = (name, run) => job(name, async check => check.ok(name, await run(browser, BASE, check.diagnostics)));
 if (decks.includes('_showcase')) {
-  try { await checkInteractions(browser, BASE, diagnostics); }
-  catch (error) { fail('interactions', error.stack || String(error)); }
-  try { await checkBarchartGeometry(browser, BASE, diagnostics); }
-  catch (error) { fail('barchart geometry', error.stack || String(error)); }
+  journey('interactions', interactions.checkInteractions);
+  journey('landing filters', interactions.checkLandingFilters);
+  journey('frame handshake and scroll panel', interactions.checkFrameHandshake);
+  journey('barchart geometry', interactions.checkBarchartGeometry);
+  journey('layout and touch regressions', regressions.checkRuntimeRegressions);
+  journey('live frames', regressions.checkLiveFrames);
+  journey('numbering, remote keys, washes', regressions.checkNumberingAndRemote);
+  journey('print fit', regressions.checkPrintFitRemeasure);
 }
 // The measured contrast behind every a11y pass above: prove it still bites.
-try { await checkContrastProbe(browser); ok('contrast probe', 'undecided contrast is measured: a failing fixture fails, a passing one passes'); }
-catch (error) { fail('contrast probe', error.stack || String(error)); }
+journey('contrast probe', checkContrastProbe);
 // The ZMO skin's chrome, on its starter: with the interaction run, or alone.
 if (decks.includes('_template-zmo') || (decks.includes('_showcase') && existsSync(join(ROOT, 'talks', '_template-zmo', 'index.html')))) {
-  try { await checkBrandChrome(browser, BASE, diagnostics); }
-  catch (error) { fail('brand chrome', error.stack || String(error)); }
+  journey('brand chrome', interactions.checkBrandChrome);
 }
+// Motion on: the only pass that watches the signature draw itself.
+const catalogue = ['_showcase', '_template'].find(deck => existsSync(join(ROOT, 'talks', deck, 'index.html')));
+if (catalogue) journey(`talks/${catalogue}: motion switch`, (...common) => checkMotionSwitch(...common, catalogue));
 
-// ---- landing page and 404 ---------------------------------------------------
-{
-  const ctx = await newContext({ viewport: { width: 1280, height: 720 } });
-  const { page, errors } = await openPage(ctx, `${BASE}/`);
-  const talks = await page.evaluate(() => document.querySelectorAll('li.talk').length);
-  if (talks < 1) fail('index.html', 'landing page lists no talks');
-  else ok('index.html', `landing page lists ${talks} talks`);
-  failErrors('index.html', errors);
-  await ctx.close();
-}
-for (const [path, width, height] of [['/', 1280, 720], ['/', 390, 844], ['/404.html', 1280, 720]]) {
-  const where = path === '/' ? 'index.html' : path.slice(1);
-  if (!existsSync(join(ROOT, path === '/' ? 'index.html' : path.slice(1)))) continue;
-  const ctx = await newContext({ viewport: { width, height } });
-  const { page, errors } = await openPage(ctx, `${BASE}${path}`);
-  try {
-    const findings = await axeFindings(page);
-    for (const finding of findings) fail(where, `a11y ${width}×${height}: ${finding}`);
-    if (!findings.length) ok(where, `${width}×${height} — no WCAG A/AA failures`);
-  } catch (error) {
-    fail(where, `could not run the accessibility check: ${error.message}`);
-  }
-  failErrors(where, errors, `${width}×${height}`);
-  await ctx.close();
-}
-
-// ---- the one stiller: .no-draw has to reach every animated mark -----------
-// The opt-out no deck applies is the opt-out nothing exercises. `--draw-run` is
-// the single property print, `?print-pdf`, prefers-reduced-motion and .no-draw
-// all throw, and the promise is that throwing it stills the whole signature.
-// This measures the catalogue twice — switch off, then on — so a mark that
-// stopped reading the switch shows up, and so does a theme that quietly lost
-// its motion: a run that counts zero animated marks proves nothing and fails.
-{
-  const stillDeck = existsSync(join(ROOT, 'talks', '_showcase', 'index.html')) ? '_showcase' : '_template';
-  const where = `talks/${stillDeck}`;
-  const ctx = await newContext({
-    viewport: { width: 1280, height: 720 },
-    reducedMotion: 'no-preference',   // the switch under test must be the only one thrown
+job('index.html', async check => {
+  const page = await check.page({ viewport: { width: 1280, height: 720 } });
+  await page.goto(`${BASE}/`, { waitUntil: 'load' });
+  const published = { talks: publishedSlugs(ROOT, 'talks'), posters: publishedSlugs(ROOT, 'posters') };
+  const problems = landingProblems(await landingRows(page), published);
+  for (const problem of problems) check.fail('index.html', problem);
+  if (!problems.length) check.ok('index.html', `landing page lists all ${published.talks.length} talks and ${published.posters.length} poster(s)`);
+});
+for (const [path, width, height] of [['index.html', 1280, 720], ['index.html', 390, 844], ['404.html', 1280, 720]]) {
+  if (!existsSync(join(ROOT, path))) continue;
+  job(path, async check => {
+    const page = await check.page({ viewport: { width, height } });
+    await page.goto(`${BASE}/${path === 'index.html' ? '' : path}`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await check.axe(page, path, `${width}×${height}`);
   });
-  const { page, errors } = await openPage(ctx, `${BASE}/talks/${stillDeck}/`);
-  await page.waitForFunction(isDeckReady, null, { timeout: 15000 }).catch(() => {});
-  const report = await page.evaluate(() => {
-    const ms = value => {
-      const n = parseFloat(value);
-      return isNaN(n) ? 0 : (/ms$/.test(String(value).trim()) ? n : n * 1000);
-    };
-    const label = (el, pseudo) => {
-      const cls = el.getAttribute && el.getAttribute('class');
-      return `${el.tagName.toLowerCase()}${cls ? '.' + cls.trim().split(/\s+/).join('.') : ''}${pseudo || ''}`;
-    };
-    // Every animated mark on a slide, including the ::before/::after the
-    // signature actually draws its rules and plates with.
-    const marksOn = slide => {
-      const out = [];
-      for (const el of [slide, ...slide.querySelectorAll('*')]) {
-        for (const pseudo of [null, '::before', '::after']) {
-          const cs = getComputedStyle(el, pseudo);
-          if (!cs.animationName || cs.animationName === 'none') continue;
-          out.push({
-            what: label(el, pseudo),
-            name: cs.animationName,
-            longest: Math.max(...cs.animationDuration.split(',').map(ms)),
-          });
-        }
-      }
-      return out;
-    };
-    const walk = () => {
-      const slides = [];
-      const hs = Reveal.getHorizontalSlides();
-      for (let h = 0; h < hs.length; h++) {
-        Reveal.slide(h, 0);
-        while (Reveal.nextFragment()) { /* fragment-revealed marks count too */ }
-        const slide = Reveal.getCurrentSlide();
-        slides.push({
-          h: h + 1,
-          drawRun: getComputedStyle(slide).getPropertyValue('--draw-run').trim(),
-          marks: marksOn(slide),
-          // deck.js reads the same property before starting a count, so the JS
-          // half is measured here too: nothing may still be rolling.
-          rolling: [...slide.querySelectorAll('[data-count]')]
-            .filter(el => el._countRAF)
-            .map(el => label(el, null)),
-          counts: slide.querySelectorAll('[data-count]').length,
-        });
-      }
-      return slides;
-    };
-    const moving = walk();
-    document.querySelector('.reveal').classList.add('no-draw');
-    const still = walk();
-    return { moving, still };
-  }).catch(error => ({ error: String(error) }));
-
-  if (report.error) {
-    fail(where, `could not measure the motion switch: ${report.error}`);
-  } else {
-    const count = slides => slides.reduce((n, s) => n + s.marks.length, 0);
-    const running = slides => slides.flatMap(s => s.marks
-      .filter(m => m.longest > 0).map(m => `#${s.h} ${m.what} (${m.name})`));
-    const marks = count(report.moving);
-    const drew = running(report.moving).length;
-    const stillRunning = running(report.still);
-    const notZeroed = report.still.filter(s => s.drawRun !== '0s').map(s => `#${s.h} (${s.drawRun})`);
-    const rolling = report.still.flatMap(s => s.rolling.map(w => `#${s.h} ${w}`));
-    const counters = report.moving.reduce((n, s) => n + s.counts, 0);
-
-    if (!marks || !drew) {
-      fail(where, `motion switch: found ${marks} animated mark(s), ${drew} of them running — ` +
-                  'nothing to still, so this check would pass on a theme with no signature left');
-    }
-    if (!counters) fail(where, 'motion switch: no [data-count] numerals in the catalogue to still');
-    for (const m of notZeroed) fail(where, `motion switch: .no-draw left --draw-run at ${m}`);
-    for (const m of stillRunning) fail(where, `motion switch: .no-draw did not reach ${m}`);
-    for (const m of rolling) fail(where, `motion switch: a count is still rolling under .no-draw — ${m}`);
-    if (marks && drew && counters && !notZeroed.length && !stillRunning.length && !rolling.length) {
-      ok(where, `motion switch — .no-draw stills all ${drew} animated mark(s) and ${counters} count(s)`);
-    }
-  }
-  failErrors(where, errors, 'motion switch');
-  await ctx.close();
 }
 
-// ---- representative screenshots (visual regression source) ----------------
-// Capture the component catalogue: talks/_showcase where it exists, falling
-// back to talks/_template for older trees (before the starter/catalogue split).
-if (SHOT_DIR) {
-  mkdirSync(SHOT_DIR, { recursive: true });
-  const shotDeck = existsSync(join(ROOT, 'talks', '_showcase', 'index.html')) ? '_showcase' : '_template';
-  const fallbackShots = [
-    { name: 'cover', index: 0 },
-    { name: 'index', index: 1 },
-    { name: 'divider', index: 2 },
-    { name: 'content', index: 3 },
-    { name: 'data-viz', index: 19 },
-    { name: 'closing', index: 23 },
-  ];
-  for (const [w, h] of [[1280, 720], [844, 390], [390, 844]]) {
-    const ctx = await newContext({ viewport: { width: w, height: h } });
-    const { page, errors } = await openPage(ctx, `${BASE}/talks/${shotDeck}/`);
-    await page.waitForFunction(isDeckReady, null, { timeout: 15000 }).catch(() => {});
-    const markedShots = await page.evaluate(() => Reveal.getHorizontalSlides()
-      .map((slide, index) => ({ name: slide.dataset.visualTest, index }))
-      .filter(shot => shot.name));
-    const shots = markedShots.length ? markedShots : fallbackShots;
-    for (const shot of shots) {
-      const current = await page.evaluate(i => {
-        Reveal.slide(i, 0);
-        return Reveal.getIndices().h;
-      }, shot.index);
-      if (current !== shot.index) {
-        fail('screenshots', `${shotDeck}: could not select visual-test slide ${shot.name} (#${shot.index + 1})`);
-        continue;
-      }
-      await page.waitForTimeout(1800); // let transitions, rule-draw and count-ups settle
-      await page.screenshot({ path: join(SHOT_DIR, `catalogue-${shot.name}-${w}x${h}.png`) });
-    }
-    failErrors('screenshots', errors, `${shotDeck} @ ${w}×${h}`);
-    await ctx.close();
-    console.log(`ok    screenshots: ${shotDeck} @ ${w}×${h} → ${SHOT_DIR}`);
-  }
-}
-
+await runInOrder(jobs, CONCURRENCY);
 await browser.close();
 await staticSite.close();
-console.log(failures.length
-  ? `\nbrowser-check: ${failures.length} failure(s)`
-  : '\nbrowser-check: all checks passed');
-process.exit(failures.length ? 1 : 0);
+console.log(failures ? `\nbrowser-check: ${failures} failure(s)` : '\nbrowser-check: all checks passed');
+process.exit(failures ? 1 : 0);

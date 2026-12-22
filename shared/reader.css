@@ -50,7 +50,7 @@ a:hover { color: var(--navy); }
 .callout-label { margin-top: 0; margin-bottom: .4rem; }
 .lead, .subtitle, .statement-body { font-size: 1.5rem; line-height: 1.4; }
 .statement-body { font-weight: 650; }
-.small, figcaption, .attribution, .evidence-caption { color: var(--ink-soft); font-size: 1.12rem; }
+.small, figcaption, .attribution, .evidence-caption, .reader-affiliation, .reader-figure { color: var(--ink-soft); font-size: 1.12rem; }
 .byline > span, .author > span, .depth-name, .depth-desc, .idx-title, .idx-desc { display: block; }
 .byline { margin-block: 1rem; }
 .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; margin-block: 1rem; }

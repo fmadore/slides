@@ -15,6 +15,7 @@
    Keyboard:  ←/→ navigate · G jump to slide (type a number, Enter) · T table of
               contents · O overview · F fullscreen · S speaker notes
               Ctrl/Cmd+Shift+F search across slides · ? help · Esc closes overlays
+              Page Up/Down (a presenter remote) closes an overlay and moves on
    ============================================================================= */
 (function () {
   "use strict";
@@ -224,6 +225,15 @@
     return !!sec && sec.getAttribute("data-visibility") === "uncounted";
   }
   function pad2(n) { return String(n).padStart(2, "0"); }
+  /* The horizontal slide a leaf belongs to: its stack, or the slide itself.
+     A vertical stack is one stop on the main line, so its slides share one
+     number wherever the deck numbers itself. Recorded at boot, because reveal's
+     print view lifts every slide out of its stack into a page of its own. */
+  var stackOf = new Map();
+  function recordStacks() {
+    leafSlides().forEach(function (sec) { stackOf.set(sec, sec.parentElement.closest(".slides section") || sec); });
+  }
+  function mainLineSlide(sec) { return stackOf.get(sec) || sec; }
   /* The counted folio at a horizontal index: {cur, total} over the counted
      slides alone. On an annexe slide cur is the last counted slide before it. */
   function countedFolio(h) {
@@ -246,25 +256,26 @@
      pages read A01, A02 … The alternative — repeating the closing page's
      "25 / 25" across every annexe page — would read as a printing fault where
      a plainly different mark reads as a decision, and this way the reader can
-     see at a glance where the talk ended. */
+     see at a glance where the talk ended.
+     The pages of a vertical stack share their number, as they do in the footer:
+     counting them one by one put every later page of the PDF ahead of the slide
+     it records, so "13" meant one slide in the room and another on paper. */
   function buildPrintImprints() {
     var pages = document.querySelectorAll(".reveal .slides .pdf-page");
     if (!pages.length) return;
-    var counted = 0;
+    var folios = new Map(), counted = 0, annexe = 0;
     Array.prototype.forEach.call(pages, function (page) {
-      if (!isUncounted(page.querySelector("section"))) counted++;
+      var top = mainLineSlide(page.querySelector("section"));
+      if (!folios.has(top)) folios.set(top, isUncounted(top) ? "A" + pad2(++annexe) : pad2(++counted));
     });
     var total = pad2(counted);
     var title = escapeHTML(CFG.talkShort || CFG.talkTitle || "");
     if (CFG.venue) title += " · " + escapeHTML(CFG.venue);
-    var n = 0, annexe = 0;
     Array.prototype.forEach.call(pages, function (page) {
       var sec = page.querySelector("section");
-      // The folios advance for every page, so a page that already carries an
-      // imprint (a re-run of the pass) cannot shift the numbering behind it.
-      var folio = isUncounted(sec) ? "A" + pad2(++annexe)
-                                   : pad2(++n) + "<span> / </span>" + total;
-      if (page.querySelector(".pdf-imprint")) return;
+      if (page.querySelector(".pdf-imprint")) return; // a re-run of the pass
+      var top = mainLineSlide(sec);
+      var folio = folios.get(top) + (isUncounted(top) ? "" : "<span> / </span>" + total);
       var field = fieldOf(sec);
       var mark = elem(
         '<div class="pdf-imprint' + (field ? " on-dark" : "") + '"' +
@@ -393,6 +404,19 @@
     tocLastFocus = null;
   }
   function toggleTOC(){ if (overlay) (overlay.classList.contains("open") ? closeTOC() : openTOC()); }
+  /* A presenter remote sends Page Down / Page Up and nothing else, so over an
+     open overlay those two must still move the talk: close it, then step.
+     Swallowed, they left the presenter pressing a dead button at the lectern
+     (the scroll panels make the same exception). The step goes through reveal's
+     own key handler, so a deck that binds the keys itself keeps its binding. */
+  function remoteKey(e, close) {
+    if (e.key !== "PageDown" && e.key !== "PageUp") return false;
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    e.preventDefault(); e.stopPropagation();
+    close();
+    Reveal.triggerKey(e.key === "PageDown" ? 34 : 33);
+    return true;
+  }
   /* While the TOC is open, keys must act on the DIALOG, never on the deck
      behind it: Tab is trapped inside, arrows move between entries, Escape
      closes, and everything else is stopped before reveal's own key handler.
@@ -401,6 +425,7 @@
     if (!overlay || !overlay.classList.contains("open")) return;
     if (e.key === "Tab") { trapTOCFocus(e); e.stopPropagation(); return; }
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeTOC(); return; }
+    if (remoteKey(e, closeTOC)) return;
     // The dialog's own footer names T and O, so both have to work from inside
     // it rather than be swallowed with every other key: T is the same toggle
     // that opened the contents, and O hands over to reveal's overview.
@@ -643,7 +668,7 @@
   }
   function slideRef(sec) {
     var hSlides = Reveal.getHorizontalSlides ? Reveal.getHorizontalSlides() : [];
-    var i = hSlides.indexOf(sec);
+    var i = hSlides.indexOf(mainLineSlide(sec));
     var title = sec.querySelector("h1, h2, h3");
     return "#" + (i >= 0 ? i + 1 : "?") + (title ? " (“" + title.textContent.trim().slice(0, 40) + "”)" : "");
   }
@@ -832,8 +857,8 @@
   /* ---- image lightbox: view a figure/screenshot full-screen ----------------
      Fully keyboard-operable: every zoomable image is a focusable control that
      opens with Enter/Space; the dialog focuses its close button, traps Tab,
-     navigates with the arrow keys, closes with Escape, and returns focus to
-     the originating image. hidden/inert state mirrors the visual state. ------ */
+     navigates with the arrow keys or its previous/next buttons, closes with
+     Escape, and returns focus to the originating image. hidden/inert state mirrors the visual state. ------ */
   /* Reveal 5.2+ ships a lightbox of its own, opened by data-preview-image /
      -video / -link on any element inside .slides — the way to show a screencast
      or an on-demand live site, which this viewer (images, one <img src>) cannot.
@@ -863,6 +888,10 @@
     lightbox = elem(
       '<div class="deck-lightbox" role="dialog" aria-modal="true" aria-label="' + STR.imageViewer + '">' +
         '<button class="lightbox-close" aria-label="' + STR.imageClose + '">' + ICON.close + "</button>" +
+        (list.length > 1
+          ? '<button class="lightbox-prev" aria-label="' + STR.imagePrev + '" title="' + STR.imagePrev + ' (←)">' + ICON.prev + "</button>" +
+            '<button class="lightbox-next" aria-label="' + STR.imageNext + '" title="' + STR.imageNext + ' (→)">' + ICON.next + "</button>"
+          : "") +
         '<figure class="lightbox-figure"><img alt=""><figcaption></figcaption></figure>' +
       "</div>"
     );
@@ -871,6 +900,11 @@
     lbImg = lightbox.querySelector("img");
     var lbCap = lightbox.querySelector("figcaption");
     var lbClose = lightbox.querySelector(".lightbox-close");
+    var lbControls = Array.from(lightbox.querySelectorAll("button"));
+    [[".lightbox-prev", -1], [".lightbox-next", 1]].forEach(function (pair) {
+      var button = lightbox.querySelector(pair[0]);
+      if (button) button.addEventListener("click", function (e) { e.stopPropagation(); showAt(curIdx + pair[1]); });
+    });
     var curIdx = -1, lbLastFocus = null, request = 0;
     lbCap.setAttribute("aria-live", "polite");
     function showAt(i) {
@@ -933,9 +967,11 @@
       // Tab stays available so the dialog is keyboard-traversable — trap it inside.
       if (e.key === "Tab") {
         e.preventDefault(); e.stopPropagation();
-        lbClose.focus();
+        var at = lbControls.indexOf(document.activeElement);
+        lbControls[(at + (e.shiftKey ? -1 : 1) + lbControls.length) % lbControls.length].focus();
         return;
       }
+      if (remoteKey(e, closeLightbox)) return;
       e.stopPropagation(); // never drive the deck behind the lightbox
       if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
       else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); showAt(curIdx + 1); }
@@ -1365,6 +1401,7 @@
     initToggles();
     lazifyFrames();   // live iframes load only when their slide becomes visible
 
+    recordStacks();   // before Reveal.initialize: the print view breaks stacks up
     leafSlides().forEach(function (slide, i) {
       if (slide.id) return;
       var label = slide.dataset.toc || (slide.querySelector("h1,h2") || {}).textContent || "slide";
