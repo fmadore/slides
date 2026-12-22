@@ -221,6 +221,90 @@ export async function checkInteractions(browser, base, diagnostics = null) {
   }
 }
 
+/** The landing page: the words on the slides, and the talk that comes next. */
+export async function checkSlideSearch(browser, base, diagnostics = null) {
+  const ctx = await hermeticContext(browser, base, { diagnostics, label: 'slide-search', ...DESKTOP });
+  try {
+    const page = await ctx.newPage();
+    const asked = [];
+    page.on('request', request => { if (request.url().endsWith('/search.json')) asked.push(request.url()); });
+    await page.goto(base);
+    // The index is fetched only for somebody who searches.
+    assert.deepEqual(asked, []);
+    const { talks } = await page.evaluate(() => fetch('search.json').then(answer => answer.json()));
+    asked.length = 0;
+    const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const slides = talks.flatMap(talk => talk.slides.map(slide => ({ ...slide, talk })));
+    const holding = word => slides.filter(slide => plain(slide.title).includes(word) || plain(slide.text).includes(word));
+    // Whichever talks are published: an accented word that few slides hold.
+    const word = slides.flatMap(slide => slide.text.split(/[^\p{L}]+/u))
+      .find(word => word.length > 5 && plain(word) !== word.toLowerCase() && holding(plain(word)).length < 6);
+    assert.ok(word, 'no accented word to search for');
+    const expected = holding(plain(word));
+    const q = page.locator('#f-q'), hits = page.locator('#slide-hits li');
+    await q.fill(plain(word));
+    await hits.first().waitFor();
+    assert.equal(await hits.count(), expected.length);
+    assert.equal(plain(await page.locator('#slide-hits mark').first().textContent()), plain(word));
+    assert.equal(await page.locator('#no-match').isVisible(), false, 'slides were found, so "no match" must not show');
+    assert.ok((await page.locator('#slide-jump').textContent()).startsWith(`${expected.length} slide`));
+    const target = await hits.first().locator('a').getAttribute('href');
+    assert.equal(target, `talks/${expected[0].talk.slug}/index.html#/${expected[0].at}`);
+    // A long list opens on demand, and the keyboard goes on where it stopped.
+    const many = ['e', 'a', 'i'].flatMap(a => ['n', 's', 't'].map(b => a + b)).find(pair => holding(pair).length > 12);
+    await q.fill(many);
+    await page.waitForFunction(count => document.getElementById('slide-count').textContent.startsWith(`${count} `), holding(many).length);
+    assert.equal(await hits.count(), 12);
+    await page.locator('#more-slides').click();
+    await page.waitForFunction(() => document.activeElement?.closest('#slide-hits li'));
+    assert.equal(await hits.count(), holding(many).length);
+    assert.equal(await hits.nth(12).locator('a').evaluate(link => link === document.activeElement), true);
+    // The filters narrow the slides as they narrow the talks.
+    const lang = talks[0].lang;
+    await page.locator('#f-lang').selectOption(lang.slice(0, 2));
+    await page.waitForFunction(count => document.getElementById('slide-count').textContent.startsWith(`${count} `),
+      holding(many).filter(slide => slide.talk.lang === lang).length);
+    await page.locator('#f-lang').selectOption('');
+    await q.fill('no-such-words-123456');
+    await page.locator('#no-match').waitFor();
+    assert.equal(await page.locator('#slide-results').isVisible(), false);
+    assert.equal(asked.length, 1, 'the index is fetched once');
+    // The address opens the slide the text stands on.
+    await page.goto(`${base}/${target}`);
+    await page.waitForFunction(() => window.DeckRuntime?.ready && window.Reveal?.isReady());
+    await page.evaluate(() => window.DeckRuntime.ready);
+    assert.ok(plain(await page.evaluate(() => Reveal.getCurrentSlide().textContent)).includes(plain(word)), `${target} opens another slide`);
+
+    // The next talk, on days around the first and the last one.
+    const dates = [...new Set(talks.map(talk => talk.slug.slice(0, 10)))].sort();
+    const lineOn = async day => {
+      const visit = await ctx.newPage();
+      await visit.clock.setFixedTime(new Date(`${day}T09:00:00`));
+      await visit.goto(base);
+      const line = visit.locator('#next-talk');
+      const seen = await line.isVisible() ? await line.textContent() : '';
+      const href = seen && await line.locator('a').first().getAttribute('href');
+      await visit.close();
+      return { seen, href };
+    };
+    const [first] = dates;
+    assert.match((await lineOn('2001-01-01')).href, new RegExp(`^(talks|posters)/${first}`));
+    assert.match((await lineOn(first)).seen, /^Today/);
+    assert.equal((await lineOn('2999-01-01')).seen, '');
+    // Without the index the page still searches its talks.
+    const offline = await ctx.newPage();
+    await offline.route('**/search.json', route => route.fulfill({ status: 404 }));
+    await offline.goto(`${base}/?q=${encodeURIComponent(talks[0].title)}`);
+    assert.ok(await offline.locator('li.talk:visible').count() > 0);
+    return 'slide search (accents, address, long list, filters, one fetch), next talk';
+  } catch (error) {
+    diagnostics?.capture('slide-search', error.stack || String(error));
+    throw error;
+  } finally {
+    await ctx.close();
+  }
+}
+
 /** The landing page: search, topic filter, shareable URL, outline. */
 export async function checkLandingFilters(browser, base, diagnostics = null) {
   const ctx = await hermeticContext(browser, base, { diagnostics, label: 'landing-filters', ...DESKTOP });

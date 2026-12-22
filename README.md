@@ -71,6 +71,8 @@ slides/
 │   ├── _showcase/            the full layout catalogue (never published)
 │   └── YYYY-MM-DD-place-title/
 │       ├── index.html            (slides + DECK_CONFIG; points to ../../shared)
+│       ├── read.html             (GENERATED reading edition, with the citation)
+│       ├── preview.jpg           (its picture on the landing page)
 │       └── assets/               (this talk's images / embedded files)
 ├── posters/
 │   ├── posters.json          ← the POSTER MANIFEST (Bayreuth Broadsheet posters)
@@ -82,7 +84,11 @@ slides/
 ├── tools/
 │   ├── new-talk.py           scaffold a talk (slug, metadata, manifest, QR)
 │   ├── new-poster.py         scaffold an A0/A1 Bayreuth poster (metadata, manifest, QR)
-│   ├── build-index.py        render the landing page + sitemap from the manifests
+│   ├── build-index.py        render the landing page, slide search, reading
+│   │                         editions + sitemap from the manifests and decks
+│   ├── capture-previews.mjs  the landing page's picture of each talk
+│   ├── preflight.py          offline inventory and rehearsal timing of a deck
+│   ├── zenodo.py             prepare Zenodo drafts for DOIs (never publishes)
 │   ├── audit.py              one-command repository audit (static checks + tests)
 │   ├── browser-check.mjs     Playwright checks at 3 viewport sizes
 │   ├── visual-diff.mjs       tolerant screenshot comparison (CI)
@@ -111,7 +117,7 @@ slides/
 │                             link-check.yml — weekly link rot check;
 │                             vendor-check.yml — weekly, opens a `vendor-update` issue;
 │                             browser-smoke.yml — Firefox and WebKit
-└── .nojekyll  CNAME  404.html  robots.txt  sitemap.xml  LICENSE.md
+└── .nojekyll  CNAME  404.html  robots.txt  sitemap.xml  search.json  LICENSE.md
     THIRD_PARTY_NOTICES.md  CITATION.cff  PRODUCT.md  DESIGN.md  README.md
 ```
 
@@ -183,6 +189,33 @@ presenters (the site owner with an ORCID), the event, the social card and the PD
 A manifest `pdf` override (absolute, or relative to the site root) is followed
 everywhere the PDF is named.
 
+Every reading edition ends with **Cite this talk**: a reference in Chicago style
+and a BibTeX record, each with a copy button. Both come from the manifest, in
+the talk's language, and cite the DOI once there is one.
+
+### After the talk
+
+Add what exists to the talk's entry in `talks/talks.json`, then run
+`python3 tools/build-index.py`. Each appears on the landing page and at the top
+of the reading edition:
+
+| Field | Holds |
+|---|---|
+| `video` | address of the recording |
+| `paperUrl` | address of a related paper |
+| `doi` | the bare identifier, `10.5281/zenodo.123` |
+| `eventUrl` | the event's own page |
+| `preview` | the slide pictured on the landing page, as in the address after `#/` (`7`, `14/1` or an id); then run `node tools/capture-previews.mjs --decks <slug>` |
+
+**DOIs through Zenodo.** `python3 tools/zenodo.py` shows the record each talk
+would get and sends nothing. With a Zenodo token in `ZENODO_TOKEN` (scope
+`deposit:write` only), `--send` creates private drafts holding the published
+PDF, or updates those it made before; `--posters` adds the posters and
+`--sandbox` rehearses on Zenodo's test site. The script has no way to publish,
+because a published record cannot be deleted: open each draft on zenodo.org,
+have the co-authors agree, and press Publish there. Then
+`python3 tools/zenodo.py --sync-dois` copies the DOIs into the manifests.
+
 ---
 
 ## Preview locally
@@ -194,8 +227,9 @@ python serve-deck.py          # no-cache server → http://localhost:8742
 ```
 
 Open `http://localhost:8742/` for the landing page (rendered statically from
-`talks/talks.json`, with client-side search over titles, events, people and
-topics, and language/year/topic filters whose state lives in the URL), or a
+`talks/talks.json`, with client-side search over titles, events, people, topics
+and the words on every slide, and language/year/topic filters whose state lives
+in the URL), or a
 talk directly at `/talks/<slug>/`. The no-cache server guarantees reloads always
 show your latest edits. `--port N` picks another port; `--host 0.0.0.0` serves
 the repo to other devices on the network (a phone checking the narrow layout).
@@ -345,7 +379,9 @@ per-slide baseline (seconds). `totalTime` takes precedence. An individual
 `<section data-timing="150">` overrides its allocation. These values drive
 reveal's speaker-view pacing timer; they do not advance the slides. Run
 `python tools/preflight.py --decks <slug> --json preflight.json` for an offline
-inventory and a rough estimate from notes at 130 words/minute. The report lists
+inventory and a rough estimate from notes at 130 words/minute. Add `--rehearse`
+for the clock slide by slide, with the slides likely to run long marked, and
+`--slot 20` to compare with the minutes you were given. The report lists
 live dependencies, local asset failures and QR images; it does not decode QR
 targets or replace rehearsal. Add `--exports _site` to include export evidence.
 
@@ -400,9 +436,11 @@ eligible for retry.
 **Reading editions.** Each published talk has a generated `read.html` with
 ordinary, reflowing text, headings, figures and source-slide links. The landing
 page's Read link opens this edition; it works without JavaScript or a network
-connection once the local files are available. Speaker notes are excluded.
+connection once the local files are available (`shared/reader.js` only reveals
+the copy buttons). Speaker notes are excluded, from these pages and from
+`search.json`, the slide text the landing page searches.
 Edit the original slide HTML, then run `python tools/build-index.py` to update
-the catalogue, metadata, sitemap and reading editions. Slide counts come from
+the catalogue, metadata, search, sitemap and reading editions. Slide counts come from
 the source; optional `durationMinutes` in `talks/talks.json` is an authored
 estimate, never inferred from the number of slides. AI and IA share one topic
 filter while each talk keeps its original language and labels.

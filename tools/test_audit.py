@@ -722,6 +722,11 @@ class ManifestSync(AuditCase):
         self.assertNotIn("_template", published)
         self.assertSilent()
 
+    def test_a_named_preview_needs_its_picture(self):
+        self.make_repo(talks=({**TALK, "preview": "7"},))
+        audit.audit_manifest(self.rep)
+        self.assertReports("run tools/capture-previews.mjs")
+
     def test_duplicate_slugs(self):
         self.make_repo(talks=(TALK, dict(TALK)))
         audit.audit_manifest(self.rep)

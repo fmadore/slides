@@ -20,6 +20,9 @@ REQUIRED_TEXT = (
 POSTER_SIZES = {"a0", "a1"}
 POSTER_ORIENTATIONS = {"portrait", "landscape"}
 SLUG_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
+DOI_RE = re.compile(r"^10\.[0-9]{4,9}/[^\s\"<>]+$")
+# A slide as the address bar names it: "7", "14/1" in a stack, or its id.
+SLIDE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*(?:/[0-9]+)?$")
 LANG_RE = re.compile(r"^[a-z]{2}(?:-[A-Z]{2})?$")
 
 
@@ -86,7 +89,7 @@ class Talk(Entry):
     NOUN = "talk"
     TITLE_KEY = "deckTitle"
     PDF = "slides.pdf"
-    LINKS = ("video", "pdf", "eventUrl")
+    LINKS = ("video", "paperUrl", "doi", "pdf", "eventUrl", "preview")
     EXTRA = ("durationMinutes",)
 
     duration_minutes: int | None = None
@@ -111,7 +114,7 @@ class Poster(Entry):
     NOUN = "poster"
     TITLE_KEY = "posterTitle"
     PDF = "poster.pdf"
-    LINKS = ("pdf", "eventUrl", "slidesSlug")
+    LINKS = ("paperUrl", "doi", "pdf", "eventUrl", "slidesSlug")
     EXTRA = ("size", "orientation")
 
     size: str = "a0"
@@ -212,6 +215,12 @@ def _parse_links(kind: type[Entry], raw: dict, label: str, errors: list[str]) ->
         elif name == "slidesSlug":
             if not SLUG_RE.fullmatch(value):
                 errors.append(f"{label}: slidesSlug must be a dated lowercase hyphenated identifier")
+        elif name == "doi":
+            if not DOI_RE.fullmatch(value):
+                errors.append(f"{label}: doi must be the bare identifier, e.g. 10.5281/zenodo.123456")
+        elif name == "preview":
+            if not SLIDE_RE.fullmatch(value):
+                errors.append(f"{label}: preview must name a slide by its number in the address or its id")
         elif name == "pdf" and not _valid_asset_url(value):
             errors.append(f"{label}: pdf must be an http(s) URL or site-relative asset path")
         elif name != "pdf" and not _valid_http_url(value):

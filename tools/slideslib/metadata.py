@@ -81,6 +81,8 @@ def render_citation(entry: Entry, site: str) -> list[str]:
         f'  <meta name="citation_language" content="{_esc(entry.language)}">',
         f'  <meta name="citation_pdf_url" content="{_esc(pdf_url(entry, site))}">',
     ]
+    if entry.optional.get("doi"):
+        lines.append(f'  <meta name="citation_doi" content="{_esc(entry.optional["doi"])}">')
     lines += [f'  <meta name="citation_keywords" content="{_esc(tag)}">' for tag in entry.tags]
     return lines
 
@@ -136,6 +138,8 @@ def render_head(entry: Entry, site: str) -> str:
         "publisher": _person(OWNER["name"]),
         "releasedEvent": event,
     }
+    if entry.optional.get("doi"):
+        structured["identifier"] = f"https://doi.org/{entry.optional['doi']}"
     return "\n".join([
         start,
         f"  <title>{_esc(entry.title)} — {_esc(author_label)}</title>",

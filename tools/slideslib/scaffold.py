@@ -142,7 +142,7 @@ def write_qr(path, url):
 
 def _generated_files(root: Path):
     """Every file build-index.py may write, whether or not it exists yet."""
-    yield from (root / "index.html", root / "sitemap.xml")
+    yield from (root / "index.html", root / "sitemap.xml", root / "search.json")
     for collection in ("talks", "posters"):
         folder = root / collection
         for page in sorted(folder.iterdir()) if folder.is_dir() else ():

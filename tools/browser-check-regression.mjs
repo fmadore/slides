@@ -13,8 +13,12 @@ checkArgs(process.argv.slice(2));
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = mkdtempSync(join(tmpdir(), 'slides-check-regression-'));
 const write = (name, content) => { mkdirSync(dirname(join(root, name)), { recursive: true }); writeFileSync(join(root, name), content); };
-const reader = body => `<!doctype html><html lang="en"><title>Reader</title><main><h1>Reader</h1>
-  <section class="reader-slide" aria-labelledby="s1"><h2 id="s1">Section</h2><p>Text.</p>${body}</section></main></html>`;
+const CITATION = `<p id="cite-reference">Author, A. “A talk long enough to cite.” Presentation, 2026.</p>
+  <button data-copy="cite-reference" data-copied="Copied" hidden>Copy reference</button>
+  <pre id="cite-bibtex">@misc{author2026talk}</pre><button data-copy="cite-bibtex" data-copied="Copied" hidden>Copy BibTeX</button>
+  <script src="../../shared/reader.js" defer></script>`;
+const reader = (body, citation = CITATION) => `<!doctype html><html lang="en"><title>Reader</title><main><h1>Reader</h1>
+  <section class="reader-slide" aria-labelledby="s1"><h2 id="s1">Section</h2><p>Text.</p>${body}</section>${citation}</main></html>`;
 const page = title => `<!doctype html><html lang="en"><title>${title}</title><main><h1>${title}</h1></main></html>`;
 let failures = 0;
 function check(name, action) {
@@ -37,7 +41,7 @@ try {
   write('talks/damaged/read.html', reader(''));
   // Rejects without an unhandled rejection, so no page error reports it too.
   write('talks/dead/index.html', `${page('Dead')}<script>window.Reveal={isReady:()=>true};window.DeckRuntime={ready:{then:(_, reject)=>reject(new Error('engine failed to boot'))}}</script>`);
-  write('talks/dead/read.html', reader('<script>0</script>'));
+  write('talks/dead/read.html', reader('<script>0</script>', ''));
   write('index.html', page('Archive').replace('</main>', '<ol><li class="talk"><a href="talks/damaged/">Damaged</a></li><li class="talk"><a href="talks/retired/">Retired</a></li></ol></main>'));
   write('404.html', page('Not found'));
 
@@ -67,6 +71,7 @@ try {
     reported('posters/damaged/read.html', /broken content links: #nowhere/);
     reported('posters/damaged/read.html', /unreadable local figures: assets\/gone\.png/);
     reported('talks/dead/read.html', /interactive runtime or private note markup/);
+    reported('talks/dead/read.html', /the citation is missing/);
     assert.match(log, /^ok {4}talks\/damaged\/read\.html/m);
   });
   check('the landing page must list what is published, and nothing else', () => {

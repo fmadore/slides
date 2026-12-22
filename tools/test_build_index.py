@@ -96,6 +96,16 @@ class BuildBlock(unittest.TestCase):
         self.assertIn('<h3 class="year">2026</h3>', block)
         self.assertIn('<h4 class="talk-title">', block)
 
+    def test_a_row_shows_its_picture_and_what_came_after_the_talk(self):
+        plain = build_index.render_talk(talk())
+        for absent in ("talk-picture", "has-picture", ">Paper<", ">DOI<"):
+            self.assertNotIn(absent, plain)
+        rich = build_index.render_talk(talk(preview="7", paperUrl="https://journal.example.test/1", doi="10.5281/zenodo.7"))
+        # Decorative: the row's own link already names the talk.
+        self.assertRegex(rich, r'<img class="talk-picture" src="talks/2026-03-04-demo-talk/preview.jpg" alt=""[^>]*loading="lazy"')
+        self.assertIn('href="https://journal.example.test/1" target="_blank" rel="noopener">Paper', rich)
+        self.assertIn('href="https://doi.org/10.5281/zenodo.7"', rich)
+
     def test_each_year_has_its_own_heading_and_list(self):
         block = build_index.build_block({"talks": [
             talk(slug="2025-01-01-a", date="2025-01-01"), talk(slug="2026-05-05-c", date="2026-05-05"),
@@ -220,6 +230,31 @@ class CheckMode(unittest.TestCase):
         status, output = self.run_main(["--check"])
         self.assertEqual(status, 1)
         self.assertIn("read.html", output)
+
+    def test_the_search_index_holds_slides_and_never_notes(self):
+        slug = talk()["slug"]
+        directory = os.path.join(build_index.ROOT, "talks", slug)
+        os.makedirs(directory)
+        with open(os.path.join(directory, "index.html"), "w", encoding="utf-8") as handle:
+            handle.write('''<!DOCTYPE html><html lang="fr"><head>
+  <!-- DECK_META:START (generated from talks/talks.json) -->
+  <!-- DECK_META:END -->
+</head><body><script>window.DECK_CONFIG = {
+    // DECK_CONFIG_META:START (generated from talks/talks.json)
+    // DECK_CONFIG_META:END
+};</script><div class="reveal"><div class="slides"><section><h1>Public</h1><p>Pèlerinage</p>
+<aside class="notes">PRIVATE NOTE</aside></section></div></div></body></html>''')
+        self.assertEqual(self.run_main([])[0], 0)
+        path = os.path.join(build_index.ROOT, "search.json")
+        with open(path, encoding="utf-8") as handle:
+            found = json.load(handle)["talks"]
+        self.assertEqual([(entry["slug"], entry["lang"], [slide["text"] for slide in entry["slides"]]) for entry in found],
+                         [(slug, "fr", ["Pèlerinage"])])
+        with open(path, "a", encoding="utf-8") as handle:
+            handle.write(" ")
+        status, output = self.run_main(["--check"])
+        self.assertEqual(status, 1)
+        self.assertIn("search.json", output)
 
 
 if __name__ == "__main__":
