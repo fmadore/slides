@@ -9,8 +9,8 @@ Usage:
   python3 tools/zenodo.py --sandbox --send       rehearse on sandbox.zenodo.org (its own account and token)
   python3 tools/zenodo.py --sync-dois            copy the DOIs of published records into the manifests
 
-This script cannot publish: a published record can never be deleted, so that
-last step stays with a person, on zenodo.org, who opens each draft, reads it
+This script cannot publish: a published record can be deleted only within 30
+days, and leaves a public notice in its place, so that last step stays with a person, on zenodo.org, who opens each draft, reads it
 and presses Publish. Where a talk has co-authors, they agree first. After
 publishing, --sync-dois and tools/build-index.py put the DOI in the citation,
 the page metadata and the landing page.

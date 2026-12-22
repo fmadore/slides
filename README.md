@@ -212,7 +212,8 @@ would get and sends nothing. With a Zenodo token in `ZENODO_TOKEN` (scope
 `deposit:write` only), `--send` creates private drafts holding the published
 PDF, or updates those it made before; `--posters` adds the posters and
 `--sandbox` rehearses on Zenodo's test site. The script has no way to publish,
-because a published record cannot be deleted: open each draft on zenodo.org,
+because a published record can be deleted only within 30 days, and leaves a
+public notice behind: open each draft on zenodo.org,
 have the co-authors agree, and press Publish there. Then
 `python3 tools/zenodo.py --sync-dois` copies the DOIs into the manifests.
 
