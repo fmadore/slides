@@ -4,12 +4,12 @@
   "snapshots": [
     {
       "name": "page-index-1280x720.png",
-      "afterSha256": "660f5f2fabcf0334461e24674e49735dfa3be77e6d3f8aef0fa9e0104bcd87f1",
+      "afterSha256": "eedf622773b1f1dbbb70aa1cca33c0cc6f68690b4dda97d5922c4c3d91dcc6b1",
       "reason": "Landing page: \"Next talk\" line, shorter search placeholder. Reviewed by Frédérick Madore, 2026-12-22."
     },
     {
       "name": "page-index-390x844.png",
-      "afterSha256": "21bc1d135725ad9f18c4cafdc04f1202b6ca35074eaeeeaf4d085e6978e09729",
+      "afterSha256": "a79009f641433d06b52a8bf18a382a1381b3ee968ab1c6718eff802cba4ad222",
       "reason": "Landing page: \"Next talk\" line, shorter search placeholder. Reviewed by Frédérick Madore, 2026-12-22."
     }
   ]
