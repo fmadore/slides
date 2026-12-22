@@ -132,6 +132,24 @@ class CraftDiagnostics(unittest.TestCase):
         self.assertNotIn('over-slot', self.checks(slide(notes=long_notes), slot=5))
         self.assertNotIn('over-slot', self.checks(slide(notes=long_notes)))
 
+    def test_a_slide_likely_to_run_long(self):
+        self.assertIn('long-slide', self.checks(slide(notes='talk ' * 200)))       # ~92 s
+        self.assertNotIn('long-slide', self.checks(slide(notes='talk ' * 190)))
+        planned = slide(notes='talk ' * 100).replace('<section', '<section data-timing="{}"', 1)  # ~47 s
+        self.assertIn('long-slide', self.checks(planned.format(40)))
+        self.assertNotIn('long-slide', self.checks(planned.format(45)))            # within a tenth
+        generous = slide(notes='talk ' * 250).replace('<section', '<section data-timing="180"', 1)
+        self.assertNotIn('long-slide', self.checks(generous))
+
+    def test_the_rehearsal_clock_adds_up_and_leaves_out_the_appendix(self):
+        def one(title, seconds, appendix=False):
+            return {'title': 'Slide', 'heading': title, 'estimateSeconds': seconds, 'authoredSeconds': None, 'appendix': appendix}
+        lines = preflight.rehearsal([one('Opening', 50), one('Middle', 100), one('Held back', 30, True)])
+        self.assertEqual([line.split()[:3] for line in lines], [['1', '0:50', '0:50'], ['2', '1:40', '2:30']])
+        self.assertIn('Middle', lines[1])
+        self.assertIn('likely long', lines[1])
+        self.assertNotIn('likely long', lines[0])
+
     def test_scripts_styles_hidden_and_notes_are_not_on_screen(self):
         hidden = ('<style>.x { color: red; }</style><script>var a = "b c d";</script>'
                   '<p hidden>' + 'secret ' * 100 + '</p><div aria-hidden="true">' + 'deco ' * 100 + '</div>')
