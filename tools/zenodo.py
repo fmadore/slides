@@ -9,15 +9,16 @@ Usage:
   python3 tools/zenodo.py --sandbox --send       rehearse on sandbox.zenodo.org (its own account and token)
   python3 tools/zenodo.py --sync-dois            copy the DOIs of published records into the manifests
 
-This script cannot publish: a published record can never be deleted, so that
-last step stays with a person, on zenodo.org, who opens each draft, reads it
+This script cannot publish: a published record can be deleted only within 30
+days, and leaves a public notice in its place, so that last step stays with a person, on zenodo.org, who opens each draft, reads it
 and presses Publish. Where a talk has co-authors, they agree first. After
 publishing, --sync-dois and tools/build-index.py put the DOI in the citation,
 the page metadata and the landing page.
 
 A draft holds the published PDF, which carries no speaker notes, and is found
 again by the address of the talk's page, so a second --send updates it instead
-of adding another. A record already published is never touched.
+of adding another. A record already published is never touched. A talk with "zenodo": false in
+talks/talks.json is left out of everything here.
 
 The token needs only the `deposit:write` scope. It is read from ZENODO_TOKEN;
 without that, requests go out bare, for a network that adds the credential.
@@ -91,6 +92,10 @@ def metadata(entry, site):
         value["related_identifiers"].append(
             {"identifier": entry.optional["paperUrl"], "relation": "isSupplementTo"})
     return value
+
+
+def wanted_on_zenodo(entry):
+    return getattr(entry, "zenodo", True)
 
 
 def is_for(record, page):
@@ -205,7 +210,7 @@ def sync_dois(records, path, load):
     entries, changed = [], []
     for entry in manifest.entries:
         doi = next((record["doi"] for record in records
-                    if record.get("submitted") and record.get("doi") and is_for(record, entry.canonical_url(manifest.site))), None)
+                    if wanted_on_zenodo(entry) and record.get("submitted") and record.get("doi") and is_for(record, entry.canonical_url(manifest.site))), None)
         if doi and entry.optional.get("doi") != doi:
             entry = replace(entry, optional={**entry.optional, "doi": doi})
             changed.append(f"{entry.slug}: {doi}")
@@ -248,6 +253,9 @@ def main(argv=None):
         if unknown := wanted - {entry.slug for entry in entries}:
             parser.error(f"unknown talks: {', '.join(sorted(unknown))}")
         entries = [entry for entry in entries if entry.slug in wanted]
+        if refused := [entry.slug for entry in entries if not wanted_on_zenodo(entry)]:
+            parser.error(f"kept off Zenodo by talks.json: {', '.join(refused)}")
+    entries = [entry for entry in entries if wanted_on_zenodo(entry)]
     if args.posters:
         entries += posters.entries
     if not (args.send or args.sync_dois):

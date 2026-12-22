@@ -1,5 +1,5 @@
 {
-  "$comment": "Talk manifest — one structured record per published talk, newest first. The landing page's static list is generated from this file by tools/build-index.py (run it after editing), and tools/audit.py validates that every entry has a deck folder and every published deck has an entry. tools/new-talk.py appends entries automatically. Optional per-talk fields: deckTitle (a fuller in-deck and citation title), video (recording), paperUrl (a related paper), doi (bare, e.g. 10.5281/zenodo.123), pdf, eventUrl, preview (the slide whose picture stands on the landing page, as in the address after \"#/\"; then run tools/capture-previews.mjs).",
+  "$comment": "Talk manifest — one structured record per published talk, newest first. The landing page's static list is generated from this file by tools/build-index.py (run it after editing), and tools/audit.py validates that every entry has a deck folder and every published deck has an entry. tools/new-talk.py appends entries automatically. Optional per-talk fields: deckTitle (a fuller in-deck and citation title), video (recording), paperUrl (a related paper), doi (bare, e.g. 10.5281/zenodo.123), pdf, eventUrl, preview (the slide whose picture stands on the landing page, as in the address after \"#/\"; then run tools/capture-previews.mjs), zenodo (false keeps the talk off Zenodo).",
   "site": "https://slides.frederickmadore.com",
   "talks": [
     {
@@ -46,7 +46,8 @@
         "AI agents",
         "metadata"
       ],
-      "preview": "14"
+      "preview": "14",
+      "doi": "10.5281/zenodo.25518579"
     },
     {
       "slug": "2026-11-12-zmo-unit-pv",
@@ -67,7 +68,8 @@
         "IWAC",
         "ZMO"
       ],
-      "preview": "9"
+      "preview": "9",
+      "zenodo": false
     },
     {
       "slug": "2026-09-23-stellenbosch-mcp-glam-africains",
@@ -90,7 +92,8 @@
       ],
       "deckTitle": "Les serveurs MCP pour les GLAM africains : ouvrir l'accès, garder la maîtrise ?",
       "eventUrl": "https://fmadore.github.io/stias-dh-ai-workshop-2026/fr/papers/mcp-servers-african-glams",
-      "preview": "13"
+      "preview": "13",
+      "doi": "10.5281/zenodo.25518544"
     },
     {
       "slug": "2026-09-17-kansas-ai-and-the-work-of",
@@ -110,7 +113,8 @@
         "IWAC",
         "digital archives"
       ],
-      "preview": "5"
+      "preview": "5",
+      "doi": "10.5281/zenodo.25518571"
     },
     {
       "slug": "2026-07-01-rhodes-reconfiguring-archive",
@@ -129,7 +133,8 @@
         "archives",
         "AMIRA"
       ],
-      "preview": "5"
+      "preview": "5",
+      "doi": "10.5281/zenodo.25518592"
     },
     {
       "slug": "2026-06-30-paris-reaf-dh-ia-afrique",
@@ -150,8 +155,8 @@
         "African studies"
       ],
       "deckTitle": "Humanités numériques, IA et études africaines : retour sur une note de synthèse",
-      "preview": "4",
-      "doi": "10.5281/zenodo.25518558"
+      "doi": "10.5281/zenodo.25518558",
+      "preview": "4"
     },
     {
       "slug": "2026-06-29-erlangen-islam-peripheries",
@@ -174,8 +179,8 @@
         "West Africa"
       ],
       "deckTitle": "Islam's “Peripheries”: Digital Humanities, Algorithmic Analysis, and AI in West Africa and Central Asia",
-      "preview": "10",
-      "doi": "10.5281/zenodo.25518569"
+      "doi": "10.5281/zenodo.25518569",
+      "preview": "10"
     },
     {
       "slug": "2026-06-15-luxembourg-beyond-keywords",
@@ -195,7 +200,8 @@
         "semantic search",
         "MCP"
       ],
-      "preview": "10"
+      "preview": "10",
+      "doi": "10.5281/zenodo.25518585"
     },
     {
       "slug": "2026-05-06-dga-dormant-collections",
@@ -215,7 +221,8 @@
         "OCR",
         "collections"
       ],
-      "preview": "5"
+      "preview": "5",
+      "doi": "10.5281/zenodo.25518498"
     }
   ]
 }
