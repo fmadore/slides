@@ -1,5 +1,5 @@
 {
-  "$comment": "Talk manifest — one structured record per published talk, newest first. The landing page's static list is generated from this file by tools/build-index.py (run it after editing), and tools/audit.py validates that every entry has a deck folder and every published deck has an entry. tools/new-talk.py appends entries automatically. Optional per-talk fields: deckTitle (a fuller in-deck and citation title), video, pdf, eventUrl.",
+  "$comment": "Talk manifest — one structured record per published talk, newest first. The landing page's static list is generated from this file by tools/build-index.py (run it after editing), and tools/audit.py validates that every entry has a deck folder and every published deck has an entry. tools/new-talk.py appends entries automatically. Optional per-talk fields: deckTitle (a fuller in-deck and citation title), video (recording), paperUrl (a related paper), doi (bare, e.g. 10.5281/zenodo.123), pdf, eventUrl, preview (the slide whose picture stands on the landing page, as in the address after \"#/\"; then run tools/capture-previews.mjs).",
   "site": "https://slides.frederickmadore.com",
   "talks": [
     {
@@ -24,7 +24,8 @@
         "metadata",
         "language models",
         "African studies"
-      ]
+      ],
+      "preview": "8"
     },
     {
       "slug": "2026-12-03-leipzig-same-name-different-country-ai",
@@ -44,7 +45,8 @@
         "authority records",
         "AI agents",
         "metadata"
-      ]
+      ],
+      "preview": "14"
     },
     {
       "slug": "2026-11-12-zmo-unit-pv",
@@ -64,7 +66,8 @@
         "datafication",
         "IWAC",
         "ZMO"
-      ]
+      ],
+      "preview": "9"
     },
     {
       "slug": "2026-09-23-stellenbosch-mcp-glam-africains",
@@ -86,7 +89,8 @@
         "IA"
       ],
       "deckTitle": "Les serveurs MCP pour les GLAM africains : ouvrir l'accès, garder la maîtrise ?",
-      "eventUrl": "https://fmadore.github.io/stias-dh-ai-workshop-2026/fr/papers/mcp-servers-african-glams"
+      "eventUrl": "https://fmadore.github.io/stias-dh-ai-workshop-2026/fr/papers/mcp-servers-african-glams",
+      "preview": "13"
     },
     {
       "slug": "2026-09-17-kansas-ai-and-the-work-of",
@@ -105,7 +109,8 @@
         "African history",
         "IWAC",
         "digital archives"
-      ]
+      ],
+      "preview": "5"
     },
     {
       "slug": "2026-07-01-rhodes-reconfiguring-archive",
@@ -123,7 +128,8 @@
         "digital humanities",
         "archives",
         "AMIRA"
-      ]
+      ],
+      "preview": "5"
     },
     {
       "slug": "2026-06-30-paris-reaf-dh-ia-afrique",
@@ -143,7 +149,8 @@
         "AI",
         "African studies"
       ],
-      "deckTitle": "Humanités numériques, IA et études africaines : retour sur une note de synthèse"
+      "deckTitle": "Humanités numériques, IA et études africaines : retour sur une note de synthèse",
+      "preview": "4"
     },
     {
       "slug": "2026-06-29-erlangen-islam-peripheries",
@@ -165,7 +172,8 @@
         "Central Asia",
         "West Africa"
       ],
-      "deckTitle": "Islam's “Peripheries”: Digital Humanities, Algorithmic Analysis, and AI in West Africa and Central Asia"
+      "deckTitle": "Islam's “Peripheries”: Digital Humanities, Algorithmic Analysis, and AI in West Africa and Central Asia",
+      "preview": "10"
     },
     {
       "slug": "2026-06-15-luxembourg-beyond-keywords",
@@ -184,7 +192,8 @@
         "AI",
         "semantic search",
         "MCP"
-      ]
+      ],
+      "preview": "10"
     },
     {
       "slug": "2026-05-06-dga-dormant-collections",
@@ -203,7 +212,8 @@
         "AI",
         "OCR",
         "collections"
-      ]
+      ],
+      "preview": "5"
     }
   ]
 }

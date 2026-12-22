@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from .citation import bibtex, reference_html
 from .metadata import pdf_href, render_citation
 from .notes import strip_html_notes
 from .publication import is_excluded
@@ -114,18 +115,18 @@ def edge_text(node):
     return "".join(edge_text(child) for child in node.children)
 
 
-def text_blocks(node):
+def text_blocks(node, read=edge_text):
     """The public text of a tree, one string per innermost block."""
     if isinstance(node, str) or excluded(node):
         return
     if node.tag and not any(child.tag in BLOCK and not excluded(child)
                             for child in walk(node) if child is not node):
-        text = " ".join(edge_text(node).split())
+        text = " ".join(read(node).split())
         if text:
             yield text
         return
     for child in node.children:
-        yield from text_blocks(child)
+        yield from text_blocks(child, read)
 
 
 def runs_together(before, after, previous_text, text):
@@ -286,6 +287,8 @@ class Renderer:
             return "" if private(node) or not node.classes & QR_CLASSES else self.qr_target(node)
         if node.tag == "iframe":
             return self.interactive(node)
+        if "site-frame" in node.classes and (framed := self.framed_site(node)):
+            return framed
         if node.tag == "svg" and node.attrs.get("role") == "img" and node.attrs.get("aria-label"):
             return f'<p class="reader-figure">{escape(node.attrs["aria-label"])}</p>'
         if node.attrs.get("data-embed-src") or node.attrs.get("data-skill-src"):
@@ -346,6 +349,17 @@ class Renderer:
         return (f'<p class="reader-interactive"><a href="{escape(url, quote=True)}">'
                 f'{escape(self.open)}: {escape(title)}</a></p>' if url else "")
 
+    def framed_site(self, node):
+        """A live site as its saved view and one link, to the page the frame's
+        own Open link names; the slide's browser bar has no use here."""
+        frame = next((item for item in public_walk(node) if item.tag == "iframe"), None)
+        opener = first_with(node, "site-frame-open")
+        if frame is None or opener is None or not safe_url(opener.attrs.get("href")):
+            return ""
+        views = [item for item in public_walk(node) if item.classes & FALLBACK_CLASSES]
+        target = Element("iframe", {"src": opener.attrs["href"], "title": frame.attrs.get("title")})
+        return "".join(map(self.render, views)) + self.interactive(target)
+
     def embedded_text(self, node):
         text = load_text_asset(node.attrs.get("data-embed-src") or node.attrs.get("data-skill-src"),
                                self.source_dir, self.root_dir)
@@ -399,6 +413,50 @@ def outline_item(anchor, title):
     return f'<li><a href="#{escape(anchor)}">{escape(title)}</a></li>'
 
 
+def after_links(entry):
+    """[(kind, url)] of what followed the event, in the order a reader wants it."""
+    found = [(name, entry.optional.get(field)) for name, field in
+             (("recording", "video"), ("paper", "paperUrl"), ("event", "eventUrl"))]
+    if entry.optional.get("doi"):
+        found.insert(2, ("doi", f"https://doi.org/{entry.optional['doi']}"))
+    return [(name, url) for name, url in found if url]
+
+
+AFTER_LABELS = {
+    "en": {"recording": "Recording", "paper": "Related paper", "doi": "DOI", "event": "Event page"},
+    "fr": {"recording": "Enregistrement", "paper": "Article associé", "doi": "DOI", "event": "Page de l'événement"},
+}
+CITE_LABELS = {
+    "en": {"talk": "Cite this talk", "poster": "Cite this poster", "reference": "Copy reference",
+           "bibtex": "Copy BibTeX", "copied": "Copied", "selected": "Selected: press Ctrl+C or ⌘C"},
+    "fr": {"talk": "Citer cette présentation", "poster": "Citer cette affiche", "reference": "Copier la référence",
+           "bibtex": "Copier le BibTeX", "copied": "Copié", "selected": "Sélectionné : Ctrl+C ou ⌘C"},
+}
+
+
+def render_after(entry):
+    labels = AFTER_LABELS["fr" if entry.french else "en"]
+    links = [f'<a href="{escape(url, quote=True)}">{escape(labels[name])}'
+             + (f" {escape(entry.optional['doi'])}" if name == "doi" else "") + "</a>"
+             for name, url in after_links(entry)]
+    return f'    <p class="reader-after">{" · ".join(links)}</p>\n' if links else ""
+
+
+def render_cite(entry, site):
+    labels = CITE_LABELS["fr" if entry.french else "en"]
+
+    def button(target):
+        return (f'<button type="button" data-copy="cite-{target}" data-copied="{labels["copied"]}" '
+                f'data-selected="{labels["selected"]}" aria-live="polite" hidden>{labels[target]}</button>')
+    return f'''<section class="reader-cite" id="cite" aria-labelledby="cite-title">
+      <h2 id="cite-title">{labels[entry.NOUN]}</h2>
+      <p id="cite-reference">{reference_html(entry, site)}</p>
+      {button("reference")}
+      <pre id="cite-bibtex" tabindex="0" role="region" aria-label="BibTeX"><code>{escape(bibtex(entry, site))}</code></pre>
+      {button("bibtex")}
+    </section>'''
+
+
 def render_page(entry, site, labels, *, page_label, companion="", byline="", meta, contents, articles):
     """The document around the articles, the same for a talk and a poster."""
     canonical = entry.canonical_url(site) + "read.html"
@@ -418,18 +476,20 @@ def render_page(entry, site, labels, *, page_label, companion="", byline="", met
 <body id="top">
   <a class="reader-skip" href="#content">{labels['skip']}</a>
   <header class="reader-header">
-    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{page_label}</a>{companion}<a href="{escape(pdf_href(entry), quote=True)}">PDF</a></nav>
+    <nav aria-label="Navigation"><a href="../../index.html">{labels['back']}</a><a href="index.html">{page_label}</a>{companion}<a href="{escape(pdf_href(entry), quote=True)}">PDF</a><a href="#cite">{labels['cite']}</a></nav>
     <p class="reader-label">{labels['read']}</p>
     <h1>{escape(entry.display_title)}</h1>
     <p class="reader-byline">{escape(' · '.join(entry.presenters))}</p>
 {byline}    <p>{escape(entry.venue)}</p>
     <p class="reader-meta">{meta}</p>
-  </header>
+{render_after(entry)}  </header>
   <main id="content">
     <details class="reader-contents"><summary>{labels['contents']}</summary><nav aria-label="{labels['contents']}"><ol>{''.join(contents)}</ol></nav></details>
     {chr(10).join(articles)}
+    {render_cite(entry, site)}
   </main>
   <footer class="reader-footer"><a href="#top">{labels['top']}</a> · <a href="index.html">{page_label}</a> · <a href="../../index.html">{labels['back']}</a></footer>
+  <script src="../../shared/reader.js" defer></script>
 </body>
 </html>
 '''
@@ -437,15 +497,15 @@ def render_page(entry, site, labels, *, page_label, companion="", byline="", met
 
 TALK_LABELS = {
     "en": {"read": "Reading edition", "slides": "Slides", "contents": "Contents", "slide": "Slide",
-           "back": "All talks", "top": "Back to top", "skip": "Skip to content"},
+           "back": "All talks", "top": "Back to top", "skip": "Skip to content", "cite": "Cite"},
     "fr": {"read": "Lecture", "slides": "Diapositives", "contents": "Sommaire", "slide": "Diapositive",
-           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu"},
+           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu", "cite": "Citer"},
 }
 POSTER_LABELS = {
     "en": {"read": "Reading edition", "slides": "Slides", "contents": "Sections", "section": "Section",
-           "back": "All talks & posters", "top": "Top", "skip": "Skip to content", "takeaway": "Takeaway"},
+           "back": "All talks & posters", "top": "Top", "skip": "Skip to content", "cite": "Cite", "takeaway": "Takeaway"},
     "fr": {"read": "Version de lecture", "slides": "Diapositives", "contents": "Sections", "section": "Section",
-           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu",
+           "back": "Toutes les présentations", "top": "Haut de page", "skip": "Aller au contenu", "cite": "Citer",
            "takeaway": "À retenir"},
 }
 
@@ -467,6 +527,43 @@ def anchored_ids(parts):
 
 def main_heading(part, tags):
     return next((node for node in public_walk(part) if node.tag in tags), None)
+
+
+def spaced_text(node):
+    """edge_text for searching: a line break is a space, and so is the gap a
+    slide puts between a figure and its unit (<b>57</b>articles)."""
+    if isinstance(node, str):
+        return node
+    if excluded(node):
+        return ""
+    if node.tag in {"br", "img", "iframe"}:
+        return " "
+    text = ""
+    for child in node.children:
+        piece = spaced_text(child)
+        if text and piece and (text[-1].isdigit() and piece[0].isalpha()
+                               or not isinstance(child, str) and text[-1].isalnum() and piece[0].isalnum()
+                               and child.tag not in GLUED):
+            text += " "
+        text += piece
+    return text
+
+
+def search_slides(source):
+    """[(address, folio, title, text)] of every public slide, as a visitor sees it.
+
+    The text is what stands on the slide: no speaker notes, no embedded file,
+    and not the title again.
+    """
+    found = []
+    for slide, position, folio in public_slides(source):
+        heading = main_heading(slide, {"h1", "h2"})
+        title = " ".join(spaced_text(heading).split()) if heading else slide.attrs.get("data-toc") or ""
+        blocks = list(text_blocks(slide, spaced_text))
+        if heading and title in blocks:
+            blocks.remove(title)
+        found.append((slide.attrs.get("id") or position, folio, title, " · ".join(blocks)))
+    return found
 
 
 def render_reader(source, talk, site, *, source_dir=None, root_dir=None):

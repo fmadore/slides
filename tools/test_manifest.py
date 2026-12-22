@@ -62,6 +62,22 @@ class ManifestModel(unittest.TestCase):
         self.assertIn("two-letter code", message)
         self.assertIn("newest first", message)
 
+    def test_links_that_come_after_a_talk_are_checked(self):
+        site = "https://slides.example.test"
+        good = {"doi": "10.5281/zenodo.123", "paperUrl": "https://example.test/a", "preview": "14/1"}
+        parsed = parse_manifest({"site": site, "talks": [talk(**good)]})
+        self.assertEqual({name: parsed.talks[0].optional[name] for name in good}, good)
+        for name, bad in (("doi", "https://doi.org/10.5281/zenodo.123"), ("doi", "zenodo.123"),
+                          ("paperUrl", "javascript:alert(1)"), ("preview", "../7"), ("preview", "#/7")):
+            with self.subTest(name=name, bad=bad), self.assertRaisesRegex(ManifestValidationError, name):
+                parse_manifest({"site": site, "talks": [talk(**{name: bad})]})
+
+    def test_a_doi_reaches_the_page_metadata(self):
+        parsed = parse_manifest({"site": "https://slides.example.test", "talks": [talk(doi="10.5281/zenodo.123")]})
+        head = render_head(parsed.talks[0], parsed.site)
+        self.assertIn('<meta name="citation_doi" content="10.5281/zenodo.123">', head)
+        self.assertIn("https://doi.org/10.5281/zenodo.123", head)
+
     def test_load_manifest_wraps_malformed_json(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "talks.json"

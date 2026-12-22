@@ -92,6 +92,23 @@
       font-family: var(--serif); font-size: clamp(1.25rem, 2.4vw, 1.6rem);
       font-style: italic; color: var(--ink-soft); max-width: 44ch; margin: 1.2rem 0 0;
     }
+    /* The next talk, named by the reader's own calendar (script below). */
+    .next-talk {
+      font-family: var(--display); font-size: 1rem; line-height: 1.45; color: var(--ink-soft);
+      margin: clamp(1.6rem, 3vw, 2.2rem) 0 0; max-width: 60rem;
+    }
+    .next-talk[hidden] { display: none; }
+    .next-talk b { color: var(--ink-bold); margin-right: 0.5em; }
+    .next-talk a, .slide-jump, .slide-hits a {
+      color: var(--green-deep); font-weight: 600; text-decoration: underline;
+      text-decoration-thickness: 1.5px; text-underline-offset: 0.16em;
+      text-decoration-color: color-mix(in oklch, currentColor, transparent 50%);
+    }
+    .next-talk a:hover, .slide-jump:hover, .slide-hits a:hover { text-decoration-color: currentColor; }
+    .next-talk a:focus-visible, .slide-jump:focus-visible, .slide-hits a:focus-visible {
+      outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 3px;
+    }
+
     .masthead .rule { height: 5px; background: var(--rule); margin: clamp(1.8rem,4vw,2.8rem) 0 0; border: 0; }
 
     /* ── Talks index ──────────────────────────────────────────────────────── */
@@ -122,6 +139,22 @@
     }
     ol.talks { list-style: none; margin: 0.4rem 0 0; padding: 0; }
     li.talk { border-top: 1px solid var(--line); }
+    /* A slide from the talk, where its manifest entry names one. */
+    a.talk-row.has-picture {
+      grid-template-columns: 4rem 1fr clamp(11rem, 21vw, 16rem);
+      grid-template-areas:
+        ".    event  date"
+        "num  title  picture"
+        ".    desc   picture"
+        ".    .      picture";
+      grid-template-rows: auto auto auto 1fr;
+    }
+    .talk-picture {
+      grid-area: picture; align-self: start; width: 100%; height: auto; margin-top: 0.4rem;
+      border: 1px solid var(--line); transition: border-color var(--dur,220ms) var(--ease);
+    }
+    a.talk-row:hover .talk-picture, a.talk-row:focus-visible .talk-picture { border-color: var(--green-deep); }
+    a.talk-row.has-picture .talk-go { display: none; }
     li.talk:first-child { border-top: 2px solid var(--rule); }
     /* While filtering, the heavy rule moves to the first row still shown. */
     li.talk:nth-child(1 of :not([hidden])) { border-top: 2px solid var(--rule); }
@@ -244,6 +277,24 @@
       outline: 2px solid var(--focus-ring); outline-offset: 1px;
     }
 
+    /* ── Words found on the slides ────────────────────────────────────────── */
+    .slide-jump { font-family: var(--display); font-size: 0.95rem; margin: 0 0 0.6rem; display: inline-block; padding-block: 0.2rem; }
+    .slide-jump[hidden], .slide-results[hidden] { display: none; }
+    .slide-results { margin-top: clamp(2.4rem, 5vw, 3.6rem); scroll-margin-top: 1rem; }
+    .slide-hits { list-style: none; margin: 0.8rem 0 0; padding: 0; border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule); }
+    .slide-hits > li { display: grid; grid-template-columns: 1fr 2fr; gap: 0.2rem clamp(1rem, 3vw, 2.4rem); padding: 0.9rem 0; }
+    .slide-hits > li + li { border-top: 1px solid var(--line); }
+    .slide-hits .where { font-family: var(--display); font-size: 0.85rem; line-height: 1.4; color: var(--ink-soft); margin: 0.15rem 0 0; }
+    .slide-hits a { font-family: var(--display); font-size: 1.02rem; line-height: 1.3; }
+    .slide-hits .excerpt { margin: 0.15rem 0 0; color: var(--ink-soft); }
+    .slide-hits mark { background: color-mix(in oklab, var(--gold), transparent 62%); color: var(--ink-bold); }
+    .more-slides {
+      font: 600 0.95rem/1.4 var(--display); color: var(--green-deep); background: none; cursor: pointer;
+      border: 1px solid var(--line-strong); border-radius: 4px; padding: 0.5em 0.9em; margin-top: 1rem;
+    }
+    .more-slides[hidden] { display: none; }
+    .more-slides:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
     /* empty state */
     .empty {
       border-top: 2px solid var(--rule); border-bottom: 2px solid var(--rule);
@@ -322,6 +373,10 @@
           ".    date";
         row-gap: 0.4rem;
       }
+      /* The words come first on a phone; the picture would push them apart. */
+      a.talk-row.has-picture { grid-template-columns: 2.6rem 1fr; grid-template-rows: none; grid-template-areas: ".    event" "num  title" ".    desc" ".    date"; }
+      .talk-picture { display: none; }
+      .slide-hits > li { grid-template-columns: 1fr; }
       .talk-date { justify-self: start; }
       .talk-go { display: none; }
     }
@@ -334,6 +389,7 @@
       <h1>Slides</h1>
       <p class="byline"><span class="by">by</span><a href="https://www.frederickmadore.com/" target="_blank" rel="noopener">Frédérick Madore</a></p>
       <p class="standfirst">Talks on Islam in West Africa, digital humanities and artificial intelligence.</p>
+      <p class="next-talk" id="next-talk" hidden></p>
       <hr class="rule">
     </div>
   </header>
@@ -341,11 +397,12 @@
   <main>
     <div class="wrap">
       <form class="talk-filters" id="talk-filters" hidden>
-        <input type="search" id="f-q" placeholder="Search titles, events, people, topics…" aria-label="Search talks">
+        <input type="search" id="f-q" placeholder="Search talks and slides…" aria-label="Search talks and the words on their slides">
         <select id="f-lang" aria-label="Filter by language"><option value="">All languages</option></select>
         <select id="f-year" aria-label="Filter by year"><option value="">All years</option></select>
         <select id="f-tag" aria-label="Filter by topic"><option value="">All topics</option></select>
       </form>
+      <div role="status" aria-live="polite"><a class="slide-jump" id="slide-jump" href="#slide-results" hidden></a></div>
       <!-- TALKS:START (generated by tools/build-index.py — edit talks/talks.json) -->
       <div class="index-head">
         <h2 class="label">The talks</h2>
@@ -356,12 +413,13 @@
         <h3 class="year">2027</h3>
         <ol class="talks">
       <li class="talk" data-lang="en" data-year="2027" data-tags="AMIRA|metadata|language models|African studies" data-search="defining its own terms: source-grounded concept definitions for african research data  hkadh 2027 · education university of hong kong hkadh 2027 · hong kong · 21 january 2027 a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies poster defining its own terms: source-grounded concept definitions for african research data  a pilot in which language models write cited definitions for amira&#x27;s authority records from the platform&#x27;s own sources. frédérick madore jiayu yang oliver baumann neeraj thandayan viswajith durgesh nandini mirco schönfeld amira metadata language models african studies ">
-        <a class="talk-row" href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/" data-no="10">
+        <a class="talk-row has-picture" href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/" data-no="10">
           <p class="talk-event">HKADH 2027 · Education University of Hong Kong</p>
           <span class="talk-date"><time datetime="2027-01-21">21 Jan 2027</time></span>
           <h4 class="talk-title">Defining Its Own Terms: Source-Grounded Concept Definitions for African Research Data</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">A pilot in which language models write cited definitions for AMIRA&#x27;s authority records from the platform&#x27;s own sources.</p>
+          <img class="talk-picture" src="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore · Jiayu Yang · Oliver Baumann · Neeraj Thandayan Viswajith · Durgesh Nandini · Mirco Schönfeld</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">23 slides</span> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/read.html">Read</a> · <a href="talks/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/slides.pdf">PDF</a> · <a href="posters/2027-01-21-hong-kong-knowledge-gaps-and-mediated-access/">Poster</a></p>
       </li>
@@ -371,92 +429,101 @@
         <h3 class="year">2026</h3>
         <ol class="talks">
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|entity linking|authority records|AI agents|metadata" data-search="same name, different country: ai agents, human oversight and entity disambiguation in the islam west africa collection  data modelling in the project alevi archive · saw leipzig alevi archive workshop · saw leipzig · 3 december 2026 one authority file for six countries: how ai agents and a curator decide which record a name in the west african press refers to. frédérick madore iwac entity linking authority records ai agents metadata ">
-        <a class="talk-row" href="talks/2026-12-03-leipzig-same-name-different-country-ai/" data-no="09">
+        <a class="talk-row has-picture" href="talks/2026-12-03-leipzig-same-name-different-country-ai/" data-no="09">
           <p class="talk-event">Data Modelling in the Project Alevi Archive · SAW Leipzig</p>
           <span class="talk-date"><time datetime="2026-12-03">03 Dec 2026</time></span>
           <h4 class="talk-title">Same Name, Different Country: AI Agents, Human Oversight and Entity Disambiguation in the Islam West Africa Collection</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">One authority file for six countries: how AI agents and a curator decide which record a name in the West African press refers to.</p>
+          <img class="talk-picture" src="talks/2026-12-03-leipzig-same-name-different-country-ai/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">20 slides</span> · <a href="talks/2026-12-03-leipzig-same-name-different-country-ai/read.html">Read</a> · <a href="talks/2026-12-03-leipzig-same-name-different-country-ai/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="digital humanities|AI|datafication|IWAC|ZMO" data-search="digital humanities and ai in the social sciences  religion and intellectual culture unit · zmo religion and intellectual culture unit · zmo · 12 november 2026 datafication in practice: two workshops, three projects and the questions they raise for the social sciences. frédérick madore digital humanities ai datafication iwac zmo ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-11-12-zmo-unit-pv/" data-no="08">
+        <a class="talk-row has-picture" href="talks/2026-11-12-zmo-unit-pv/" data-no="08">
           <p class="talk-event">Religion and Intellectual Culture Unit · ZMO</p>
           <span class="talk-date"><time datetime="2026-11-12">12 Nov 2026</time></span>
           <h4 class="talk-title">Digital Humanities and AI in the Social Sciences</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Datafication in practice: two workshops, three projects and the questions they raise for the social sciences.</p>
+          <img class="talk-picture" src="talks/2026-11-12-zmo-unit-pv/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">28 slides</span> · <a href="talks/2026-11-12-zmo-unit-pv/read.html">Read</a> · <a href="talks/2026-11-12-zmo-unit-pv/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="fr" data-year="2026" data-tags="MCP|GLAM|IWAC|AMIRA|AI" data-search="les serveurs mcp pour les glam africains les serveurs mcp pour les glam africains : ouvrir l&#x27;accès, garder la maîtrise ? humanités numériques et ia en études africaines · stias, stellenbosch atelier point sud · stias, stellenbosch · 23 septembre 2026 deux serveurs mcp — iwac et amira — pour organiser l’accès des assistants aux collections, à leurs sources et aux savoirs documentaires. frédérick madore mcp glam iwac amira ia ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-09-23-stellenbosch-mcp-glam-africains/" data-no="07">
+        <a class="talk-row has-picture" href="talks/2026-09-23-stellenbosch-mcp-glam-africains/" data-no="07">
           <p class="talk-event">Humanités numériques et IA en études africaines · STIAS, Stellenbosch</p>
           <span class="talk-date"><time datetime="2026-09-23">23 Sep 2026</time></span>
           <h4 class="talk-title">Les serveurs MCP pour les GLAM africains</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Deux serveurs MCP — IWAC et AMIRA — pour organiser l’accès des assistants aux collections, à leurs sources et aux savoirs documentaires.</p>
+          <img class="talk-picture" src="talks/2026-09-23-stellenbosch-mcp-glam-africains/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="Français">FR</span> · <span class="talk-length">17 slides</span> · <a href="talks/2026-09-23-stellenbosch-mcp-glam-africains/read.html">Read</a> · <a href="talks/2026-09-23-stellenbosch-mcp-glam-africains/slides.pdf">PDF</a> · <a href="https://fmadore.github.io/stias-dh-ai-workshop-2026/fr/papers/mcp-servers-african-glams" target="_blank" rel="noopener">Event</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="AI|African history|IWAC|digital archives" data-search="ai and the work of the historian  ai and africa symposium · african history university of kansas · 17 september 2026 historical judgement, digital curation and unequal infrastructures through the islam west africa collection. frédérick madore ai african history iwac digital archives ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-09-17-kansas-ai-and-the-work-of/" data-no="06">
+        <a class="talk-row has-picture" href="talks/2026-09-17-kansas-ai-and-the-work-of/" data-no="06">
           <p class="talk-event">AI and Africa Symposium · African History</p>
           <span class="talk-date"><time datetime="2026-09-17">17 Sep 2026</time></span>
           <h4 class="talk-title">AI and the Work of the Historian</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Historical judgement, digital curation and unequal infrastructures through the Islam West Africa Collection.</p>
+          <img class="talk-picture" src="talks/2026-09-17-kansas-ai-and-the-work-of/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">11 slides</span> · <a href="talks/2026-09-17-kansas-ai-and-the-work-of/read.html">Read</a> · <a href="talks/2026-09-17-kansas-ai-and-the-work-of/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="digital humanities|archives|AMIRA" data-search="reconfiguring the archive  reimagining the archive · rhodes university reimagining the archive · rhodes university · 1 july 2026 relationality and discovery in the africa multiple interactive research atlas (amira). frédérick madore digital humanities archives amira ">
-        <a class="talk-row" href="talks/2026-07-01-rhodes-reconfiguring-archive/" data-no="05">
+        <a class="talk-row has-picture" href="talks/2026-07-01-rhodes-reconfiguring-archive/" data-no="05">
           <p class="talk-event">Reimagining the Archive · Rhodes University</p>
           <span class="talk-date"><time datetime="2026-07-01">01 Jul 2026</time></span>
           <h4 class="talk-title">Reconfiguring the Archive</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Relationality and discovery in the Africa Multiple Interactive Research Atlas (AMIRA).</p>
+          <img class="talk-picture" src="talks/2026-07-01-rhodes-reconfiguring-archive/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">18 slides</span> · <a href="talks/2026-07-01-rhodes-reconfiguring-archive/read.html">Read</a> · <a href="talks/2026-07-01-rhodes-reconfiguring-archive/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="fr" data-year="2026" data-tags="digital humanities|AI|African studies" data-search="humanités numériques, ia et études africaines humanités numériques, ia et études africaines : retour sur une note de synthèse rencontres des études africaines en france · paris 9es reaf · paris · 30 juin 2026 retour sur une note de synthèse collective (hanovre, février 2026). vincent hiribarren frédérick madore digital humanities ai african studies ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-06-30-paris-reaf-dh-ia-afrique/" data-no="04">
+        <a class="talk-row has-picture" href="talks/2026-06-30-paris-reaf-dh-ia-afrique/" data-no="04">
           <p class="talk-event">Rencontres des études africaines en France · Paris</p>
           <span class="talk-date"><time datetime="2026-06-30">30 Jun 2026</time></span>
           <h4 class="talk-title">Humanités numériques, IA et études africaines</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Retour sur une note de synthèse collective (Hanovre, février 2026).</p>
+          <img class="talk-picture" src="talks/2026-06-30-paris-reaf-dh-ia-afrique/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Vincent Hiribarren · Frédérick Madore</span> · <span class="talk-lang" title="Français">FR</span> · <span class="talk-length">17 slides</span> · <a href="talks/2026-06-30-paris-reaf-dh-ia-afrique/read.html">Read</a> · <a href="talks/2026-06-30-paris-reaf-dh-ia-afrique/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="Islam|AI|archives|Central Asia|West Africa" data-search="islam&#x27;s “peripheries” islam&#x27;s “peripheries”: digital humanities, algorithmic analysis, and ai in west africa and central asia digital history in/of central asia · fau erlangen-nürnberg digital history in/of central asia · fau erlangen-nürnberg · 29 june 2026 comparing two locked multilingual archives — west africa and central asia — with ai-driven dh. aksana ismailbekova frédérick madore islam ai archives central asia west africa ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-06-29-erlangen-islam-peripheries/" data-no="03">
+        <a class="talk-row has-picture" href="talks/2026-06-29-erlangen-islam-peripheries/" data-no="03">
           <p class="talk-event">Digital History in/of Central Asia · FAU Erlangen-Nürnberg</p>
           <span class="talk-date"><time datetime="2026-06-29">29 Jun 2026</time></span>
           <h4 class="talk-title">Islam&#x27;s “Peripheries”</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Comparing two locked multilingual archives — West Africa and Central Asia — with AI-driven DH.</p>
+          <img class="talk-picture" src="talks/2026-06-29-erlangen-islam-peripheries/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Aksana Ismailbekova · Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">24 slides</span> · <a href="talks/2026-06-29-erlangen-islam-peripheries/read.html">Read</a> · <a href="talks/2026-06-29-erlangen-islam-peripheries/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|AI|semantic search|MCP" data-search="beyond keywords  digital humanities &amp; history · c²dh, luxembourg c²dh · luxembourg · 15 june 2026 opening the islam west africa collection to ai on its own terms. frédérick madore iwac ai semantic search mcp ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-06-15-luxembourg-beyond-keywords/" data-no="02">
+        <a class="talk-row has-picture" href="talks/2026-06-15-luxembourg-beyond-keywords/" data-no="02">
           <p class="talk-event">Digital Humanities &amp; History · C²DH, Luxembourg</p>
           <span class="talk-date"><time datetime="2026-06-15">15 Jun 2026</time></span>
           <h4 class="talk-title">Beyond Keywords</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Opening the Islam West Africa Collection to AI on its own terms.</p>
+          <img class="talk-picture" src="talks/2026-06-15-luxembourg-beyond-keywords/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">19 slides</span> · <a href="talks/2026-06-15-luxembourg-beyond-keywords/read.html">Read</a> · <a href="talks/2026-06-15-luxembourg-beyond-keywords/slides.pdf">PDF</a></p>
       </li>
       <li class="talk" data-lang="en" data-year="2026" data-tags="IWAC|AI|OCR|collections" data-search="dormant digital collections, ai triage  german society of asia studies · berlin deutsche gesellschaft für asienforschung · 6 may 2026 lessons from the islam west africa collection and beyond. frédérick madore iwac ai ocr collections ai ia artificial intelligence intelligence artificielle">
-        <a class="talk-row" href="talks/2026-05-06-dga-dormant-collections/" data-no="01">
+        <a class="talk-row has-picture" href="talks/2026-05-06-dga-dormant-collections/" data-no="01">
           <p class="talk-event">German Society of Asia Studies · Berlin</p>
           <span class="talk-date"><time datetime="2026-05-06">06 May 2026</time></span>
           <h4 class="talk-title">Dormant Digital Collections, AI Triage</h4>
           <span class="talk-go">Open <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
           <p class="talk-desc">Lessons from the Islam West Africa Collection and beyond.</p>
+          <img class="talk-picture" src="talks/2026-05-06-dga-dormant-collections/preview.jpg" alt="" width="640" height="360" loading="lazy" decoding="async">
         </a>
         <p class="talk-extras"><span class="talk-presenters">Frédérick Madore</span> · <span class="talk-lang" title="English">EN</span> · <span class="talk-length">17 slides</span> · <a href="talks/2026-05-06-dga-dormant-collections/read.html">Read</a> · <a href="talks/2026-05-06-dga-dormant-collections/slides.pdf">PDF</a></p>
       </li>
@@ -465,6 +532,14 @@
       </div>
       <p class="empty" id="no-match" hidden>No talks match. <button type="button" id="clear-filters">Clear filters</button></p>
       <!-- TALKS:END -->
+      <section class="slide-results" id="slide-results" aria-labelledby="slide-results-title" tabindex="-1" hidden>
+        <div class="index-head">
+          <h2 class="label" id="slide-results-title">On the slides</h2>
+          <span class="count" id="slide-count"></span>
+        </div>
+        <ol class="slide-hits" id="slide-hits"></ol>
+        <button type="button" class="more-slides" id="more-slides" hidden></button>
+      </section>
       <!-- POSTERS:START (generated by tools/build-index.py — edit posters/posters.json) -->
       <!-- POSTERS:END -->
     </div>
@@ -523,6 +598,26 @@
         label.textContent = "Upcoming";
         time.before(label, " ");
       });
+      showNextTalk(items.filter(li => li.querySelector("time").dateTime >= today)
+        .sort((a, b) => a.querySelector("time").dateTime.localeCompare(b.querySelector("time").dateTime))[0]);
+
+      // One line under the masthead: when, what and where, and its poster.
+      function showNextTalk(li) {
+        if (!li) return;
+        const line = document.getElementById("next-talk");
+        const time = li.querySelector("time");
+        const day = new Date(time.dateTime + "T12:00:00");
+        const lead = document.createElement("b");
+        lead.textContent = time.dateTime === today ? "Today" : "Next talk";
+        const when = day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const title = document.createElement("a");
+        title.href = li.querySelector("a.talk-row").getAttribute("href");
+        title.textContent = li.querySelector(".talk-title").textContent;
+        line.append(lead, when + ". ", title, ", " + li.querySelector(".talk-event").textContent.replaceAll(" · ", ", "));
+        const poster = li.querySelector('.talk-extras a[href^="posters/"]');
+        if (poster) line.append(" · ", poster.cloneNode(true));
+        line.hidden = false;
+      }
       const form = document.getElementById("talk-filters");
       const q = document.getElementById("f-q");
       const selLang = document.getElementById("f-lang");
@@ -565,9 +660,83 @@
           shown += visible;
         });
         years.forEach(year => { year.hidden = !year.querySelector("li.talk:not([hidden])"); });
+        talksShown = shown;
         noMatch.hidden = shown > 0;
         if (updateUrl) syncUrl();
+        searchSlides();
       }
+
+      // ── The words on the slides ──────────────────────────────────────────
+      // search.json (tools/build-index.py) is fetched once, when somebody first
+      // searches. Without it the page still searches titles and topics.
+      const MIN_LETTERS = 2, FIRST = 12, AROUND = 90;
+      const results = document.getElementById("slide-results"), hitList = document.getElementById("slide-hits");
+      const jump = document.getElementById("slide-jump"), more = document.getElementById("more-slides");
+      let talksShown = items.length, slideIndex = null, limit = FIRST, lastNeedle = "";
+      const loadIndex = () => slideIndex ??= fetch("search.json")
+        .then(response => { if (!response.ok) throw new Error(response.status); return response.json(); })
+        .then(({ talks }) => talks.flatMap(talk => talk.slides.map(slide => ({ ...slide, talk, name: normalise(slide.title), words: fold(slide.text) }))))
+        .catch(() => { slideIndex = null; return []; });
+
+      /* Letters without case or accents, and where each came from, so that a
+         match can be marked in the text as it is written. */
+      function fold(text) {
+        let folded = "";
+        const from = [];
+        for (let i = 0; i < text.length; i++) {
+          for (const char of normalise(text[i])) { folded += char; from.push(i); }
+        }
+        return { text, folded, from };
+      }
+      function excerpt({ text, folded, from }, needle) {
+        const at = folded.indexOf(needle);
+        if (at < 0) return [text.length > 2 * AROUND ? text.slice(0, 2 * AROUND).replace(/\S*$/, "…") : text];   // in the title only
+        const start = from[at], end = from[at + needle.length - 1] + 1;
+        let left = Math.max(0, start - AROUND), right = Math.min(text.length, end + AROUND);
+        while (left > 0 && /\S/.test(text[left - 1])) left--;
+        while (right < text.length && /\S/.test(text[right])) right++;
+        const mark = document.createElement("mark");
+        mark.textContent = text.slice(start, end);
+        return [(left ? "… " : "") + text.slice(left, start), mark, text.slice(end, right) + (right < text.length ? " …" : "")];
+      }
+      function hitRow({ talk, at, folio, title, words }, needle) {
+        const li = document.createElement("li"), head = document.createElement("div");
+        const link = document.createElement("a"), where = document.createElement("p"), text = document.createElement("p");
+        link.href = "talks/" + talk.slug + "/index.html#/" + at;
+        link.textContent = title || "Slide " + folio;
+        where.className = "where";
+        where.textContent = "Slide " + folio + ", " + talk.title;
+        text.className = "excerpt";
+        text.lang = talk.lang;
+        text.append(...excerpt(words, needle));
+        head.append(link, where);
+        li.append(head, text);
+        return li;
+      }
+      async function searchSlides() {
+        const needle = normalise(q.value.trim());
+        if (needle !== lastNeedle) { limit = FIRST; lastNeedle = needle; }
+        const wanted = needle.length >= MIN_LETTERS;
+        const slides = wanted ? await loadIndex() : [];
+        if (needle !== normalise(q.value.trim())) return;     // typed on while it loaded
+        // The filters choose the talks; the words choose the slides.
+        const open = new Set(items.filter(li => matches(li, "")).map(li => li.querySelector("a.talk-row").getAttribute("href")));
+        const hits = slides.filter(slide => open.has("talks/" + slide.talk.slug + "/") &&
+          (slide.name.includes(needle) || slide.words.folded.includes(needle)));
+        const label = hits.length + " slide" + (hits.length === 1 ? "" : "s");
+        results.hidden = jump.hidden = hits.length === 0;
+        jump.textContent = hits.length ? label + (hits.length === 1 ? " mentions" : " mention") + " “" + q.value.trim() + "”" : "";
+        document.getElementById("slide-count").textContent = label;
+        hitList.replaceChildren(...hits.slice(0, limit).map(hit => hitRow(hit, needle)));
+        more.hidden = hits.length <= limit;
+        more.textContent = "Show all " + label;
+        noMatch.hidden = talksShown > 0 || hits.length > 0;
+      }
+      more.addEventListener("click", () => {
+        const next = limit;
+        limit = Infinity;
+        searchSlides().then(() => hitList.children[next]?.querySelector("a").focus());
+      });
 
       // The URL follows the filters, debounced: Safari throttles replaceState
       // (100 calls per 30 s), and a search keystroke need not rewrite history.

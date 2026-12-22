@@ -2,11 +2,12 @@
 import re
 import unittest
 import tempfile
+from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 
 from slideslib.manifest import Talk
-from slideslib.reader import render_reader
+from slideslib.reader import render_reader, search_slides
 
 
 TALK = Talk("2026-01-02-reader", "2026-01-02", "en", "Event", "Venue",
@@ -16,6 +17,11 @@ TALK = Talk("2026-01-02-reader", "2026-01-02", "en", "Event", "Venue",
 def render(content, talk=TALK):
     source = f'<html><body><div class="reveal"><div class="slides">{content}</div></div></body></html>'
     return render_reader(source, talk, "https://slides.example.test")
+
+
+def slides_of(page):
+    """The page without its citation, which has buttons and a script of its own."""
+    return page.partition('<section class="reader-cite"')[0]
 
 
 class Scan(HTMLParser):
@@ -28,7 +34,54 @@ class Scan(HTMLParser):
         self.tags.append((tag, dict(attrs)))
 
 
+class Search(unittest.TestCase):
+    @staticmethod
+    def search(content):
+        return search_slides(f'<html><body><div class="reveal"><div class="slides">{content}</div></div></body></html>')
+
+    def test_each_slide_is_found_at_the_address_it_opens_at(self):
+        found = self.search('''<section><h1>First</h1><p>One</p></section>
+          <section><section><h2>Second</h2></section><section><h2>Below</h2></section></section>
+          <section id="s-named"><h2>Named</h2></section>''')
+        self.assertEqual([(at, title) for at, _, title, _ in found],
+                         [("0", "First"), ("1/0", "Second"), ("1/1", "Below"), ("s-named", "Named")])
+
+    def test_words_stay_apart_and_nothing_private_is_indexed(self):
+        [(_, _, title, text)] = self.search('''<section><h2>Count<br>of all</h2>
+          <div class="stat"><span class="stat-num">57</span><span class="stat-label">articles</span></div>
+          <aside class="notes">Secret 1</aside><p data-notes="Secret 2" hidden>Secret 3</p><!-- Secret 4 --></section>''')
+        self.assertEqual(title, "Count of all")
+        self.assertIn("57 articles", text)
+        self.assertNotIn("Secret", text)
+
+
+class After(unittest.TestCase):
+    def test_the_citation_stands_under_every_talk(self):
+        page, _ = render('<section><h1>A</h1></section>')
+        self.assertIn('<a href="#cite">', page)
+        self.assertIn("@misc{author2026reading,", page)
+        self.assertEqual(len(re.findall(r"<button[^>]* hidden>", page)), 2)
+        self.assertNotIn("reader-after", page)
+
+    def test_recording_paper_and_doi_show_once_they_exist(self):
+        links = {"video": "https://video.test/1", "paperUrl": "https://journal.test/1", "doi": "10.5281/zenodo.7"}
+        page, _ = render('<section><h1>A</h1></section>', replace(TALK, optional=links))
+        header = page.partition("<main")[0]
+        for address in ("https://video.test/1", "https://journal.test/1", "https://doi.org/10.5281/zenodo.7"):
+            self.assertIn(f'href="{address}"', header)
+        self.assertIn('Event, 2 January 2026. <a href="https://doi.org/10.5281/zenodo.7">', page)
+
+
 class Reader(unittest.TestCase):
+    def test_a_framed_site_is_its_picture_and_one_link(self):
+        page, _ = render('''<section><h2>Live</h2><figure class="site-frame"><div class="site-frame-bar">
+          <span class="site-frame-url">site.test</span><a class="site-frame-open" href="https://site.test/page">Open</a></div>
+          <iframe data-src="https://site.test/embed" title="The site"></iframe>
+          <img class="frame-fallback" data-src="assets/site.png" alt="Saved view"></figure></section>''')
+        self.assertIn('src="assets/site.png"', page)
+        self.assertEqual(re.findall(r'href="(https://site[^"]*)"', page), ["https://site.test/page"])
+        self.assertNotIn("site.test</", page)
+
     def test_pipeline_keeps_all_authored_steps_without_runtime_or_controls(self):
         source = (Path(__file__).resolve().parents[1] / "talks/_showcase/index.html").read_text(encoding="utf-8")
         page, _ = render_reader(source, TALK, "https://slides.example.test")
@@ -36,8 +89,8 @@ class Reader(unittest.TestCase):
             self.assertIn(label, page)
         self.assertIn("Check the context before accepting a match.", page)
         self.assertNotIn("data-pipeline-art", page)
-        self.assertNotIn("<button", page)
-        self.assertNotIn("<script", page)
+        self.assertNotIn("<button", slides_of(page))
+        self.assertNotIn("<script", slides_of(page))
 
     def test_notes_private_hidden_slides_comments_and_scripts_are_not_published(self):
         page, count = render('''<section><h1>Public</h1><aside class="notes">Secret 1</aside>
@@ -49,7 +102,7 @@ class Reader(unittest.TestCase):
         self.assertIn("Visible", page)
         self.assertNotIn("Secret", page)
         self.assertNotIn("Decoration", page)
-        self.assertNotIn("<script", page)
+        self.assertEqual(re.findall(r"<script[^>]*>", page), ['<script src="../../shared/reader.js" defer>'])
         self.assertNotIn("data-notes", page)
 
     def test_images_figures_attribution_and_semantic_content_survive(self):
@@ -76,8 +129,8 @@ class Reader(unittest.TestCase):
         self.assertIn('href="https://maps.test/?a=1&amp;b=2"', page)
         self.assertIn('src="assets/map.png"', page)
         self.assertNotIn('<iframe', page)
-        self.assertNotIn(' hidden', page)
-        self.assertNotIn('<button', page)
+        self.assertNotIn(' hidden', slides_of(page))
+        self.assertNotIn('<button', slides_of(page))
         self.assertNotIn('onclick', page)
 
     def test_outline_one_h1_source_links_and_vertical_navigation(self):

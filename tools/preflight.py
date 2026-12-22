@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Offline inventory and rehearsal estimate: preflight.py [--decks slug,...] [--exports DIR] [--json FILE].
+"""Offline inventory and rehearsal estimate: preflight.py [--decks slug,...] [--slot MIN] [--rehearse]
+[--exports DIR] [--json FILE].
+
+--rehearse prints each slide with the time its notes take and the clock when it
+ends, marking the slides likely to run long; --slot gives the minutes available
+where talks.json has no durationMinutes.
 
 Besides the inventory, each deck gets advisory craft diagnostics (`craft` in
 the JSON, "advice" lines on the console): long runs of plain text slides,
@@ -26,6 +31,8 @@ FALLBACK_CLASSES = {'frame-fallback', 'viz-fallback', 'amrc-fallback'}
 
 # Craft thresholds: starting points, to tune against decks that went well.
 MAX_PLAIN_RUN = 5           # consecutive text-only content slides
+WORDS_PER_MINUTE = 130      # an unhurried delivery to an international audience
+LONG_SLIDE_SECONDS = 90     # one slide on screen this long asks to be cut or split
 MAX_SCREEN_WORDS = 90       # words a hall reads on one slide
 TELEPROMPTER_SHARE = 0.8    # share of a slide's words its notes repeat
 TELEPROMPTER_MIN_WORDS = 8  # distinct on-screen words before the share means anything
@@ -85,6 +92,7 @@ class PreflightParser(DeckParser):
                 or bool(parent and parent['skip']))
         node = {'tag': tag, 'hidden': hidden, 'notes': notes, 'skip': skip,
                 'fallback': bool(classes & FALLBACK_CLASSES) or bool(parent and parent['fallback']),
+                'heading': tag in {'h1', 'h2'} or bool(parent and parent['heading']),
                 'fallbackImages': []}
         if tag == 'section':
             if self.stack:
@@ -93,7 +101,7 @@ class PreflightParser(DeckParser):
                      'hidden': hidden, 'appendix': values.get('data-visibility') == 'uncounted'
                      or bool(self.stack and self.stack[-1]['appendix']),
                      'notes': note_text(values.get('data-notes') or ''), 'container': False,
-                     'timing': values.get('data-timing'), 'screen': '',
+                     'timing': values.get('data-timing'), 'screen': '', 'heading': '',
                      'classes': classes, 'visual': False}
             self.stack.append(slide)
             self.slides.append(slide)
@@ -140,10 +148,43 @@ class PreflightParser(DeckParser):
             self.stack[-1]['notes'] += data
         elif self.stack and not (self.elements and (self.elements[-1]['skip'] or self.elements[-1]['hidden'])):
             self.stack[-1]['screen'] += ' ' + data
+            if self.elements and self.elements[-1]['heading']:
+                self.stack[-1]['heading'] += data
 
 
 def words(text):
     return WORD_RE.findall(text)
+
+
+def clock(seconds):
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
+
+
+def runs_long(slide):
+    """Why this slide's notes will probably overrun, or None: the time set for
+    it with data-timing if there is one, else a general limit."""
+    estimate = slide['estimateSeconds']
+    try:
+        planned = int(slide['authoredSeconds'] or 0)
+    except ValueError:
+        planned = 0
+    if planned:
+        # A tenth over is within the error of any estimate from word counts.
+        return f"{clock(planned)} planned" if estimate > planned * 1.1 else None
+    return f"over {clock(LONG_SLIDE_SECONDS)}" if estimate > LONG_SLIDE_SECONDS else None
+
+
+def rehearsal(slides):
+    """One line per slide of the talk itself: notes time, clock at its end."""
+    elapsed, lines = 0, []
+    for number, slide in enumerate(slides, 1):
+        if slide['appendix']:
+            continue
+        elapsed += slide['estimateSeconds']
+        why = runs_long(slide)
+        lines.append(f"  {number:>3}  {clock(slide['estimateSeconds']):>5}  {clock(elapsed):>6}  "
+                     f"{slide['heading'] or slide['title']}{f'  ← likely long ({why})' if why else ''}")
+    return lines
 
 
 def craft_diagnostics(slides, frames, parser, estimate_minutes, slot_minutes):
@@ -171,6 +212,8 @@ def craft_diagnostics(slides, frames, parser, estimate_minutes, slot_minutes):
         if len(screen) > MAX_SCREEN_WORDS:
             add('crowded', f"{len(screen)} words on screen (about {MAX_SCREEN_WORDS} at most reads "
                            f"in a hall)", slide['title'])
+        if why := runs_long(slide):
+            add('long-slide', f"the notes take ~{clock(slide['estimateSeconds'])} ({why})", slide['title'])
         if slide not in content:
             continue
         if not slide['noteWords']:
@@ -189,8 +232,10 @@ def craft_diagnostics(slides, frames, parser, estimate_minutes, slot_minutes):
     if parser.highlight and not (parser.pre_code or parser.embeds):
         add('unused-highlight', 'loads highlight.min.js but has no <pre><code> or file embed to highlight')
     if slot_minutes and estimate_minutes > slot_minutes:
-        add('over-slot', f"notes alone run ~{estimate_minutes} min at 130 wpm against a "
-                         f"{slot_minutes}-minute slot, before pauses and demonstrations")
+        longest = sorted(main, key=lambda slide: -slide['estimateSeconds'])[:3]
+        add('over-slot', f"notes alone run ~{estimate_minutes} min at {WORDS_PER_MINUTE} wpm against a "
+                         f"{slot_minutes}-minute slot, before pauses and demonstrations; the longest are "
+                         + ', '.join(f"{slide['title']} {clock(slide['estimateSeconds'])}" for slide in longest))
     return advice
 
 
@@ -203,8 +248,8 @@ def inspect(deck, exports=None, slot_minutes=None):
         if slide['container'] or slide['hidden']:
             continue
         words = len(re.findall(r'\S+', slide['notes']))
-        slides.append({'title': slide['title'], 'appendix': slide['appendix'],
-                       'noteWords': words, 'estimateSeconds': math.ceil(words / 130 * 60),
+        slides.append({'title': slide['title'], 'heading': ' '.join(slide['heading'].split()), 'appendix': slide['appendix'],
+                       'noteWords': words, 'estimateSeconds': math.ceil(words / WORDS_PER_MINUTE * 60),
                        'authoredSeconds': slide['timing']})
         craft_slides.append({**slides[-1], 'title': f"slide {len(slides)}" + (
                                  '' if slide['title'] == 'Slide' else f" ({slide['title']})"),
@@ -265,9 +310,13 @@ def inspect(deck, exports=None, slot_minutes=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--decks', help='comma-separated folder names')
+    ap.add_argument('--slot', type=float, metavar='MIN', help='minutes available, for the decks named')
+    ap.add_argument('--rehearse', action='store_true', help='print the running time slide by slide')
     ap.add_argument('--exports', help='publication build containing export-evidence.json')
     ap.add_argument('--json', help='write the full inventory')
     args = ap.parse_args()
+    if args.slot is not None and not (args.decks and args.slot > 0):
+        ap.error('--slot takes a positive number of minutes and needs --decks')
     wanted = {slug.strip() for slug in args.decks.split(',') if slug.strip()} if args.decks else None
     decks = sorted(p.parent for p in (ROOT / 'talks').glob('*/index.html') if not p.parent.name.startswith('_'))
     if wanted:
@@ -279,14 +328,16 @@ def main():
         slots = {talk.slug: talk.duration_minutes for talk in load_manifest(ROOT / 'talks' / 'talks.json').talks}
     except (OSError, ValueError, ManifestValidationError):
         slots = {}              # the slot check is advisory; the audit owns the manifest
-    records = [inspect(deck, args.exports, slots.get(deck.name)) for deck in decks]
+    records = [inspect(deck, args.exports, args.slot or slots.get(deck.name)) for deck in decks]
     for record in records:
-        print(f"{record['deck']}: {record['leafSlides']} slides; notes ~{record['estimateMinutes']} min at 130 wpm; "
+        print(f"{record['deck']}: {record['leafSlides']} slides; notes ~{record['estimateMinutes']} min at {WORDS_PER_MINUTE} wpm; "
               f"offline={record['readiness']['offline']}; {len(record['liveFrames'])} unverified live frames; "
               f"{len(record['missingLocalAssets'])} missing assets")
         for item in record['craft']:
             where = f" [{item['slide']}]" if item['slide'] else ''
             print(f"  advice ({item['check']}){where}: {item['message']}")
+        if args.rehearse:
+            print('  slide  notes  clock', *rehearsal(record['slides']), sep='\n')
     print('Timing estimates exclude pauses and demonstrations. Static inventory does not verify live readiness, '
           'QR destinations, or export freshness; rehearse with the network disconnected.')
     if args.json:

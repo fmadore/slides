@@ -10,7 +10,7 @@ from .publication import is_excluded, reference_errors
 
 # What gets published (relative to the source root). Talk folders are added
 # dynamically: every talks/<dir>/ that does not start with "_".
-ALLOWLIST = ["index.html", "404.html", "robots.txt", "sitemap.xml",
+ALLOWLIST = ["index.html", "404.html", "robots.txt", "sitemap.xml", "search.json",
              "CNAME", ".nojekyll", "shared"]
 
 

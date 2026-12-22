@@ -233,6 +233,7 @@ const journey = (name, run) => job(name, async check => check.ok(name, await run
 if (decks.includes('_showcase')) {
   journey('interactions', interactions.checkInteractions);
   journey('landing filters', interactions.checkLandingFilters);
+  journey('slide search', interactions.checkSlideSearch);
   journey('frame handshake and scroll panel', interactions.checkFrameHandshake);
   journey('barchart geometry', interactions.checkBarchartGeometry);
   journey('layout and touch regressions', regressions.checkRuntimeRegressions);

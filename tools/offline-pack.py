@@ -133,7 +133,7 @@ def pack(source, output, wanted=None):
             for poster in (site / 'posters').iterdir():
                 if poster.is_dir() and poster.name not in {item.slug for item in posters}:
                     shutil.rmtree(poster)
-        for name in (BUILD_MARKER, 'CNAME', 'sitemap.xml', 'robots.txt', '404.html'):
+        for name in (BUILD_MARKER, 'CNAME', 'sitemap.xml', 'search.json', 'robots.txt', '404.html'):
             (site / name).unlink(missing_ok=True)
         (site / 'index.html').write_text('<!doctype html><html lang="en"><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'

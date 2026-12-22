@@ -1,4 +1,4 @@
-/* Reading editions must remain useful without script, network embeds or a
+/* Reading editions must remain complete without script, network embeds or a
  * scaled slide canvas. Run against source and the actual publication build. */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -46,7 +46,11 @@ function readerSemantics() {
     h1: document.querySelectorAll('h1').length,
     sections: sections.length,
     unlabeled: sections.filter(section => !document.getElementById(section.getAttribute('aria-labelledby'))).length,
-    forbidden: document.querySelectorAll('iframe,script,[data-notes],aside.notes,[data-private]').length,
+    // The one script allowed only reveals the citation's copy buttons.
+    forbidden: document.querySelectorAll('iframe,script:not([src="../../shared/reader.js"]),[data-notes],aside.notes,[data-private]').length,
+    citation: document.querySelector('#cite-reference')?.textContent.trim().length > 40
+      && /^@misc\{/.test(document.querySelector('#cite-bibtex')?.textContent.trim() || ''),
+    deadButtons: [...document.querySelectorAll('button')].filter(button => button.getClientRects().length).length,
     missingTargets: [...document.querySelectorAll('a[href^="#"]')].map(link => link.getAttribute('href'))
       .filter(href => !document.getElementById(decodeURIComponent(href.slice(1)))),
     placeholders: /Loading (the extraction|the skill file)/.test(document.body.textContent),
@@ -81,6 +85,8 @@ export async function checkReader({ browser, root, base, path, fail, ok, diagnos
     if (semantics.forbidden) report('interactive runtime or private note markup remains');
     if (broken.length) report(`unreadable local figures: ${broken.join(', ')}`);
     if (semantics.missingTargets.length) report(`broken content links: ${semantics.missingTargets.join(', ')}`);
+    if (!semantics.citation) report('the citation is missing');
+    if (semantics.deadButtons) report('a button shows although no script runs');
     if (semantics.placeholders) report('runtime text asset was not inlined');
     for (const run of await page.evaluate(runTogetherText)) report(`run-together text: ${run}`);
     for (const step of await page.evaluate(doubleNumbers)) report(`pipeline step numbered twice: ${step}`);
@@ -104,13 +110,24 @@ export async function checkReader({ browser, root, base, path, fail, ok, diagnos
     await context.close();
   }
   // axe itself requires script; keep this separate from the no-script reader
-  // check above so the document never gains a runtime dependency.
+  // check above so the document never depends on one.
   const accessible = await hermeticContext(browser, base, { diagnostics, label: 'reader-a11y', viewport });
   try {
     const page = await accessible.newPage();
     await page.goto(`${base}/${where}`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     for (const finding of await axeFindings(page)) report(finding);
+    // With script, each button copies exactly the text it stands under.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => { window.copied = text; } } }));
+    const buttons = page.locator('button[data-copy]:visible');
+    if (await buttons.count() !== 2) report('the citation has no working copy buttons');
+    for (const button of await buttons.all()) {
+      const label = await button.textContent();
+      await button.click();
+      await page.waitForFunction(([node, label]) => node.textContent !== label, [await button.elementHandle(), label], { timeout: 2000 });
+      const same = await button.evaluate(node => window.copied === document.getElementById(node.dataset.copy).textContent.trim());
+      if (!same) report(`"${label}" copies something else`);
+    }
   } catch (error) {
     report(error.message);
   } finally {

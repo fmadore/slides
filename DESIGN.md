@@ -327,6 +327,10 @@ Sharp by default. Radii: 3px (`--radius-sm`) chips, plate images, focus corners;
 
 **Readable evidence.** Pair a native extract with the complete, zoomable source; label date, unit and limits; never turn an incomplete distribution into shares of a whole. `.evidence-pair` sets source and transcription in ruled columns; `.evidence-reference` holds the whole source under a reading; `.evidence-reading` is a `<dl>` of type, value and context, with the limit in a separate callout. Reading editions (`read.html`) keep the faces, tokens and rules in normal document flow, without the fixed canvas or auto-fit.
 
+**Landing page.** Type leads. A talk's row carries one small picture of a slide, ruled with a hairline, right-aligned under the date and never larger than its title block; on a phone it goes. It is decorative (`alt=""`): the title is the link. The next talk is one line of text under the masthead, not a banner.
+
+**Reading edition.** An article, not a stack of slides: one column, figures with a hairline edge, step numbers beside their headings, sources smaller and softer, QR codes reduced beside the address they encode. A framed site is its saved view and one link.
+
 ## Motion and interaction
 
 **The Ink-on-Paper Motion Rule.** `--draw: 560ms`, ease-out-quint: rules draw in from the left, chart bars grow, figures count up (`--count: 900ms`). One keyframe, `rule-draw` (`scaleX`), serves three marks (title marker, section and closing plate rules) and the share-bar fill. Only the column chart animates a layout property (`height`), so each numeral rides its bar.

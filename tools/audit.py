@@ -208,6 +208,8 @@ def _audit_collection(rep, model, page_noun):
         if not os.path.exists(page):
             rep.error(where, f"manifest entry without a {page_noun}: {entry.slug}")
             continue
+        if "preview" in entry.optional and not os.path.exists(os.path.join(folder, entry.slug, "preview.jpg")):
+            rep.error(where, f"{entry.slug} names a preview slide but has no preview.jpg; run tools/capture-previews.mjs")
         with open(page, encoding="utf-8") as handle:
             source = handle.read()
         if "_META:START" not in source:
