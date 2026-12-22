@@ -90,14 +90,17 @@ class Talk(Entry):
     TITLE_KEY = "deckTitle"
     PDF = "slides.pdf"
     LINKS = ("video", "paperUrl", "doi", "pdf", "eventUrl", "preview")
-    EXTRA = ("durationMinutes",)
+    EXTRA = ("durationMinutes", "zenodo")
 
     duration_minutes: int | None = None
+    zenodo: bool = True                 # false keeps the talk off Zenodo (tools/zenodo.py)
 
     def to_dict(self) -> dict[str, Any]:
         value = self.base_dict() | self.titles_and_links()
         if self.duration_minutes is not None:
             value["durationMinutes"] = self.duration_minutes
+        if not self.zenodo:
+            value["zenodo"] = False
         return value
 
     @staticmethod
@@ -105,7 +108,10 @@ class Talk(Entry):
         duration = raw.get("durationMinutes")
         if duration is not None and (type(duration) is not int or duration <= 0):
             errors.append(f"{label}: durationMinutes must be a positive integer")
-        return {"duration_minutes": duration}
+        zenodo = raw.get("zenodo", True)
+        if type(zenodo) is not bool:
+            errors.append(f"{label}: zenodo must be true or false")
+        return {"duration_minutes": duration, "zenodo": zenodo}
 
 
 @dataclass(frozen=True)

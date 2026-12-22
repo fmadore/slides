@@ -8,6 +8,7 @@ import json
 import tempfile
 import threading
 import unittest
+from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest import mock
@@ -162,6 +163,26 @@ class Record(unittest.TestCase):
         poster = Poster(*(getattr(TALK, name) for name in ("slug", "date", "language", "event", "venue", "title",
                                                           "short_title", "description", "presenters")))
         self.assertEqual(zenodo.metadata(poster, SITE)["upload_type"], "poster")
+
+    def test_a_talk_kept_off_zenodo_is_never_sent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, value in (("talks", [replace(TALK, zenodo=False).to_dict(),
+                                           replace(TALK, slug="2025-01-01-other", date="2025-01-01").to_dict()]),
+                                ("posters", [])):
+                (root / name).mkdir()
+                (root / name / f"{name}.json").write_text(json.dumps({"site": SITE, name: value}), encoding="utf-8")
+            with mock.patch.object(zenodo, "ROOT", root), mock.patch.object(zenodo.Api, "depositions", return_value=[]), \
+                    mock.patch.object(zenodo, "send", return_value="") as send, \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(zenodo.main(["--send"]), 0)
+                self.assertEqual([call.args[1].slug for call in send.call_args_list], ["2025-01-01-other"])
+                with self.assertRaises(SystemExit):
+                    zenodo.main(["--send", "--decks", TALK.slug])
+                self.assertIn("kept off Zenodo", err.getvalue())
+                record = {"submitted": True, "doi": "10.5281/zenodo.7", "metadata":
+                          {"related_identifiers": [{"identifier": TALK.canonical_url(SITE)}]}}
+                self.assertEqual(zenodo.sync_dois([record], root / "talks" / "talks.json", load_manifest), [])
 
     def test_every_published_talk_can_be_described_and_a_plain_run_sends_nothing(self):
         out = io.StringIO()

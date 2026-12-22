@@ -72,6 +72,14 @@ class ManifestModel(unittest.TestCase):
             with self.subTest(name=name, bad=bad), self.assertRaisesRegex(ManifestValidationError, name):
                 parse_manifest({"site": site, "talks": [talk(**{name: bad})]})
 
+    def test_zenodo_is_a_yes_or_no_and_survives_a_round_trip(self):
+        site = "https://slides.example.test"
+        parsed = parse_manifest({"site": site, "talks": [talk(zenodo=False)]})
+        self.assertIs(json.loads(manifest_text(parsed))["talks"][0]["zenodo"], False)
+        self.assertNotIn("zenodo", parse_manifest({"site": site, "talks": [talk()]}).talks[0].to_dict())
+        with self.assertRaisesRegex(ManifestValidationError, "zenodo must be true or false"):
+            parse_manifest({"site": site, "talks": [talk(zenodo="no")]})
+
     def test_a_doi_reaches_the_page_metadata(self):
         parsed = parse_manifest({"site": "https://slides.example.test", "talks": [talk(doi="10.5281/zenodo.123")]})
         head = render_head(parsed.talks[0], parsed.site)

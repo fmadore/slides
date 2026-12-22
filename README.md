@@ -215,7 +215,8 @@ PDF, or updates those it made before; `--posters` adds the posters and
 because a published record can be deleted only within 30 days, and leaves a
 public notice behind: open each draft on zenodo.org,
 have the co-authors agree, and press Publish there. Then
-`python3 tools/zenodo.py --sync-dois` copies the DOIs into the manifests.
+`python3 tools/zenodo.py --sync-dois` copies the DOIs into the manifests. Set
+`"zenodo": false` on a talk in `talks/talks.json` to keep it off Zenodo.
 
 ---
 
